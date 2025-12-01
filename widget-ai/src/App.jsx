@@ -442,6 +442,15 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
 };
 
 
+const CompactSummaryCard = ({ title, value, description, color }) => (
+    <div className={`p-3 rounded-lg shadow-md border-2 ${color}`}>
+        <p className="text-xs font-semibold uppercase opacity-75 tracking-tight">{title}</p>
+        <p className={`mt-1 text-2xl font-bold ${color.includes('green') ? 'text-green-900' : 'text-gray-900'}`}>{value}</p>
+        <p className="mt-1 text-xs opacity-85 italic">{description}</p>
+    </div>
+);
+
+
 const TimeCardSummarizer = () => {
     const [rawTimeCard, setRawTimeCard] = useState(defaultTimeCardText); 
     // is23M7SkippedSlip state is kept for parser signature compatibility, logic handled inside parser
@@ -536,14 +545,17 @@ const TimeCardSummarizer = () => {
                     </div>
 
 
-                    <div className={`grid grid-cols-1 sm:grid-cols-${scheduleType === 'RES' ? '4' : '3'} gap-4`}>
-                        <SummaryCard title="Applied Pay Time" value={totalAppliedPayHHMM} description={scheduleType === 'REG' ? "Summed 'in-month' pay" : "Accumulated Credit + Pay-no-credit"} color="bg-indigo-50 border-indigo-300 text-indigo-800" />
-                        {scheduleType === 'RES' && (
-                             <SummaryCard title="Reserve Guarantee" value={resGuarHHMM} description="Top-up to guarantee" color="bg-orange-100 border-orange-300 text-orange-800" />
-                        )}
-                        <SummaryCard title="Additional Pay" value={totalAddtlPayHHMM} description="ADDTL PAY ONLY Column (EDP, SIT, HOL, etc)" color="bg-purple-50 border-purple-300 text-purple-800" />
-                        <SummaryCard title="Special Pay" value={totalSpecialPayHHMM} description="Premium Pay, Reroute L8, etc." color="bg-orange-50 border-orange-300 text-orange-800" />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <CompactSummaryCard title="Applied Pay Time" value={totalAppliedPayHHMM} description={scheduleType === 'REG' ? "Summed 'in-month' pay" : "Accumulated Credit + Pay-no-credit"} color="bg-indigo-50 border-indigo-300 text-indigo-800" />
+                        <CompactSummaryCard title="Additional Pay" value={totalAddtlPayHHMM} description="ADDTL PAY ONLY Column (EDP, SIT, HOL, etc)" color="bg-purple-50 border-purple-300 text-purple-800" />
+                        <CompactSummaryCard title="Special Pay" value={totalSpecialPayHHMM} description="Premium Pay, Reroute L8, etc." color="bg-orange-50 border-orange-300 text-orange-800" />
                     </div>
+
+                    {scheduleType === 'RES' && (
+                        <div className="grid grid-cols-1 gap-3 mt-4">
+                            <SummaryCard title="Reserve Guarantee" value={resGuarHHMM} description="Top-up to guarantee" color="bg-orange-100 border-orange-300 text-orange-800" />
+                        </div>
+                    )}
                 </div>
             )}
 
