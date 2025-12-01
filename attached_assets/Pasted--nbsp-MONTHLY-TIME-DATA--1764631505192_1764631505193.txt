@@ -1,0 +1,60 @@
+&nbsp;                               MONTHLY TIME DATA           
+                                                            12/01/25   18:18:23 
+                                                                                
+ BID PERIOD:   01DEC25 - 31DEC25                    ATL 320 B     INIT LOT: 0485
+ NAME: ROBERTS,JORDAN                               EMP NBR:0546617             
+              TEMP IN BANK   BANK ADJ   IN BANK   ALV                           
+                   4:16        0:00      4:16    72:00                          
+                                                                                
+                                                                 ADDTL          
+         DAY    ROT      BLOCK      SKED      PAY                PAY            
+ DATE    DES    NBR       HRS       TIME      TIME    CREDIT     ONLY           
+                                                                                
+ 03DEC   REG    L751     24:22     26:52     26:52     26:52     3:44           
+ 12DEC   REG    5072     20:24     27:17     27:17     27:17     3:20           
+ 26DEC   REG    6288     22:01     26:15     26:15     26:15     2:41           
+                                                                                
+            RES      OTHER   SUB TTL   PAYBACK   BANK OPT 1    TTL   BANK OPT 1 
+ CREDIT     GUAR     GUAR    CREDIT    NEG BANK      AWD      CREDIT    LIMIT   
+  80:24 +   0:00 +   0:00 =  80:24  -   0:00   +    0:00  =  80:24     77:00    
+                                                                                
+                              ____________________                              
+                                                                                
+ CREDIT APPLICABLE TO REG G/S SLIP PAY:  80:24         REG G/S TRIGGER:  67:00  
+                              ____________________                              
+                                                                                
+              BANK DEP      TTL BANK     G/SLIP      OUT                        
+                AWARD      OPTS AWARD    CREDIT      BANK                       
+                0:00           0:00        0:00       4:16                      
+                                                                                
+ G/SLIP PAY :   0:00      ASSIGN PAY:   0:00     RES ASSIGN-G/SLIP PAY:   0:00  
+ REROUTE PAY:   0:00                             RES LOOK BACK GUAR   :   0:00  
+ S/SLIP PAY :   0:00                                                            
+ PBS/PR PAY :   0:00                                                            
+                                                                                
+                                        ADDITIONAL S/C : 0                      
+                                        ADDITIONAL ON-CALL-DAYS : 0             
+                                                                                
+ PREVIOUS 12 MONTHS SHORTAGE BEFORE BANK PROCESSING:   0:00                     
+                                                                                
+ BANK    BANK          REQUEST           REQUEST       AWARD                    
+ PREF   OPTION       DESCRIPTION          AMOUNT       AMOUNT                   
+ ----   ------    ------------------      -------      -------                  
+              (NO BANK ACTIVITY TO REPORT)                                      
+                                                                                
+ PREVIOUS 12 MONTHS SHORTAGE AFTER BANK PROCESSING :   0:00                     
+                                                                                
+                                                                                
+ VAC TIME IN   VAC DAYS IN   VAC PAYOFF   VAC TIME OUT   VAC DAYS OUT           
+    27:30            6          0:00        27:30            6                  
+                                                                                
+ AUTHORIZED PERSONAL DROP AVAILABLE FOR USE: Y                                  
+                                                                                
+ INDIVIDUAL VACATION DAYS AVAILABLE: 3                                          
+                                                                                
+ INDIVIDUAL VACATION OCCASIONS AVAILABLE: 1                                     
+                                                                                
+ NBR PAYBACK DAYS AVAILABLE FOR USE: 0                                          
+                                                                                
+                                                                                
+ END OF DISPLAY
