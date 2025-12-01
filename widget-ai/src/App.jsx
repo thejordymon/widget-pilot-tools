@@ -613,7 +613,7 @@ const TimeCardSummarizer = () => {
                 <div>
                     <h4 className="text-sm font-bold text-blue-800 uppercase tracking-wide mb-1">Tool Notes</h4>
                              <p className="text-sm text-blue-700">
-                                A) The 'Total Pay Value' should match the total hh:mm of pay on your Pilot Activity Statement. 
+                                A) The 'Total Pay Hours' sum is the value that should appear on your Pilot Activity Statement. 
                     </p> 
                     <p className="text-sm text-blue-700">
                                 B) **LIMITATION**
