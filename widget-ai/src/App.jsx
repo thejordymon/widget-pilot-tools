@@ -538,24 +538,21 @@ const TimeCardSummarizer = () => {
                 <div className="space-y-6">
                     <h3 className="text-2xl font-bold text-gray-800 border-b pb-2"><DollarSign className="inline w-6 h-6 mr-2 text-blue-600"/> Pay Summary</h3>
                     
-                    <div className="bg-green-50 border border-green-200 rounded-xl p-6 shadow-sm flex flex-col items-center text-center">
+                    <div className="bg-green-50 border-2 border-green-300 rounded-xl p-6 shadow-sm flex flex-col items-center text-center">
                          <p className="text-sm font-bold text-green-800 uppercase tracking-wide">TOTAL PAY HOURS</p>
                          <p className="text-5xl font-extrabold text-green-900 mt-2">{totalFinalPayHHMM}</p>
                          <p className="mt-2 text-sm text-green-700 italic">{finalPayFormula}</p>
                     </div>
 
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className={`grid grid-cols-1 ${scheduleType === 'RES' ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-3`}>
                         <CompactSummaryCard title="Applied Pay Time" value={totalAppliedPayHHMM} description={scheduleType === 'REG' ? "Summed 'in-month' pay" : "Accumulated Credit + Pay-no-credit"} color="bg-indigo-50 border-indigo-300 text-indigo-800" />
+                        {scheduleType === 'RES' && (
+                            <CompactSummaryCard title="Reserve Guarantee" value={resGuarHHMM} description="Top-up to guarantee" color="bg-orange-100 border-orange-300 text-orange-800" />
+                        )}
                         <CompactSummaryCard title="Additional Pay" value={totalAddtlPayHHMM} description="ADDTL PAY ONLY Column (EDP, SIT, HOL, etc)" color="bg-purple-50 border-purple-300 text-purple-800" />
                         <CompactSummaryCard title="Special Pay" value={totalSpecialPayHHMM} description="Premium Pay, Reroute L8, etc." color="bg-orange-50 border-orange-300 text-orange-800" />
                     </div>
-
-                    {scheduleType === 'RES' && (
-                        <div className="grid grid-cols-1 gap-3 mt-4">
-                            <SummaryCard title="Reserve Guarantee" value={resGuarHHMM} description="Top-up to guarantee" color="bg-orange-100 border-orange-300 text-orange-800" />
-                        </div>
-                    )}
                 </div>
             )}
 
