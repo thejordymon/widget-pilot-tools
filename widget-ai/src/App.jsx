@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign } from 'lucide-react';
+import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home } from 'lucide-react';
 
 
 // --- TIME CARD DATA ---
@@ -379,11 +379,58 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
 // --- REACT COMPONENTS ---
 
 
+const HomePage = () => {
+    const tools = [
+        { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock, description: 'Parse and analyze your monthly time card data to calculate total pay hours and detailed breakdowns', color: 'bg-blue-50 border-blue-200' },
+        { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Calculate payback day logistics and schedule planning', color: 'bg-green-50 border-green-200' },
+        { id: 'ContractExpert', name: 'Contract Expert (AI)', icon: FileText, description: 'Ask questions about the pilot working agreement and get instant answers', color: 'bg-purple-50 border-purple-200' },
+        { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate reroute scenarios and implications', color: 'bg-orange-50 border-orange-200' },
+    ];
+
+    return (
+        <div className="space-y-8">
+            <div className="text-center mb-8">
+                <h1 className="text-4xl font-bold text-gray-900 mb-3">Welcome to Widget AI</h1>
+                <p className="text-lg text-gray-600">Professional tools designed for Delta pilots to manage schedules, analyze pay, and understand contracts</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {tools.map(tool => (
+                    <ToolCard key={tool.id} tool={tool} />
+                ))}
+            </div>
+
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 mt-8">
+                <h2 className="text-2xl font-bold text-blue-900 mb-3">Quick Start Guide</h2>
+                <ul className="space-y-2 text-blue-800">
+                    <li className="flex items-start"><span className="text-blue-600 font-bold mr-3">1.</span><span>Click on any tool from above to get started</span></li>
+                    <li className="flex items-start"><span className="text-blue-600 font-bold mr-3">2.</span><span>Follow the prompts to input your data or questions</span></li>
+                    <li className="flex items-start"><span className="text-blue-600 font-bold mr-3">3.</span><span>View detailed results and breakdowns</span></li>
+                </ul>
+            </div>
+        </div>
+    );
+};
+
+
+const ToolCard = ({ tool }) => {
+    const Icon = tool.icon;
+    return (
+        <div className={`${tool.color} border-2 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-200 cursor-pointer`}>
+            <Icon className="w-10 h-10 text-blue-600 mb-3" />
+            <h3 className="text-lg font-bold text-gray-900 mb-2">{tool.name}</h3>
+            <p className="text-sm text-gray-700">{tool.description}</p>
+        </div>
+    );
+};
+
+
 const App = () => {
-    const [currentPage, setCurrentPage] = useState('TimeCardSummarizer');
+    const [currentPage, setCurrentPage] = useState('Home');
 
 
     const tools = [
+        { id: 'Home', name: 'Home', icon: Home },
         { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock },
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator },
         { id: 'ContractExpert', name: 'Contract Expert (AI)', icon: FileText },
@@ -393,11 +440,12 @@ const App = () => {
 
     const CurrentComponent = useMemo(() => {
         switch (currentPage) {
+            case 'Home': return HomePage;
             case 'TimeCardSummarizer': return TimeCardSummarizer;
             case 'PaybackDayCalculator': return PaybackDayCalculator;
             case 'ContractExpert': return ContractExpert;
             case 'RerouteCalculator': return RerouteCalculator;
-            default: return TimeCardSummarizer;
+            default: return HomePage;
         }
     }, [currentPage]);
 
