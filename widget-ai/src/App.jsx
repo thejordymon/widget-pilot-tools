@@ -391,7 +391,7 @@ const HomePage = ({ setCurrentPage }) => {
         <div className="space-y-8">
             <div className="text-center mb-8">
                 <h1 className="text-4xl font-bold text-gray-900 mb-3">Welcome to Widget AI</h1>
-                <p className="text-lg text-gray-600">Professional tools designed for Delta pilots to manage schedules, analyze pay, and understand contracts</p>
+                <p className="text-lg text-gray-600">Tools for Delta Pilots by Delta Pilots</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
