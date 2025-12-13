@@ -831,12 +831,125 @@ const ContractExpert = () => {
 };
 
 
-const RerouteCalculator = () => (
-    <div className="space-y-4 p-4">
-        <h2 className="text-3xl font-bold text-gray-800 mb-4">Reroute Calculator</h2>
-        <div className="bg-yellow-50 p-4 rounded-xl border border-yellow-300 text-yellow-800"><p className="font-semibold">Development Required:</p><p>Please provide the specific inputs and calculation logic for the Reroute Tool.</p></div>
-    </div>
-);
+const RerouteCalculator = () => {
+    const [messages, setMessages] = useState([]);
+    const [input, setInput] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const messagesEndRef = useRef(null);
+    const textareaRef = useRef(null);
+
+    const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages, isLoading]);
+
+    const handleSend = async () => {
+        if (!input.trim() || isLoading) return;
+        
+        const userMessage = { role: 'user', content: input.trim() };
+        const updatedMessages = [...messages, userMessage];
+        setMessages(updatedMessages);
+        setInput('');
+        setIsLoading(true);
+        
+        try {
+            const res = await fetch('/api/reroute-calculator', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: updatedMessages })
+            });
+            
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || 'Failed to get response');
+            }
+            
+            const result = await res.json();
+            setMessages(prev => [...prev, { role: 'assistant', content: result.answer }]);
+        } catch (error) {
+            setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${error.message}. Please try again.` }]);
+        } finally {
+            setIsLoading(false);
+            textareaRef.current?.focus();
+        }
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    };
+
+    const handleClearChat = () => {
+        setMessages([]);
+        setInput('');
+    };
+
+    return (
+        <div className="flex flex-col h-[600px]">
+            <div className="mb-4 flex justify-between items-start">
+                <div>
+                    <h2 className="text-3xl font-bold text-gray-800">Reroute Calculator</h2>
+                    <p className="text-sm text-gray-600 mt-1">Paste your archived rotation text and I'll calculate your reroute pay based on PWA Sections 23.L.4 and 23.L.8/9.</p>
+                </div>
+                {messages.length > 0 && (
+                    <button 
+                        onClick={handleClearChat}
+                        className="text-sm text-gray-500 hover:text-gray-700 px-3 py-1 border border-gray-300 rounded-lg"
+                    >
+                        Clear Chat
+                    </button>
+                )}
+            </div>
+            
+            <div className="flex-1 overflow-y-auto bg-gray-50 rounded-xl border border-gray-200 p-4 mb-4">
+                {messages.length === 0 ? (
+                    <div className="h-full flex items-center justify-center text-gray-400">
+                        <div className="text-center max-w-md">
+                            <ArrowRight className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                            <p className="text-lg font-medium">Paste Your Rotation Display</p>
+                            <p className="text-sm mt-2">Copy from iCrew → Preflight → Archived Rotation</p>
+                            <p className="text-xs mt-3 text-gray-400">I'll parse it, show you a segment table, then ask which legs were rerouted to calculate your pay.</p>
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        {messages.map((msg, idx) => (
+                            <ChatBubble key={idx} message={msg} />
+                        ))}
+                        {isLoading && <TypingIndicator />}
+                        <div ref={messagesEndRef} />
+                    </>
+                )}
+            </div>
+            
+            <div className="flex gap-2">
+                <textarea 
+                    ref={textareaRef}
+                    className="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
+                    value={input} 
+                    onChange={(e) => setInput(e.target.value)} 
+                    onKeyDown={handleKeyDown}
+                    rows="3" 
+                    placeholder="Paste your rotation display here... (Enter to send, Shift+Enter for new line)"
+                    disabled={isLoading}
+                />
+                <button 
+                    onClick={handleSend} 
+                    disabled={isLoading || !input.trim()} 
+                    className="px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    title="Send message"
+                >
+                    <Send className="w-5 h-5" />
+                </button>
+            </div>
+        </div>
+    );
+};
 
 
 export default App;
