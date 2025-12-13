@@ -57,7 +57,23 @@ widget-ai/
 - Data includes: flight rotations, block hours, pay time calculations, vacation tracking, and bank time management
 - No database or API integrations currently implemented
 
+### PWA Expert Chat Interface
+The PWA Expert tool features a ChatGPT-style chat interface with:
+- Message history state array with {role: 'user'|'assistant', content}
+- User messages displayed as blue bubbles (right-aligned)
+- AI responses displayed as gray bubbles (left-aligned)
+- Typing indicator animation while AI is processing
+- Auto-scroll to latest message using useRef/useEffect
+- Input at bottom with Enter to send, Shift+Enter for new line
+- Backend API on port 3001 connects to Gemini with PWA/SRH documents
+
+### Backend Server
+- Express server running on port 3001 (`widget-ai/server.js`)
+- Endpoint: POST `/api/pwa-expert` - queries Gemini with uploaded documents
+- Documents: PWA PDF and Scheduling Reference Handbook uploaded to Gemini Files API
+- Vite proxy configured to forward `/api` requests to the backend
+
 ### Notes for Development
-- No backend currently exists - may need to add Express/Node.js server or API routes
-- No database configured - consider adding if data persistence is needed
-- The parsing logic for the crew scheduling text format will need to be implemented
+- Time Card Summarizer is fully functional
+- PWA Expert chat interface is complete
+- Payback Day Calculator and Reroute Calculator are placeholder components
