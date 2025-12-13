@@ -699,29 +699,66 @@ const ContractExpert = () => {
     const [query, setQuery] = useState('');
     const [response, setResponse] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const apiKey = ""; 
+    const [documentLoaded, setDocumentLoaded] = useState(null);
+
     const handleAskContract = async () => {
         if (!query.trim()) return;
         setIsLoading(true);
-        setResponse("Searching the contract database...");
-        const systemPrompt = "You are a specialized Contract Expert for Delta Airlines pilots. Your role is to provide precise, concise, and factual answers based ONLY on the provided contract documentation.";
-        const userQuery = `Pilot Contract Query: ${query}`;
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-        const payload = { contents: [{ parts: [{ text: userQuery }] }], tools: [{ "google_search": {} }], systemInstruction: { parts: [{ text: systemPrompt }] } };
+        setResponse("Searching the PWA document...");
+        
         try {
-            const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const res = await fetch('/api/pwa-expert', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query: query.trim() })
+            });
+            
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || 'Failed to get response');
+            }
+            
             const result = await res.json();
-            setResponse(result.candidates?.[0]?.content?.parts?.[0]?.text || "An error occurred.");
-        } catch (error) { setResponse(`Failed: ${error.message}`); } finally { setIsLoading(false); }
+            setResponse(result.answer);
+            setDocumentLoaded(result.documentLoaded);
+        } catch (error) {
+            setResponse(`Error: ${error.message}. Please try again.`);
+        } finally {
+            setIsLoading(false);
+        }
     };
+
     return (
         <div className="space-y-6">
             <div>
                 <h2 className="text-3xl font-bold text-gray-800">PWA Expert</h2>
                 <p className="text-sm text-gray-600 mt-1">Ask a question about the pilot working agreement (PWA) to get an answer grounded in the contract text.</p>
             </div>
-            {response && <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 min-h-[150px]"><p className="text-gray-700 whitespace-pre-wrap">{response}</p></div>}
-            <div className="space-y-3"><textarea className="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 min-h-[80px]" value={query} onChange={(e) => setQuery(e.target.value)} rows="3" placeholder="Ask a question about the PWA..." /><button onClick={handleAskContract} disabled={isLoading || !query.trim()} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-150 disabled:opacity-50 flex items-center justify-center">{isLoading ? "Searching..." : "Ask PWA Expert"}</button></div>
+            {response && (
+                <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 min-h-[150px]">
+                    <p className="text-gray-700 whitespace-pre-wrap">{response}</p>
+                    {documentLoaded === false && (
+                        <p className="text-yellow-600 text-sm mt-2 italic">Note: PWA document not loaded. Response may not be grounded in the contract.</p>
+                    )}
+                </div>
+            )}
+            <div className="space-y-3">
+                <textarea 
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 min-h-[80px]" 
+                    value={query} 
+                    onChange={(e) => setQuery(e.target.value)} 
+                    rows="3" 
+                    placeholder="Ask a question about the PWA..."
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !isLoading && query.trim()) { e.preventDefault(); handleAskContract(); } }}
+                />
+                <button 
+                    onClick={handleAskContract} 
+                    disabled={isLoading || !query.trim()} 
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-150 disabled:opacity-50 flex items-center justify-center"
+                >
+                    {isLoading ? "Searching..." : "Ask PWA Expert"}
+                </button>
+            </div>
         </div>
     );
 };
