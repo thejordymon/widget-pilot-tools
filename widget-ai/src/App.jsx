@@ -716,9 +716,9 @@ const ContractExpert = () => {
     };
     return (
         <div className="space-y-6">
-            <h2 className="text-3xl font-bold text-gray-800">Contract Expert (AI)</h2>
-            <div className="space-y-3"><textarea className="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 min-h-[80px]" value={query} onChange={(e) => setQuery(e.target.value)} rows="3" /><button onClick={handleAskContract} disabled={isLoading || !query.trim()} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-150 disabled:opacity-50 flex items-center justify-center">{isLoading ? "Searching..." : "Ask Contract Expert"}</button></div>
+            <h2 className="text-3xl font-bold text-gray-800">PWA Expert</h2>
             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 min-h-[150px]"><h3 className="text-lg font-semibold text-gray-800 mb-2">Expert Response:</h3><p className="text-gray-700 whitespace-pre-wrap">{response}</p></div>
+            <div className="space-y-3"><textarea className="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 min-h-[80px]" value={query} onChange={(e) => setQuery(e.target.value)} rows="3" placeholder="Ask a question about the PWA..." /><button onClick={handleAskContract} disabled={isLoading || !query.trim()} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-150 disabled:opacity-50 flex items-center justify-center">{isLoading ? "Searching..." : "Ask PWA Expert"}</button></div>
         </div>
     );
 };
