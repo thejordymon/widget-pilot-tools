@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home } from 'lucide-react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send } from 'lucide-react';
 
 
 // --- TIME CARD DATA ---
@@ -695,22 +695,62 @@ const PaybackDayCalculator = () => (
 );
 
 
+const ChatBubble = ({ message }) => {
+    const isUser = message.role === 'user';
+    return (
+        <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
+            <div className={`max-w-[80%] px-4 py-3 rounded-2xl ${
+                isUser 
+                    ? 'bg-blue-600 text-white rounded-br-md' 
+                    : 'bg-gray-100 text-gray-800 rounded-bl-md border border-gray-200'
+            }`}>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+            </div>
+        </div>
+    );
+};
+
+const TypingIndicator = () => (
+    <div className="flex justify-start mb-4">
+        <div className="bg-gray-100 px-4 py-3 rounded-2xl rounded-bl-md border border-gray-200">
+            <div className="flex space-x-1">
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+            </div>
+        </div>
+    </div>
+);
+
 const ContractExpert = () => {
-    const [query, setQuery] = useState('');
-    const [response, setResponse] = useState("");
+    const [messages, setMessages] = useState([]);
+    const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [documentLoaded, setDocumentLoaded] = useState(null);
+    const messagesEndRef = useRef(null);
+    const textareaRef = useRef(null);
 
-    const handleAskContract = async () => {
-        if (!query.trim()) return;
+    const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages, isLoading]);
+
+    const handleSend = async () => {
+        if (!input.trim() || isLoading) return;
+        
+        const userMessage = { role: 'user', content: input.trim() };
+        setMessages(prev => [...prev, userMessage]);
+        setInput('');
         setIsLoading(true);
-        setResponse("Searching the PWA document...");
         
         try {
             const res = await fetch('/api/pwa-expert', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: query.trim() })
+                body: JSON.stringify({ query: userMessage.content })
             });
             
             if (!res.ok) {
@@ -719,44 +759,71 @@ const ContractExpert = () => {
             }
             
             const result = await res.json();
-            setResponse(result.answer);
+            setMessages(prev => [...prev, { role: 'assistant', content: result.answer }]);
             setDocumentLoaded(result.documentLoaded);
         } catch (error) {
-            setResponse(`Error: ${error.message}. Please try again.`);
+            setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${error.message}. Please try again.` }]);
         } finally {
             setIsLoading(false);
+            textareaRef.current?.focus();
+        }
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
         }
     };
 
     return (
-        <div className="space-y-6">
-            <div>
+        <div className="flex flex-col h-[600px]">
+            <div className="mb-4">
                 <h2 className="text-3xl font-bold text-gray-800">PWA Expert</h2>
-                <p className="text-sm text-gray-600 mt-1">Ask a question about the pilot working agreement (PWA) to get an answer grounded in the contract text.</p>
+                <p className="text-sm text-gray-600 mt-1">Ask questions about the pilot working agreement (PWA) and get answers grounded in the contract text.</p>
+                {documentLoaded === false && (
+                    <p className="text-yellow-600 text-sm mt-2 italic">Note: PWA document not loaded. Responses may not be grounded in the contract.</p>
+                )}
             </div>
-            {response && (
-                <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 min-h-[150px]">
-                    <p className="text-gray-700 whitespace-pre-wrap">{response}</p>
-                    {documentLoaded === false && (
-                        <p className="text-yellow-600 text-sm mt-2 italic">Note: PWA document not loaded. Response may not be grounded in the contract.</p>
-                    )}
-                </div>
-            )}
-            <div className="space-y-3">
+            
+            <div className="flex-1 overflow-y-auto bg-gray-50 rounded-xl border border-gray-200 p-4 mb-4">
+                {messages.length === 0 ? (
+                    <div className="h-full flex items-center justify-center text-gray-400">
+                        <div className="text-center">
+                            <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                            <p className="text-lg font-medium">Ask me anything about the PWA</p>
+                            <p className="text-sm mt-1">I have access to the full contract document</p>
+                        </div>
+                    </div>
+                ) : (
+                    <>
+                        {messages.map((msg, idx) => (
+                            <ChatBubble key={idx} message={msg} />
+                        ))}
+                        {isLoading && <TypingIndicator />}
+                        <div ref={messagesEndRef} />
+                    </>
+                )}
+            </div>
+            
+            <div className="flex gap-2">
                 <textarea 
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 min-h-[80px]" 
-                    value={query} 
-                    onChange={(e) => setQuery(e.target.value)} 
-                    rows="3" 
-                    placeholder="Ask a question about the PWA..."
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !isLoading && query.trim()) { e.preventDefault(); handleAskContract(); } }}
+                    ref={textareaRef}
+                    className="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
+                    value={input} 
+                    onChange={(e) => setInput(e.target.value)} 
+                    onKeyDown={handleKeyDown}
+                    rows="2" 
+                    placeholder="Type your question... (Enter to send, Shift+Enter for new line)"
+                    disabled={isLoading}
                 />
                 <button 
-                    onClick={handleAskContract} 
-                    disabled={isLoading || !query.trim()} 
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-150 disabled:opacity-50 flex items-center justify-center"
+                    onClick={handleSend} 
+                    disabled={isLoading || !input.trim()} 
+                    className="px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    title="Send message"
                 >
-                    {isLoading ? "Searching..." : "Ask PWA Expert"}
+                    <Send className="w-5 h-5" />
                 </button>
             </div>
         </div>
