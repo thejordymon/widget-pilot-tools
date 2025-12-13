@@ -73,7 +73,20 @@ The PWA Expert tool features a ChatGPT-style chat interface with:
 - Documents: PWA PDF and Scheduling Reference Handbook uploaded to Gemini Files API
 - Vite proxy configured to forward `/api` requests to the backend
 
+### Reroute Calculator
+The Reroute Calculator tool features:
+- Chat interface matching PWA Expert style
+- Uses Gemini 2.5 Pro with HIGH thinking level for complex calculations
+- Google Search tool enabled for reference lookups
+- Multi-step conversational flow:
+  1. User pastes rotation display from iCrew → Preflight → Archived Rotation
+  2. AI parses segments and outputs a table for review
+  3. AI prompts for which legs were rerouted and extension status
+  4. AI calculates Total Reroute Pay Due based on PWA Sections 23.L.4 and 23.L.8/9
+- Clear chat button to start new calculations
+
 ### Notes for Development
 - Time Card Summarizer is fully functional
 - PWA Expert chat interface is complete
-- Payback Day Calculator and Reroute Calculator are placeholder components
+- Reroute Calculator chat interface is complete
+- Payback Day Calculator is a placeholder component
