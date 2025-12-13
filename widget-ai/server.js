@@ -15,54 +15,61 @@ app.use(express.json());
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
 let pwaFile = null;
+let srhFile = null;
 
-async function uploadPWADocument() {
+async function uploadDocuments() {
     const pwaPath = path.join(__dirname, '..', 'attached_assets', 'PWA_1765658751849.pdf');
+    const srhPath = path.join(__dirname, '..', 'attached_assets', 'scheduling-reference-handbook_1765662910789.pdf');
     
-    if (!fs.existsSync(pwaPath)) {
-        console.error('PWA document not found at:', pwaPath);
-        return null;
+    // Upload PWA Document
+    if (fs.existsSync(pwaPath)) {
+        console.log('Uploading PWA document to Gemini Files API...');
+        try {
+            pwaFile = await ai.files.upload({
+                file: pwaPath,
+                config: { mimeType: 'application/pdf', displayName: 'Delta_PWA_Document' }
+            });
+            console.log('PWA document uploaded:', pwaFile.uri);
+        } catch (error) {
+            console.error('Failed to upload PWA document:', error.message);
+        }
     }
 
-    console.log('Uploading PWA document to Gemini Files API...');
-    
-    try {
-        const uploadResult = await ai.files.upload({
-            file: pwaPath,
-            config: {
-                mimeType: 'application/pdf',
-                displayName: 'Delta_PWA_Document',
-            }
-        });
-        
-        console.log('PWA document uploaded successfully:', uploadResult.name);
-        console.log('File URI:', uploadResult.uri);
-        return uploadResult;
-    } catch (error) {
-        console.error('Failed to upload PWA document:', error.message);
-        console.error('Full error:', error);
-        return null;
+    // Upload Scheduling Reference Handbook
+    if (fs.existsSync(srhPath)) {
+        console.log('Uploading Scheduling Reference Handbook to Gemini Files API...');
+        try {
+            srhFile = await ai.files.upload({
+                file: srhPath,
+                config: { mimeType: 'application/pdf', displayName: 'Delta_Scheduling_Reference_Handbook' }
+            });
+            console.log('SRH document uploaded:', srhFile.uri);
+        } catch (error) {
+            console.error('Failed to upload SRH document:', error.message);
+        }
+    }
+
+    if (pwaFile || srhFile) {
+        console.log('Documents ready for queries');
     }
 }
 
-uploadPWADocument().then(file => {
-    pwaFile = file;
-    if (file) {
-        console.log('PWA document ready for queries');
-    }
-});
+uploadDocuments();
 
-const PWA_SYSTEM_PROMPT = `You are a specialized PWA Expert for Delta Airlines pilots. Your role is to provide precise, concise, and factual answers based ONLY on the provided Pilot Working Agreement (PWA) document.
+const PWA_SYSTEM_PROMPT = `You are a specialized PWA Expert for Delta Airlines pilots. Your role is to provide precise, concise, and factual answers based on the provided documents:
+1. The Pilot Working Agreement (PWA) - the official contract
+2. The Scheduling Reference Handbook (SRH) - a detailed reference guide prepared by the MEC Scheduling Committee
 
 CRITICAL INSTRUCTIONS:
-1. ONLY answer questions using information from the attached PWA document
-2. If the answer is not found in the PWA document, clearly state "I could not find this information in the PWA document"
+1. ONLY answer questions using information from the attached documents
+2. If the answer is not found in either document, clearly state "I could not find this information in the provided documents"
 3. Always cite the specific section, paragraph, or page number when possible
-4. Be precise and avoid speculation - pilots rely on accurate contract information
-5. Format your response clearly with relevant sections quoted when helpful
-6. If a question is ambiguous, ask for clarification rather than guessing
+4. Indicate which document you're referencing (PWA or SRH)
+5. Be precise and avoid speculation - pilots rely on accurate contract information
+6. Format your response clearly with relevant sections quoted when helpful
+7. If a question is ambiguous, ask for clarification rather than guessing
 
-You are helping Delta pilots understand their working agreement. Accuracy is paramount.`;
+You are helping Delta pilots understand their working agreement and scheduling rules. Accuracy is paramount.`;
 
 app.post('/api/pwa-expert', async (req, res) => {
     const { query } = req.body;
@@ -76,16 +83,21 @@ app.post('/api/pwa-expert', async (req, res) => {
     }
 
     try {
-        let contents;
+        let contents = [];
         
+        // Add document references
         if (pwaFile && pwaFile.uri) {
-            contents = [
-                createPartFromUri(pwaFile.uri, pwaFile.mimeType || 'application/pdf'),
-                `Based on the attached PWA document, please answer this question:\n\n${query}`
-            ];
+            contents.push(createPartFromUri(pwaFile.uri, pwaFile.mimeType || 'application/pdf'));
+        }
+        if (srhFile && srhFile.uri) {
+            contents.push(createPartFromUri(srhFile.uri, srhFile.mimeType || 'application/pdf'));
+        }
+        
+        if (contents.length > 0) {
+            contents.push(`Based on the attached documents (PWA and Scheduling Reference Handbook), please answer this question:\n\n${query}`);
         } else {
             contents = [
-                `Note: The PWA document could not be loaded. Please answer based on general knowledge, but clearly state this limitation.\n\nQuestion: ${query}`
+                `Note: The documents could not be loaded. Please answer based on general knowledge, but clearly state this limitation.\n\nQuestion: ${query}`
             ];
         }
 
@@ -116,6 +128,7 @@ app.get('/api/health', (req, res) => {
     res.json({ 
         status: 'ok',
         pwaDocumentLoaded: !!(pwaFile && pwaFile.uri),
+        srhDocumentLoaded: !!(srhFile && srhFile.uri),
         geminiConfigured: !!process.env.GEMINI_API_KEY
     });
 });
