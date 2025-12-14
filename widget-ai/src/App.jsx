@@ -384,7 +384,7 @@ const HomePage = ({ setCurrentPage }) => {
         { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock, description: 'Parse and analyze your monthly time card data to calculate total pay hours and detailed breakdowns', color: 'bg-blue-50 border-blue-200' },
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Calculate payback day logistics and schedule planning', color: 'bg-green-50 border-green-200' },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText, description: 'Ask questions about the pilot working agreement and get instant answers', color: 'bg-purple-50 border-purple-200' },
-        { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate reroute scenarios and implications', color: 'bg-orange-50 border-orange-200' },
+        { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate Reroute pay due', color: 'bg-orange-50 border-orange-200' },
     ];
 
     return (
