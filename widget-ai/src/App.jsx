@@ -382,7 +382,7 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
 const HomePage = ({ setCurrentPage }) => {
     const tools = [
         { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock, description: 'Sum up your time card', color: 'bg-blue-50 border-blue-200' },
-        { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Calculate payback day logistics and schedule planning', color: 'bg-green-50 border-green-200' },
+        { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Determine payback days as a reserve pilot', color: 'bg-green-50 border-green-200' },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText, description: 'Ask anything about the Pilot Working Agreement', color: 'bg-purple-50 border-purple-200' },
         { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate Reroute pay due', color: 'bg-orange-50 border-orange-200' },
     ];
