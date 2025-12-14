@@ -448,7 +448,7 @@ const App = () => {
                 <div className="max-w-7xl mx-auto">
                     <h1 className="text-4xl font-extrabold text-blue-900 mb-6 flex items-center">
                         <Plane className="w-8 h-8 mr-3 text-blue-600" />
-                        Widget AI <span className="text-xl text-gray-500 ml-3 font-medium">for Delta Pilots</span>
+                        Widget AI <span className="text-xl text-gray-500 ml-3 font-medium">for Widget Pilots</span>
                     </h1>
                     <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
                         <CurrentComponent />
