@@ -242,13 +242,10 @@ app.post('/api/reroute-calculator', async (req, res) => {
         }));
 
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-pro',
+            model: 'gemini-2.5-flash',
             contents: contents,
             config: {
                 systemInstruction: REROUTE_SYSTEM_PROMPT,
-                thinkingConfig: {
-                    thinkingLevel: 'HIGH',
-                },
                 tools: [{ googleSearch: {} }],
             }
         });
