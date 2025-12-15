@@ -58,32 +58,36 @@ widget-ai/
 - No database or API integrations currently implemented
 
 ### PWA Expert Chat Interface
-The PWA Expert tool features a ChatGPT-style chat interface with:
-- Message history state array with {role: 'user'|'assistant', content}
-- User messages displayed as blue bubbles (right-aligned)
-- AI responses displayed as gray bubbles (left-aligned)
-- Typing indicator animation while AI is processing
+The PWA Expert tool features a modern chat interface with:
+- Dark header with FileText icon and "Powered by AI" label
+- Message bubbles with role labels (Assistant/You) and icons
+- User messages: blue bubbles (right-aligned, rounded-br-none)
+- AI responses: white bubbles with border (left-aligned, rounded-bl-none)
+- Spinning loader while AI is processing
+- Dark input field with embedded send button
 - Auto-scroll to latest message using useRef/useEffect
-- Input at bottom with Enter to send, Shift+Enter for new line
 - Backend API on port 3001 connects to Gemini with PWA/SRH documents
+- Now includes X-day, buffer, and payback rules knowledge in system prompt
 
 ### Backend Server
 - Express server running on port 3001 (`widget-ai/server.js`)
-- Endpoint: POST `/api/pwa-expert` - queries Gemini with uploaded documents
+- Endpoint: POST `/api/pwa-expert` - queries Gemini with uploaded documents (includes payback rules)
+- Endpoint: POST `/api/reroute-calculator` - multi-turn reroute pay calculations
 - Documents: PWA PDF and Scheduling Reference Handbook uploaded to Gemini Files API
 - Vite proxy configured to forward `/api` requests to the backend
 
 ### Reroute Calculator
 The Reroute Calculator tool features:
-- Chat interface matching PWA Expert style
-- Uses Gemini 2.5 Pro with HIGH thinking level for complex calculations
-- Google Search tool enabled for reference lookups
+- Dark header with ArrowRight icon and "Powered by AI" label
+- Message bubbles with role labels matching PWA Expert style
+- Clear Chat button in header (appears after conversation starts)
+- Spinning loader while calculating
+- Dark input field with embedded send button
 - Multi-step conversational flow:
   1. User pastes rotation display from iCrew → Preflight → Archived Rotation
   2. AI parses segments and outputs a table for review
   3. AI prompts for which legs were rerouted and extension status
   4. AI calculates Total Reroute Pay Due based on PWA Sections 23.L.4 and 23.L.8/9
-- Clear chat button to start new calculations
 
 ### Payback Day Calculator
 The Payback Day Calculator tool features:
@@ -102,13 +106,10 @@ The Payback Day Calculator tool features:
   - Results timeline: Release → Buffer → Payback Duration → Back On Duty
   - Overlap logic: checkbox + additional days input for overlapping X-day blocks
   - Banked Days alert when extending into next bid period
-- Rule Assistant chat integration:
-  - Backend endpoint: POST `/api/payback-assistant`
-  - Uses Gemini 2.5 Flash with pilot rules system prompt
-  - ChatGPT-style interface for answering X-day, buffer, and payback rules questions
+- Note: X-day and payback rule questions can now be asked via PWA Expert
 
 ### Notes for Development
 - Time Card Summarizer is fully functional
-- PWA Expert chat interface is complete
-- Reroute Calculator chat interface is complete
-- Payback Day Calculator is fully functional with Rule Assistant
+- PWA Expert chat interface is complete with unified design
+- Reroute Calculator chat interface is complete with matching design
+- Payback Day Calculator is fully functional
