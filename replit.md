@@ -85,8 +85,30 @@ The Reroute Calculator tool features:
   4. AI calculates Total Reroute Pay Due based on PWA Sections 23.L.4 and 23.L.8/9
 - Clear chat button to start new calculations
 
+### Payback Day Calculator
+The Payback Day Calculator tool features:
+- Full implementation ported from TypeScript source
+- Utility functions in `widget-ai/src/paybackUtils.js`:
+  - TripScenario constants (STANDARD=9hr buffer, OCEAN_CROSSING=13hr buffer)
+  - BID_PERIODS_CONFIG for 12 monthly bid periods
+  - calculateBackOnDuty() - main calculation function
+  - calculateBankedDays() - determines days extending into next bid period
+  - formatDate(), formatTime(), formatDateTime() - display helpers
+- Calculator UI features:
+  - Trip Release Time (datetime-local input)
+  - Ocean Crossing toggle (+13hr buffer vs +9hr standard)
+  - Interrupted X-Days counter (min 1)
+  - Remaining Whole X-Days counter (min 0)
+  - Results timeline: Release → Buffer → Payback Duration → Back On Duty
+  - Overlap logic: checkbox + additional days input for overlapping X-day blocks
+  - Banked Days alert when extending into next bid period
+- Rule Assistant chat integration:
+  - Backend endpoint: POST `/api/payback-assistant`
+  - Uses Gemini 2.5 Flash with pilot rules system prompt
+  - ChatGPT-style interface for answering X-day, buffer, and payback rules questions
+
 ### Notes for Development
 - Time Card Summarizer is fully functional
 - PWA Expert chat interface is complete
 - Reroute Calculator chat interface is complete
-- Payback Day Calculator is a placeholder component
+- Payback Day Calculator is fully functional with Rule Assistant
