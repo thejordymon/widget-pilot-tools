@@ -1021,21 +1021,49 @@ const PaybackDayCalculator = () => {
                 </div>
             </div>
 
-            <RuleAssistant />
         </div>
     );
 };
 
-const RuleAssistant = () => {
+
+const ChatBubble = ({ message }) => {
+    const isUser = message.role === 'user';
+    return (
+        <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
+            <div className={`max-w-[80%] px-4 py-3 rounded-2xl ${
+                isUser 
+                    ? 'bg-blue-600 text-white rounded-br-md' 
+                    : 'bg-gray-100 text-gray-800 rounded-bl-md border border-gray-200'
+            }`}>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
+            </div>
+        </div>
+    );
+};
+
+const TypingIndicator = () => (
+    <div className="flex justify-start mb-4">
+        <div className="bg-gray-100 px-4 py-3 rounded-2xl rounded-bl-md border border-gray-200">
+            <div className="flex space-x-1">
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+            </div>
+        </div>
+    </div>
+);
+
+const ContractExpert = () => {
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState([
         {
             id: 'welcome',
             role: 'assistant',
-            content: "Hello! I'm your Pilot Contract Assistant. I can clarify the rules regarding X-days, buffers, and payback days. What's your question?",
+            content: "Hello! I'm your PWA Expert. I can answer questions about the Pilot Working Agreement, X-days, buffers, payback days, and scheduling rules. What's your question?",
         },
     ]);
     const [isLoading, setIsLoading] = useState(false);
+    const [documentLoaded, setDocumentLoaded] = useState(null);
     const messagesEndRef = useRef(null);
 
     const scrollToBottom = () => {
@@ -1060,10 +1088,10 @@ const RuleAssistant = () => {
         setIsLoading(true);
 
         try {
-            const res = await fetch('/api/payback-assistant', {
+            const res = await fetch('/api/pwa-expert', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: userMsg.content })
+                body: JSON.stringify({ query: userMsg.content })
             });
             
             if (!res.ok) {
@@ -1071,13 +1099,14 @@ const RuleAssistant = () => {
                 throw new Error(errorData.error || 'Failed to get response');
             }
             
-            const data = await res.json();
+            const result = await res.json();
             const botMsg = {
                 id: (Date.now() + 1).toString(),
                 role: 'assistant',
-                content: data.answer,
+                content: result.answer,
             };
             setMessages((prev) => [...prev, botMsg]);
+            setDocumentLoaded(result.documentLoaded);
         } catch (error) {
             console.error(error);
             const errorMsg = {
@@ -1099,15 +1128,21 @@ const RuleAssistant = () => {
     };
 
     return (
-        <div className="flex flex-col h-[400px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+        <div className="flex flex-col h-[500px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
             <div className="bg-slate-800 p-4 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-blue-400" />
-                <h3 className="text-white font-medium">Rule Assistant</h3>
+                <h3 className="text-white font-medium">PWA Expert</h3>
                 <div className="ml-auto text-xs text-slate-400 flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
                     <span>Powered by AI</span>
                 </div>
             </div>
+
+            {documentLoaded === false && (
+                <div className="bg-yellow-50 border-b border-yellow-200 px-4 py-2 text-yellow-700 text-xs">
+                    Note: PWA document not loaded. Responses may not be grounded in the contract.
+                </div>
+            )}
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
                 {messages.map((msg) => (
@@ -1148,7 +1183,7 @@ const RuleAssistant = () => {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="Ask about X-days, buffers, or rules..."
+                        placeholder="Ask about PWA, X-days, buffers, or rules..."
                         className="w-full pl-4 pr-12 py-3 bg-slate-700 border-none rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:bg-slate-600 transition-all outline-none text-white placeholder:text-slate-400"
                     />
                     <button
@@ -1165,148 +1200,17 @@ const RuleAssistant = () => {
 };
 
 
-const ChatBubble = ({ message }) => {
-    const isUser = message.role === 'user';
-    return (
-        <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
-            <div className={`max-w-[80%] px-4 py-3 rounded-2xl ${
-                isUser 
-                    ? 'bg-blue-600 text-white rounded-br-md' 
-                    : 'bg-gray-100 text-gray-800 rounded-bl-md border border-gray-200'
-            }`}>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
-            </div>
-        </div>
-    );
-};
-
-const TypingIndicator = () => (
-    <div className="flex justify-start mb-4">
-        <div className="bg-gray-100 px-4 py-3 rounded-2xl rounded-bl-md border border-gray-200">
-            <div className="flex space-x-1">
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-            </div>
-        </div>
-    </div>
-);
-
-const ContractExpert = () => {
-    const [messages, setMessages] = useState([]);
-    const [input, setInput] = useState('');
-    const [isLoading, setIsLoading] = useState(false);
-    const [documentLoaded, setDocumentLoaded] = useState(null);
-    const messagesEndRef = useRef(null);
-    const textareaRef = useRef(null);
-
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    };
-
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages, isLoading]);
-
-    const handleSend = async () => {
-        if (!input.trim() || isLoading) return;
-        
-        const userMessage = { role: 'user', content: input.trim() };
-        setMessages(prev => [...prev, userMessage]);
-        setInput('');
-        setIsLoading(true);
-        
-        try {
-            const res = await fetch('/api/pwa-expert', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ query: userMessage.content })
-            });
-            
-            if (!res.ok) {
-                const errorData = await res.json();
-                throw new Error(errorData.error || 'Failed to get response');
-            }
-            
-            const result = await res.json();
-            setMessages(prev => [...prev, { role: 'assistant', content: result.answer }]);
-            setDocumentLoaded(result.documentLoaded);
-        } catch (error) {
-            setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${error.message}. Please try again.` }]);
-        } finally {
-            setIsLoading(false);
-            textareaRef.current?.focus();
-        }
-    };
-
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
-        }
-    };
-
-    return (
-        <div className="flex flex-col h-[600px]">
-            <div className="mb-4">
-                <h2 className="text-3xl font-bold text-gray-800">PWA Expert</h2>
-                <p className="text-sm text-gray-600 mt-1">Ask questions about the pilot working agreement (PWA) and get answers grounded in the contract text.</p>
-                {documentLoaded === false && (
-                    <p className="text-yellow-600 text-sm mt-2 italic">Note: PWA document not loaded. Responses may not be grounded in the contract.</p>
-                )}
-            </div>
-            
-            <div className="flex-1 overflow-y-auto bg-gray-50 rounded-xl border border-gray-200 p-4 mb-4">
-                {messages.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-gray-400">
-                        <div className="text-center">
-                            <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                            <p className="text-lg font-medium">Ask me anything about the PWA</p>
-                            <p className="text-sm mt-1">I have access to the full contract document</p>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        {messages.map((msg, idx) => (
-                            <ChatBubble key={idx} message={msg} />
-                        ))}
-                        {isLoading && <TypingIndicator />}
-                        <div ref={messagesEndRef} />
-                    </>
-                )}
-            </div>
-            
-            <div className="flex gap-2">
-                <textarea 
-                    ref={textareaRef}
-                    className="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
-                    value={input} 
-                    onChange={(e) => setInput(e.target.value)} 
-                    onKeyDown={handleKeyDown}
-                    rows="2" 
-                    placeholder="Type your question... (Enter to send, Shift+Enter for new line)"
-                    disabled={isLoading}
-                />
-                <button 
-                    onClick={handleSend} 
-                    disabled={isLoading || !input.trim()} 
-                    className="px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                    title="Send message"
-                >
-                    <Send className="w-5 h-5" />
-                </button>
-            </div>
-        </div>
-    );
-};
-
-
 const RerouteCalculator = () => {
-    const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
+    const [messages, setMessages] = useState([
+        {
+            id: 'welcome',
+            role: 'assistant',
+            content: "Hello! I'm your Reroute Calculator. Paste your archived rotation text from iCrew → Preflight → Archived Rotation, and I'll calculate your reroute pay based on PWA Sections 23.L.4 and 23.L.8/9.",
+        },
+    ]);
     const [isLoading, setIsLoading] = useState(false);
     const messagesEndRef = useRef(null);
-    const textareaRef = useRef(null);
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1318,18 +1222,24 @@ const RerouteCalculator = () => {
 
     const handleSend = async () => {
         if (!input.trim() || isLoading) return;
-        
-        const userMessage = { role: 'user', content: input.trim() };
-        const updatedMessages = [...messages, userMessage];
+
+        const userMsg = {
+            id: Date.now().toString(),
+            role: 'user',
+            content: input,
+        };
+
+        const updatedMessages = [...messages, userMsg];
         setMessages(updatedMessages);
         setInput('');
         setIsLoading(true);
-        
+
         try {
+            const apiMessages = updatedMessages.map(m => ({ role: m.role, content: m.content }));
             const res = await fetch('/api/reroute-calculator', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: updatedMessages })
+                body: JSON.stringify({ messages: apiMessages })
             });
             
             if (!res.ok) {
@@ -1338,12 +1248,22 @@ const RerouteCalculator = () => {
             }
             
             const result = await res.json();
-            setMessages(prev => [...prev, { role: 'assistant', content: result.answer }]);
+            const botMsg = {
+                id: (Date.now() + 1).toString(),
+                role: 'assistant',
+                content: result.answer,
+            };
+            setMessages((prev) => [...prev, botMsg]);
         } catch (error) {
-            setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${error.message}. Please try again.` }]);
+            console.error(error);
+            const errorMsg = {
+                id: (Date.now() + 1).toString(),
+                role: 'assistant',
+                content: 'Sorry, I encountered an error. Please try again.',
+            };
+            setMessages((prev) => [...prev, errorMsg]);
         } finally {
             setIsLoading(false);
-            textareaRef.current?.focus();
         }
     };
 
@@ -1355,67 +1275,87 @@ const RerouteCalculator = () => {
     };
 
     const handleClearChat = () => {
-        setMessages([]);
+        setMessages([
+            {
+                id: 'welcome',
+                role: 'assistant',
+                content: "Hello! I'm your Reroute Calculator. Paste your archived rotation text from iCrew → Preflight → Archived Rotation, and I'll calculate your reroute pay based on PWA Sections 23.L.4 and 23.L.8/9.",
+            },
+        ]);
         setInput('');
     };
 
     return (
-        <div className="flex flex-col h-[600px]">
-            <div className="mb-4 flex justify-between items-start">
-                <div>
-                    <h2 className="text-3xl font-bold text-gray-800">Reroute Calculator</h2>
-                    <p className="text-sm text-gray-600 mt-1">Paste your archived rotation text and I'll calculate your reroute pay based on PWA Sections 23.L.4 and 23.L.8/9.</p>
+        <div className="flex flex-col h-[500px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+            <div className="bg-slate-800 p-4 flex items-center gap-2">
+                <ArrowRight className="w-5 h-5 text-orange-400" />
+                <h3 className="text-white font-medium">Reroute Calculator</h3>
+                <div className="ml-auto flex items-center gap-3">
+                    {messages.length > 1 && (
+                        <button 
+                            onClick={handleClearChat}
+                            className="text-xs text-slate-300 hover:text-white px-2 py-1 border border-slate-600 rounded hover:bg-slate-700 transition-colors"
+                        >
+                            Clear Chat
+                        </button>
+                    )}
+                    <div className="text-xs text-slate-400 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" />
+                        <span>Powered by AI</span>
+                    </div>
                 </div>
-                {messages.length > 0 && (
-                    <button 
-                        onClick={handleClearChat}
-                        className="text-sm text-gray-500 hover:text-gray-700 px-3 py-1 border border-gray-300 rounded-lg"
-                    >
-                        Clear Chat
-                    </button>
-                )}
             </div>
-            
-            <div className="flex-1 overflow-y-auto bg-gray-50 rounded-xl border border-gray-200 p-4 mb-4">
-                {messages.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-gray-400">
-                        <div className="text-center max-w-md">
-                            <ArrowRight className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                            <p className="text-lg font-medium">Paste Your Rotation Display</p>
-                            <p className="text-sm mt-2">Copy from iCrew → Preflight → Archived Rotation</p>
-                            <p className="text-xs mt-3 text-gray-400">I'll parse it, show you a segment table, then ask which legs were rerouted to calculate your pay.</p>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                {messages.map((msg) => (
+                    <div
+                        key={msg.id}
+                        className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                        <div
+                            className={`max-w-[85%] p-3 rounded-lg text-sm leading-relaxed ${
+                                msg.role === 'user'
+                                    ? 'bg-blue-600 text-white rounded-br-none'
+                                    : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none shadow-sm'
+                            }`}
+                        >
+                            <div className="flex items-center gap-2 mb-1 opacity-70 text-xs">
+                                {msg.role === 'assistant' ? <ArrowRight size={12}/> : <Users size={12}/>}
+                                <span>{msg.role === 'assistant' ? 'Assistant' : 'You'}</span>
+                            </div>
+                            <div className="whitespace-pre-wrap">{msg.content}</div>
                         </div>
                     </div>
-                ) : (
-                    <>
-                        {messages.map((msg, idx) => (
-                            <ChatBubble key={idx} message={msg} />
-                        ))}
-                        {isLoading && <TypingIndicator />}
-                        <div ref={messagesEndRef} />
-                    </>
+                ))}
+                {isLoading && (
+                    <div className="flex justify-start">
+                        <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm rounded-bl-none flex items-center gap-2">
+                            <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                            <span className="text-xs text-slate-500">Calculating...</span>
+                        </div>
+                    </div>
                 )}
+                <div ref={messagesEndRef} />
             </div>
-            
-            <div className="flex gap-2">
-                <textarea 
-                    ref={textareaRef}
-                    className="flex-1 p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" 
-                    value={input} 
-                    onChange={(e) => setInput(e.target.value)} 
-                    onKeyDown={handleKeyDown}
-                    rows="3" 
-                    placeholder="Paste your rotation display here... (Enter to send, Shift+Enter for new line)"
-                    disabled={isLoading}
-                />
-                <button 
-                    onClick={handleSend} 
-                    disabled={isLoading || !input.trim()} 
-                    className="px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                    title="Send message"
-                >
-                    <Send className="w-5 h-5" />
-                </button>
+
+            <div className="p-3 bg-white border-t border-slate-200">
+                <div className="relative">
+                    <input
+                        type="text"
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder="Paste rotation or type your response..."
+                        className="w-full pl-4 pr-12 py-3 bg-slate-700 border-none rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:bg-slate-600 transition-all outline-none text-white placeholder:text-slate-400"
+                    />
+                    <button
+                        onClick={handleSend}
+                        disabled={!input.trim() || isLoading}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:hover:bg-blue-600 transition-colors"
+                    >
+                        <Send className="w-4 h-4" />
+                    </button>
+                </div>
             </div>
         </div>
     );
