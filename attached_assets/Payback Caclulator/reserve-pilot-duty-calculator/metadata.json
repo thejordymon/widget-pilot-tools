@@ -1,0 +1,5 @@
+{
+  "name": "Reserve Pilot Duty Calculator",
+  "description": "Calculates when a reserve pilot returns to duty after flying on an X-day based on specific contract rules. Includes an AI assistant for rule clarification.",
+  "requestFramePermissions": []
+}
