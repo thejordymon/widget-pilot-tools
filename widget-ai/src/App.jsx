@@ -1020,6 +1020,146 @@ const PaybackDayCalculator = () => {
                     )}
                 </div>
             </div>
+
+            <RuleAssistant />
+        </div>
+    );
+};
+
+const RuleAssistant = () => {
+    const [input, setInput] = useState('');
+    const [messages, setMessages] = useState([
+        {
+            id: 'welcome',
+            role: 'assistant',
+            content: "Hello! I'm your Pilot Contract Assistant. I can clarify the rules regarding X-days, buffers, and payback days. What's your question?",
+        },
+    ]);
+    const [isLoading, setIsLoading] = useState(false);
+    const messagesEndRef = useRef(null);
+
+    const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages, isLoading]);
+
+    const handleSend = async () => {
+        if (!input.trim() || isLoading) return;
+
+        const userMsg = {
+            id: Date.now().toString(),
+            role: 'user',
+            content: input,
+        };
+
+        setMessages((prev) => [...prev, userMsg]);
+        setInput('');
+        setIsLoading(true);
+
+        try {
+            const res = await fetch('/api/payback-assistant', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: userMsg.content })
+            });
+            
+            if (!res.ok) {
+                const errorData = await res.json();
+                throw new Error(errorData.error || 'Failed to get response');
+            }
+            
+            const data = await res.json();
+            const botMsg = {
+                id: (Date.now() + 1).toString(),
+                role: 'assistant',
+                content: data.answer,
+            };
+            setMessages((prev) => [...prev, botMsg]);
+        } catch (error) {
+            console.error(error);
+            const errorMsg = {
+                id: (Date.now() + 1).toString(),
+                role: 'assistant',
+                content: 'Sorry, I encountered an error. Please try again.',
+            };
+            setMessages((prev) => [...prev, errorMsg]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    };
+
+    return (
+        <div className="flex flex-col h-[400px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+            <div className="bg-slate-800 p-4 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-400" />
+                <h3 className="text-white font-medium">Rule Assistant</h3>
+                <div className="ml-auto text-xs text-slate-400 flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" />
+                    <span>Powered by AI</span>
+                </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                {messages.map((msg) => (
+                    <div
+                        key={msg.id}
+                        className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                        <div
+                            className={`max-w-[85%] p-3 rounded-lg text-sm leading-relaxed ${
+                                msg.role === 'user'
+                                    ? 'bg-blue-600 text-white rounded-br-none'
+                                    : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none shadow-sm'
+                            }`}
+                        >
+                            <div className="flex items-center gap-2 mb-1 opacity-70 text-xs">
+                                {msg.role === 'assistant' ? <FileText size={12}/> : <Users size={12}/>}
+                                <span>{msg.role === 'assistant' ? 'Assistant' : 'You'}</span>
+                            </div>
+                            <div className="whitespace-pre-wrap">{msg.content}</div>
+                        </div>
+                    </div>
+                ))}
+                {isLoading && (
+                    <div className="flex justify-start">
+                        <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm rounded-bl-none flex items-center gap-2">
+                            <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                            <span className="text-xs text-slate-500">Thinking...</span>
+                        </div>
+                    </div>
+                )}
+                <div ref={messagesEndRef} />
+            </div>
+
+            <div className="p-3 bg-white border-t border-slate-200">
+                <div className="relative">
+                    <input
+                        type="text"
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder="Ask about X-days, buffers, or rules..."
+                        className="w-full pl-4 pr-12 py-3 bg-slate-700 border-none rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:bg-slate-600 transition-all outline-none text-white placeholder:text-slate-400"
+                    />
+                    <button
+                        onClick={handleSend}
+                        disabled={!input.trim() || isLoading}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:hover:bg-blue-600 transition-colors"
+                    >
+                        <Send className="w-4 h-4" />
+                    </button>
+                </div>
+            </div>
         </div>
     );
 };

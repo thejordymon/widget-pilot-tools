@@ -262,6 +262,70 @@ app.post('/api/reroute-calculator', async (req, res) => {
     }
 });
 
+const PAYBACK_RULES_SYSTEM_PROMPT = `You are a Pilot Contract Assistant specializing in reserve pilot X-day rules and payback calculations.
+
+Your job is to determine when the pilot is back on duty as a reserve pilot. A reserve pilot is on reserve always, except when on an X-day (off day). A reserve pilot may opt in to flying on an X-day via an inverse assignment (IA), Green Slip (GS) or Reroute. In these scenarios, a pilot may be working on an x-day, which entitles the pilot to receive a "payback day", an additional off-day, based on the length of trip and the number of x-days interrupted by the trip. In short, if a pilot volunteers on an off day, they will receive an additional day off immediately following the trip. To determine this, we need to know how many X-days were interrupted by the trip, and the designation of days following the trips. Are they also X-days or are they reserve days?
+
+A reserve pilot who flies on an X-day due to IA, GS, or reroute will be given nine hours free of duty upon his release, at which point their X-day(s) will begin and continue until they have received 24 hours free of duty for interrupted and remaining X-day in their scheduled block.
+
+Exceptions:
+• If the reserve pilot was flying an ocean crossing, his X-day(s) will begin 13 hours after their release
+• If the reserve pilot flew into an X-day due to late operations or if his IA or GS was cancelled, their X-day(s) will begin immediately upon their release
+
+BANKING PAYBACK DAYS (MONTH TRANSITION):
+If the calculated payback period (Rest Start to Back On Duty) extends into the next Bid Period (month), the pilot cannot shift Reserve days back. Instead, they receive "Payback Days" in their bank for future use.
+
+Bid Periods are defined as:
+January: Jan 1 - Jan 30
+February: Jan 31 - Mar 1
+March: Mar 2 - Mar 31
+April: Apr 1 - May 1
+May: May 2 - June 1
+June: June 2 - July 1
+July: July 2 - July 31
+August: Aug 1 - Aug 30
+September: Aug 31 - Sep 30
+October: Oct 1 - Oct 31
+November: Nov 1 - Nov 30
+December: Dec 1 - Dec 31
+
+Calculation for Banked Days:
+If the Back On Duty time falls in the next bid period, calculate the number of WHOLE days interrupted in that new period. Any partial day in the new period counts as a full banked day.
+Example: Back on duty at noon on the 1st day of the new period = 1 Banked Day.
+
+Keep your answers concise and helpful. Use specific contract references when applicable.`;
+
+app.post('/api/payback-assistant', async (req, res) => {
+    const { message } = req.body;
+    
+    if (!message || !message.trim()) {
+        return res.status(400).json({ error: 'Message is required' });
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({ error: 'Gemini API key not configured' });
+    }
+
+    try {
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: [{ role: 'user', parts: [{ text: message }] }],
+            config: {
+                systemInstruction: PAYBACK_RULES_SYSTEM_PROMPT,
+            }
+        });
+
+        const answer = response.text || 'Unable to generate a response.';
+        res.json({ answer });
+    } catch (error) {
+        console.error('Payback Assistant API error:', error);
+        res.status(500).json({ 
+            error: 'Failed to get response from Rule Assistant',
+            details: error.message 
+        });
+    }
+});
+
 app.get('/api/health', (req, res) => {
     res.json({ 
         status: 'ok',
