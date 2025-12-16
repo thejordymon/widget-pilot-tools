@@ -39,7 +39,11 @@ externalPort = 3001
 localPort = 5000
 externalPort = 80
 
+[[ports]]
+localPort = 5001
+externalPort = 3000
+
 [deployment]
 deploymentTarget = "autoscale"
-run = ["bash", "-c", "cd widget-ai && PORT=5000 npm start"]
-build = ["bash", "-c", "cd widget-ai && npm run build"]
+run = ["bash", "-c", "cd widget-ai && npm start"]
+build = ["bash", "-c", "cd widget-ai && npm install && npm run build"]
