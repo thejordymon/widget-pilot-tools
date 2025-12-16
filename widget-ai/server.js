@@ -1,9 +1,13 @@
-import express from 'express';
-import cors from 'cors';
-import { GoogleGenAI, createUserContent, createPartFromUri } from '@google/genai';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import express from "express";
+import cors from "cors";
+import {
+    GoogleGenAI,
+    createUserContent,
+    createPartFromUri,
+} from "@google/genai";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,45 +16,63 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 let pwaFile = null;
 let srhFile = null;
 
 async function uploadDocuments() {
-    const pwaPath = path.join(__dirname, '..', 'attached_assets', 'PWA_1765658751849.pdf');
-    const srhPath = path.join(__dirname, '..', 'attached_assets', 'scheduling-reference-handbook_1765662910789.pdf');
-    
+    const pwaPath = path.join(
+        __dirname,
+        "..",
+        "attached_assets",
+        "PWA_1765658751849.pdf",
+    );
+    const srhPath = path.join(
+        __dirname,
+        "..",
+        "attached_assets",
+        "scheduling-reference-handbook_1765662910789.pdf",
+    );
+
     // Upload PWA Document
     if (fs.existsSync(pwaPath)) {
-        console.log('Uploading PWA document to Gemini Files API...');
+        console.log("Uploading PWA document to Gemini Files API...");
         try {
             pwaFile = await ai.files.upload({
                 file: pwaPath,
-                config: { mimeType: 'application/pdf', displayName: 'Delta_PWA_Document' }
+                config: {
+                    mimeType: "application/pdf",
+                    displayName: "Delta_PWA_Document",
+                },
             });
-            console.log('PWA document uploaded:', pwaFile.uri);
+            console.log("PWA document uploaded:", pwaFile.uri);
         } catch (error) {
-            console.error('Failed to upload PWA document:', error.message);
+            console.error("Failed to upload PWA document:", error.message);
         }
     }
 
     // Upload Scheduling Reference Handbook
     if (fs.existsSync(srhPath)) {
-        console.log('Uploading Scheduling Reference Handbook to Gemini Files API...');
+        console.log(
+            "Uploading Scheduling Reference Handbook to Gemini Files API...",
+        );
         try {
             srhFile = await ai.files.upload({
                 file: srhPath,
-                config: { mimeType: 'application/pdf', displayName: 'Delta_Scheduling_Reference_Handbook' }
+                config: {
+                    mimeType: "application/pdf",
+                    displayName: "Delta_Scheduling_Reference_Handbook",
+                },
             });
-            console.log('SRH document uploaded:', srhFile.uri);
+            console.log("SRH document uploaded:", srhFile.uri);
         } catch (error) {
-            console.error('Failed to upload SRH document:', error.message);
+            console.error("Failed to upload SRH document:", error.message);
         }
     }
 
     if (pwaFile || srhFile) {
-        console.log('Documents ready for queries');
+        console.log("Documents ready for queries");
     }
 }
 
@@ -68,11 +90,14 @@ Pilot Status: Identify REGULAR or RESERVE.
 
 Segment Values: Calculate Total Value (BLK + M/U) for every flight/deadhead segment.
 
-Output a table for the user to review based on this template to present the parsed segments from the rotation display is designed for clarity and calculation readiness.
+Always format output using GitHub Flavored Markdown. Use **bolding** for key figures (e.g., **Total: 5:00**). When presenting lists of flights or data, ALWAYS use a Markdown Table.
 
-Here is the exact template:
+Output a table for the user to review based on this template to present the parsed segments from the rotation display:
 
-DayIndexFlight/LayoverBLK (Block Time)M/U (Minutes Under)Total (BLK + M/U)XXASegment/Layover DetailHH:MMHH:MMHH:MMBSegment/Layover DetailN/AN/AN/AKey 
+| Day | Idx | Flight/Layover | BLK | M/U | Total |
+|-----|-----|----------------|-----|-----|-------|
+| 23 | A | 673 ATL-LAX | 4:18 | 0:14 | 4:32 |
+| 23 | B | 413 LAX-LAX | 0:17 | 0:00 | 0:17 |
 
 Features of the Template:
 
@@ -202,107 +227,119 @@ Example: Back on duty at noon on the 1st day of the new period = 1 Banked Day.
 
 You are helping Delta pilots understand their working agreement and scheduling rules. Accuracy is paramount.`;
 
-app.post('/api/pwa-expert', async (req, res) => {
+app.post("/api/pwa-expert", async (req, res) => {
     const { query } = req.body;
-    
+
     if (!query || !query.trim()) {
-        return res.status(400).json({ error: 'Query is required' });
+        return res.status(400).json({ error: "Query is required" });
     }
 
     if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({ error: 'Gemini API key not configured' });
+        return res.status(500).json({ error: "Gemini API key not configured" });
     }
 
     try {
         let contents = [];
-        
+
         // Add document references
         if (pwaFile && pwaFile.uri) {
-            contents.push(createPartFromUri(pwaFile.uri, pwaFile.mimeType || 'application/pdf'));
+            contents.push(
+                createPartFromUri(
+                    pwaFile.uri,
+                    pwaFile.mimeType || "application/pdf",
+                ),
+            );
         }
         if (srhFile && srhFile.uri) {
-            contents.push(createPartFromUri(srhFile.uri, srhFile.mimeType || 'application/pdf'));
+            contents.push(
+                createPartFromUri(
+                    srhFile.uri,
+                    srhFile.mimeType || "application/pdf",
+                ),
+            );
         }
-        
+
         if (contents.length > 0) {
-            contents.push(`Based on the attached documents (PWA and Scheduling Reference Handbook), please answer this question:\n\n${query}`);
+            contents.push(
+                `Based on the attached documents (PWA and Scheduling Reference Handbook), please answer this question:\n\n${query}`,
+            );
         } else {
             contents = [
-                `Note: The documents could not be loaded. Please answer based on general knowledge, but clearly state this limitation.\n\nQuestion: ${query}`
+                `Note: The documents could not be loaded. Please answer based on general knowledge, but clearly state this limitation.\n\nQuestion: ${query}`,
             ];
         }
 
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
+            model: "gemini-2.5-flash",
             contents: contents,
             config: {
                 systemInstruction: PWA_SYSTEM_PROMPT,
-            }
+            },
         });
 
-        const answer = response.text || 'Unable to generate a response.';
-        
-        res.json({ 
+        const answer = response.text || "Unable to generate a response.";
+
+        res.json({
             answer,
-            documentLoaded: !!(pwaFile && pwaFile.uri)
+            documentLoaded: !!(pwaFile && pwaFile.uri),
         });
     } catch (error) {
-        console.error('Gemini API error:', error);
-        res.status(500).json({ 
-            error: 'Failed to get response from PWA Expert',
-            details: error.message 
+        console.error("Gemini API error:", error);
+        res.status(500).json({
+            error: "Failed to get response from PWA Expert",
+            details: error.message,
         });
     }
 });
 
-app.post('/api/reroute-calculator', async (req, res) => {
+app.post("/api/reroute-calculator", async (req, res) => {
     const { messages } = req.body;
-    
+
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
-        return res.status(400).json({ error: 'Messages array is required' });
+        return res.status(400).json({ error: "Messages array is required" });
     }
 
     if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({ error: 'Gemini API key not configured' });
+        return res.status(500).json({ error: "Gemini API key not configured" });
     }
 
     try {
-        const contents = messages.map(msg => ({
-            role: msg.role === 'assistant' ? 'model' : 'user',
-            parts: [{ text: msg.content }]
+        const contents = messages.map((msg) => ({
+            role: msg.role === "assistant" ? "model" : "user",
+            parts: [{ text: msg.content }],
         }));
 
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
+            model: "gemini-2.5-flash",
             contents: contents,
             config: {
                 systemInstruction: REROUTE_SYSTEM_PROMPT,
                 tools: [{ googleSearch: {} }],
-            }
+            },
         });
 
-        const answer = response.text || 'Unable to generate a response.';
-        
+        const answer = response.text || "Unable to generate a response.";
+
         res.json({ answer });
     } catch (error) {
-        console.error('Reroute Calculator API error:', error);
-        res.status(500).json({ 
-            error: 'Failed to get response from Reroute Calculator',
-            details: error.message 
+        console.error("Reroute Calculator API error:", error);
+        res.status(500).json({
+            error: "Failed to get response from Reroute Calculator",
+            details: error.message,
         });
     }
 });
 
-app.get('/api/health', (req, res) => {
-    res.json({ 
-        status: 'ok',
+app.get("/api/health", (req, res) => {
+    res.json({
+        status: "ok",
         pwaDocumentLoaded: !!(pwaFile && pwaFile.uri),
         srhDocumentLoaded: !!(srhFile && srhFile.uri),
-        geminiConfigured: !!process.env.GEMINI_API_KEY
+        geminiConfigured: !!process.env.GEMINI_API_KEY,
     });
 });
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, "0.0.0.0", () => {
     console.log(`PWA Expert API server running on port ${PORT}`);
 });

@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send } from 'lucide-react';
 import { calculateBackOnDuty, calculateBankedDays, formatDate, formatTime, formatDateTime } from './paybackUtils';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 
 // --- TIME CARD DATA ---
@@ -1059,7 +1061,7 @@ const ContractExpert = () => {
         {
             id: 'welcome',
             role: 'assistant',
-            content: "Hello! I'm your PWA Expert. I can answer questions about the Pilot Working Agreement, X-days, buffers, payback days, and scheduling rules. What's your question?",
+            content: "Hello! I'm your PWA Expert. I can answer questions about the Pilot Working Agreement, scheduling rules, reserve, and more. What's your question?",
         },
     ]);
     const [isLoading, setIsLoading] = useState(false);
@@ -1161,7 +1163,15 @@ const ContractExpert = () => {
                                 {msg.role === 'assistant' ? <FileText size={12}/> : <Users size={12}/>}
                                 <span>{msg.role === 'assistant' ? 'Assistant' : 'You'}</span>
                             </div>
-                            <div className="whitespace-pre-wrap">{msg.content}</div>
+                            {msg.role === 'assistant' ? (
+                                <div className="prose prose-sm max-w-none prose-slate prose-headings:text-slate-800 prose-strong:text-slate-800 prose-table:text-sm">
+                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                        {msg.content}
+                                    </ReactMarkdown>
+                                </div>
+                            ) : (
+                                <div className="whitespace-pre-wrap">{msg.content}</div>
+                            )}
                         </div>
                     </div>
                 ))}
@@ -1183,7 +1193,7 @@ const ContractExpert = () => {
                         value={input}
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="Ask about PWA, X-days, buffers, or rules..."
+                        placeholder="Ask about the PWA, scheduling rules, reserve, and more..."
                         className="w-full pl-4 pr-12 py-3 bg-slate-700 border-none rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:bg-slate-600 transition-all outline-none text-white placeholder:text-slate-400"
                     />
                     <button
@@ -1323,7 +1333,15 @@ const RerouteCalculator = () => {
                                 {msg.role === 'assistant' ? <ArrowRight size={12}/> : <Users size={12}/>}
                                 <span>{msg.role === 'assistant' ? 'Assistant' : 'You'}</span>
                             </div>
-                            <div className="whitespace-pre-wrap">{msg.content}</div>
+                            {msg.role === 'assistant' ? (
+                                <div className="prose prose-sm max-w-none prose-slate prose-headings:text-slate-800 prose-strong:text-slate-800 prose-table:text-sm">
+                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                        {msg.content}
+                                    </ReactMarkdown>
+                                </div>
+                            ) : (
+                                <div className="whitespace-pre-wrap">{msg.content}</div>
+                            )}
                         </div>
                     </div>
                 ))}
