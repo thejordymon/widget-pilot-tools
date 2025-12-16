@@ -16,6 +16,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Serve static files from the built React app in production
+const distPath = path.join(__dirname, "dist");
+if (fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+}
+
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 let pwaFile = null;
@@ -338,6 +344,13 @@ app.get("/api/health", (req, res) => {
         geminiConfigured: !!process.env.GEMINI_API_KEY,
     });
 });
+
+// Serve React app for all non-API routes (SPA fallback)
+if (fs.existsSync(distPath)) {
+    app.get("*", (req, res) => {
+        res.sendFile(path.join(distPath, "index.html"));
+    });
+}
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, "0.0.0.0", () => {
