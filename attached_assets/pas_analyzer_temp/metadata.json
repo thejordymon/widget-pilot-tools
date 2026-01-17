@@ -1,0 +1,6 @@
+
+{
+  "name": "Pilot Activity Analysis Pro",
+  "description": "Specialized tool for pilots to merge monthly Activity Statements, analyze flight hours, and audit pay discrepancies using Gemini AI.",
+  "requestFramePermissions": []
+}

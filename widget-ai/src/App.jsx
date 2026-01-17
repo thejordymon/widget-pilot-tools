@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send } from 'lucide-react';
+import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send, BarChart3 } from 'lucide-react';
 import { calculateBackOnDuty, calculateBankedDays, formatDate, formatTime, formatDateTime } from './paybackUtils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import PASAnalyzerPro from './PASAnalyzerPro';
 
 
 // --- TIME CARD DATA ---
@@ -388,6 +389,7 @@ const HomePage = ({ setCurrentPage }) => {
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Determine payback days as a reserve pilot', color: 'bg-green-50 border-green-200' },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText, description: 'Ask anything about the Pilot Working Agreement', color: 'bg-purple-50 border-purple-200' },
         { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate Reroute pay due', color: 'bg-orange-50 border-orange-200' },
+        { id: 'PASAnalyzerPro', name: 'PAS Analyzer Pro', icon: BarChart3, description: 'Upload PAS files for flight log and pay analysis', color: 'bg-indigo-50 border-indigo-200' },
     ];
 
     return (
@@ -429,6 +431,7 @@ const App = () => {
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText },
         { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight },
+        { id: 'PASAnalyzerPro', name: 'PAS Analyzer Pro', icon: BarChart3 },
     ];
 
 
@@ -439,6 +442,7 @@ const App = () => {
             case 'PaybackDayCalculator': return PaybackDayCalculator;
             case 'ContractExpert': return ContractExpert;
             case 'RerouteCalculator': return RerouteCalculator;
+            case 'PASAnalyzerPro': return PASAnalyzerPro;
             default: return () => <HomePage setCurrentPage={setCurrentPage} />;
         }
     }, [currentPage, setCurrentPage]);
