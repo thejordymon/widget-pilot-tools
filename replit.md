@@ -108,8 +108,30 @@ The Payback Day Calculator tool features:
   - Banked Days alert when extending into next bid period
 - Note: X-day and payback rule questions can now be asked via PWA Expert
 
+### PAS Analyzer Pro
+The PAS Analyzer Pro tool features:
+- Upload interface for CSV files from Pilot Activity Statements (DeltaNet MyPAS)
+- Drag-and-drop or file browser for multiple CSV uploads
+- AI-powered normalization of PAS data using Gemini via `pasNormalizationService.js`
+- Dashboard with two views:
+  - Flight Log: Consolidated flight segments across all uploaded statements with filtering
+  - Pay Summary: Annual pay analytics with charts and category breakdowns
+- Key features:
+  - Year-over-year comparison and monthly pay breakdown charts
+  - Per-category pay distribution with pie chart visualization
+  - Metrics: Real Hourly Yield, Schedule Efficiency, Daily Value
+  - Export to CSV functionality for flight log
+  - Hide/show deadhead and sick flights filter
+- Sample data shown by default to preview functionality before upload
+- Files:
+  - `widget-ai/src/PASAnalyzerPro.jsx` - Main component
+  - `widget-ai/src/pasCsvUtils.js` - CSV parsing utilities (uses papaparse)
+  - `widget-ai/src/pasNormalizationService.js` - Gemini AI normalization service
+  - `widget-ai/src/pasTypes.js` - Type placeholders
+
 ### Notes for Development
 - Time Card Summarizer is fully functional
 - PWA Expert chat interface is complete with unified design
 - Reroute Calculator chat interface is complete with matching design
 - Payback Day Calculator is fully functional
+- PAS Analyzer Pro is fully integrated with sample data preview
