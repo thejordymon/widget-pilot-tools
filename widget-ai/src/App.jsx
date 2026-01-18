@@ -388,7 +388,7 @@ const HomePage = ({ setCurrentPage }) => {
         { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock, description: 'Sum up your time card', color: 'bg-blue-50 border-blue-200' },
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Determine payback days as a reserve pilot', color: 'bg-green-50 border-green-200' },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText, description: 'Ask anything about the Pilot Working Agreement', color: 'bg-purple-50 border-purple-200' },
-        { id: 'RerouteCalculator', name: 'Calculate L4 & L8 Reroute Pay Due', icon: ArrowRight, description: 'Calculate Reroute pay due', color: 'bg-orange-50 border-orange-200' },
+        { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate L4 & L8 Reroute Pay Due', color: 'bg-orange-50 border-orange-200' },
         { id: 'PASAnalyzerPro', name: 'Pilot Activity Statement', icon: BarChart3, description: 'Upload Pilot Activity Statement files for flight log and pay analysis', color: 'bg-indigo-50 border-indigo-200' },
     ];
 
@@ -430,7 +430,7 @@ const App = () => {
         { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock },
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText },
-        { id: 'RerouteCalculator', name: 'Calculate L4 & L8 Reroute Pay Due', icon: ArrowRight },
+        { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight },
         { id: 'PASAnalyzerPro', name: 'Pilot Activity Statement', icon: BarChart3 },
     ];
 
@@ -1304,6 +1304,7 @@ const RerouteCalculator = () => {
             <div className="bg-slate-800 p-4 flex items-center gap-2">
                 <ArrowRight className="w-5 h-5 text-orange-400" />
                 <h3 className="text-white font-medium">Reroute Calculator</h3>
+                <div className="ml-2 text-[10px] text-slate-500 font-medium uppercase tracking-wider">Calculate L4 & L8 Reroute Pay Due</div>
                 <div className="ml-auto flex items-center gap-3">
                     {messages.length > 1 && (
                         <button 
