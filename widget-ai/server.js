@@ -345,6 +345,115 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+const PAS_SYSTEM_PROMPT = `You are a data extraction specialist for Aviation Payroll. 
+Your task is to convert a messy "Pilot Activity Statement" text into a structured JSON object.
+
+Extract three main sections:
+1. **Summary Info**: 
+   - Pay Period (e.g., "2025 AUG").
+   - Total Amount Paid.
+   - Per Diem Total ($).
+   - Total Pay/Credit Hours (HH:MM) from the pay summary totals.
+   - Total Block Hours (HH:MM) often found under "Block Hours Flown" -> "Actual Flight Time".
+   - Total TAFB (HH:MM).
+
+2. **Pay Details**: Inspect the "Pay Summary" table. Extract every row that has a dollar amount.
+   - **Category Field**: STRICTLY extract the text from the "Notes" column for this row. Do not intuit, infer, or change this value. If the notes column is empty, use "Uncategorized".
+   - **Description**: The specific line item name (e.g. "Flight Pay 737", "Per Diem Non-Tax").
+
+3. **Flight Log**: The "Rotation Details" table.
+   - **Date Format**: Convert dates to "MM/DD/YYYY". Use the Year from the Pay Period (Summary Info) to ensure the correct year is applied to each flight date.
+
+Rules for Flight Log:
+- **Strictly one row per flight leg**.
+- **Notes Field**: Only include operational status (e.g., "DEADHEAD", "SICK", "TRAINING", "DIVERT"). 
+  - **CRITICAL**: Do NOT include pay/credit breakdown text.
+  - If a row is labeled "DEADHEAD" or "SCHED DH", explicitly write "DEADHEAD".
+- Convert all currency strings to clean numbers.
+- Keep "HH:MM" format for durations. If a duration is missing, use "0:00".`;
+
+app.post("/api/pas-normalize", async (req, res) => {
+    const { rawText } = req.body;
+
+    if (!rawText || !rawText.trim()) {
+        return res.status(400).json({ error: "Raw text is required" });
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({ error: "Gemini API key not configured" });
+    }
+
+    try {
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: `Please normalize this Pilot Activity Statement text:\n\n${rawText}`,
+            config: {
+                systemInstruction: PAS_SYSTEM_PROMPT,
+                responseMimeType: "application/json",
+                responseSchema: {
+                    type: "object",
+                    properties: {
+                        summary: {
+                            type: "object",
+                            properties: {
+                                period: { type: "string" },
+                                totalAmount: { type: "number" },
+                                totalPayHours: { type: "string" },
+                                totalBlockHours: { type: "string" },
+                                totalTAFB: { type: "string" },
+                                perDiem: { type: "number" }
+                            },
+                            required: ["period", "totalAmount"]
+                        },
+                        payDetails: {
+                            type: "array",
+                            items: {
+                                type: "object",
+                                properties: {
+                                    description: { type: "string" },
+                                    category: { type: "string" },
+                                    amount: { type: "number" },
+                                    hours: { type: "string" }
+                                },
+                                required: ["description", "amount", "category"]
+                            }
+                        },
+                        flights: {
+                            type: "array",
+                            items: {
+                                type: "object",
+                                properties: {
+                                    flightNumber: { type: "string" },
+                                    date: { type: "string" },
+                                    equip: { type: "string" },
+                                    origin: { type: "string" },
+                                    destination: { type: "string" },
+                                    blockTime: { type: "string" },
+                                    creditHours: { type: "string" },
+                                    notes: { type: "string" }
+                                },
+                                required: ["flightNumber", "date", "origin", "destination"]
+                            }
+                        }
+                    },
+                    required: ["summary", "payDetails", "flights"]
+                }
+            },
+        });
+
+        const resultText = response.text?.trim() || '{}';
+        const normalized = JSON.parse(resultText);
+
+        res.json(normalized);
+    } catch (error) {
+        console.error("PAS Normalize API error:", error);
+        res.status(500).json({
+            error: "Failed to normalize PAS data",
+            details: error.message,
+        });
+    }
+});
+
 // Serve React app for all non-API routes (SPA fallback)
 if (fs.existsSync(distPath)) {
     app.get("*", (req, res) => {
