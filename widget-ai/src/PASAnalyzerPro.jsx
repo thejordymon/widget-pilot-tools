@@ -392,7 +392,7 @@ const SimplePieChart = ({ data }) => {
   );
 };
 
-const PayAnalyticsView = ({ data, hideControls = false }) => {
+const PayAnalyticsView = ({ data, hideControls = false, onDownloadCategorySummary }) => {
   const [selectedYear, setSelectedYear] = useState('');
 
   const availableYears = useMemo(() => {
@@ -678,7 +678,17 @@ const PayAnalyticsView = ({ data, hideControls = false }) => {
         </div>
 
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-          <h3 className="text-lg font-bold text-slate-800 mb-6">Category Detail Summary</h3>
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-lg font-bold text-slate-800">Category Detail Summary</h3>
+            {onDownloadCategorySummary && (
+              <button 
+                onClick={() => onDownloadCategorySummary(standardRows, perDiemRow, subTotals, metrics)}
+                className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold hover:bg-slate-50 text-slate-600"
+              >
+                <Download size={14} /> Export CSV
+              </button>
+            )}
+          </div>
           <div className="flex-1 overflow-auto">
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-slate-500 uppercase bg-slate-50 border-b border-slate-100">
@@ -822,6 +832,47 @@ const PASAnalyzerPro = () => {
     }
   };
 
+  const handleDownloadCategorySummary = (standardRows, perDiemRow, subTotals, metrics) => {
+    const rows = [];
+    
+    standardRows.forEach(row => {
+      const percent = metrics.totalPay > 0 ? (row.amount / metrics.totalPay) * 100 : 0;
+      rows.push({
+        Category: row.category,
+        Hours: row.hours > 0 ? formatDecimalHours(row.hours) : '-',
+        'Percent Pay': `${percent.toFixed(1)}%`,
+        'Total Pay': `$${row.amount.toLocaleString()}`
+      });
+    });
+    
+    const subPercent = metrics.totalPay > 0 ? (subTotals.amount / metrics.totalPay) * 100 : 0;
+    rows.push({
+      Category: 'Subtotal',
+      Hours: formatDecimalHours(subTotals.hours),
+      'Percent Pay': `${subPercent.toFixed(1)}%`,
+      'Total Pay': `$${subTotals.amount.toLocaleString()}`
+    });
+    
+    if (perDiemRow) {
+      const perDiemPercent = metrics.totalPay > 0 ? (perDiemRow.amount / metrics.totalPay) * 100 : 0;
+      rows.push({
+        Category: perDiemRow.category,
+        Hours: '-',
+        'Percent Pay': `${perDiemPercent.toFixed(1)}%`,
+        'Total Pay': `$${perDiemRow.amount.toLocaleString()}`
+      });
+    }
+    
+    rows.push({
+      Category: 'Total',
+      Hours: formatDecimalHours(subTotals.hours),
+      'Percent Pay': '100.0%',
+      'Total Pay': `$${metrics.totalPay.toLocaleString()}`
+    });
+    
+    downloadCSV(rows, ['Category', 'Hours', 'Percent Pay', 'Total Pay'], 'category_detail_summary.csv');
+  };
+
   const totalPay = normalizedData.reduce((acc, d) => acc + (d.summary.totalAmount || 0), 0);
   const visibleFlights = getMasterFlightLog();
   const totalFlights = visibleFlights.length;
@@ -840,7 +891,7 @@ const PASAnalyzerPro = () => {
             <div className="bg-indigo-600 p-2 rounded-lg text-white">
               <Plane size={20} />
             </div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight italic">PAS Analysis and Logbook</h1>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight italic">Pilot Activity Statement Analysis</h1>
           </div>
           {!isSampleData && normalizedData.length > 0 && (
             <button onClick={reset} className="p-2 text-slate-400 hover:text-red-500 transition-colors" title="Clear Data">
@@ -853,7 +904,7 @@ const PASAnalyzerPro = () => {
       <main className="flex-1 max-w-5xl mx-auto w-full p-4 sm:p-6 lg:p-8">
         <div className="mb-10 flex items-center justify-center gap-4">
           {[
-            { id: 'upload', label: 'PAS Upload', icon: Files },
+            { id: 'upload', label: 'Upload Statements', icon: Files },
             { id: 'preview', label: 'Dashboard', icon: Combine },
           ].map((step, idx) => (
             <React.Fragment key={step.id}>
@@ -876,7 +927,7 @@ const PASAnalyzerPro = () => {
               <h2 className="text-3xl font-extrabold text-slate-900 mb-3">Pilot Activity Statement Analysis</h2>
               
               <div className="mb-8">
-                <p className="text-slate-500 text-lg mb-4">Upload your monthly PAS to get:</p>
+                <p className="text-slate-500 text-lg mb-4">Upload your monthly Pilot Activity Statement to get:</p>
                 <ul className="inline-block text-left space-y-3 text-slate-600">
                   <li className="flex items-center gap-3">
                     <CheckCircle2 size={20} className="text-indigo-500" /> 
@@ -1033,7 +1084,7 @@ const PASAnalyzerPro = () => {
               </div>
             ) : (
               <div>
-                <PayAnalyticsView data={normalizedData} />
+                <PayAnalyticsView data={normalizedData} onDownloadCategorySummary={handleDownloadCategorySummary} />
               </div>
             )}
           </div>

@@ -388,15 +388,15 @@ const HomePage = ({ setCurrentPage }) => {
         { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock, description: 'Sum up your time card', color: 'bg-blue-50 border-blue-200' },
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Determine payback days as a reserve pilot', color: 'bg-green-50 border-green-200' },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText, description: 'Ask anything about the Pilot Working Agreement', color: 'bg-purple-50 border-purple-200' },
-        { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate Reroute pay due', color: 'bg-orange-50 border-orange-200' },
-        { id: 'PASAnalyzerPro', name: 'PAS Analyzer Pro', icon: BarChart3, description: 'Upload PAS files for flight log and pay analysis', color: 'bg-indigo-50 border-indigo-200' },
+        { id: 'RerouteCalculator', name: 'Calculate L4 & L8 Reroute Pay Due', icon: ArrowRight, description: 'Calculate Reroute pay due', color: 'bg-orange-50 border-orange-200' },
+        { id: 'PASAnalyzerPro', name: 'Pilot Activity Statement', icon: BarChart3, description: 'Upload Pilot Activity Statement files for flight log and pay analysis', color: 'bg-indigo-50 border-indigo-200' },
     ];
 
     return (
         <div className="space-y-8">
             <div className="text-center mb-8">
-                <h1 className="text-4xl font-bold text-gray-900 mb-3">Welcome to Widget AI</h1>
-                <p className="text-lg text-gray-600">Tools for Widgets</p>
+                <h1 className="text-4xl font-bold text-gray-900 mb-3">Widget Pilot Tools</h1>
+                <p className="text-lg text-gray-600">AI Powered Tools for Widgets</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -430,8 +430,8 @@ const App = () => {
         { id: 'TimeCardSummarizer', name: 'Time Card Summarizer', icon: Clock },
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText },
-        { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight },
-        { id: 'PASAnalyzerPro', name: 'PAS Analyzer Pro', icon: BarChart3 },
+        { id: 'RerouteCalculator', name: 'Calculate L4 & L8 Reroute Pay Due', icon: ArrowRight },
+        { id: 'PASAnalyzerPro', name: 'Pilot Activity Statement', icon: BarChart3 },
     ];
 
 
