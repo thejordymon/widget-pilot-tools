@@ -960,7 +960,7 @@ const PASAnalyzerPro = () => {
                   </li>
                   <li className="flex gap-3">
                     <span className="flex-shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-xs font-bold">3</span>
-                    <span>Drag and drop the set of CSVs below.</span>
+                    <span>Open the folder and drag and drop the CSV files below.</span>
                   </li>
                 </ol>
                 <div className="mt-4 pt-4 border-t border-indigo-100/50 flex items-start gap-2 text-indigo-600">
