@@ -389,7 +389,7 @@ const HomePage = ({ setCurrentPage }) => {
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator, description: 'Determine payback days as a reserve pilot', color: 'bg-green-50 border-green-200' },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText, description: 'Ask anything about the Pilot Working Agreement', color: 'bg-purple-50 border-purple-200' },
         { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate L4 & L8 Reroute Pay Due', color: 'bg-orange-50 border-orange-200' },
-        { id: 'PASAnalyzerPro', name: 'Pilot Activity Statement', icon: BarChart3, description: 'Upload Pilot Activity Statement files for flight log and pay analysis', color: 'bg-indigo-50 border-indigo-200' },
+        { id: 'PASAnalyzerPro', name: 'PAS Analyzer', icon: BarChart3, description: 'Upload Pilot Activity Statement files for flight log and pay analysis', color: 'bg-indigo-50 border-indigo-200' },
     ];
 
     return (
@@ -431,7 +431,7 @@ const App = () => {
         { id: 'PaybackDayCalculator', name: 'Payback Day Calculator', icon: Calculator },
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText },
         { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight },
-        { id: 'PASAnalyzerPro', name: 'Pilot Activity Statement', icon: BarChart3 },
+        { id: 'PASAnalyzerPro', name: 'PAS Analyzer', icon: BarChart3 },
     ];
 
 

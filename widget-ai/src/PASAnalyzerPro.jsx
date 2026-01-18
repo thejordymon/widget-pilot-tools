@@ -891,7 +891,7 @@ const PASAnalyzerPro = () => {
             <div className="bg-indigo-600 p-2 rounded-lg text-white">
               <Plane size={20} />
             </div>
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight italic">Pilot Activity Statement Analysis</h1>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight italic">PAS Analyzer</h1>
           </div>
           {!isSampleData && normalizedData.length > 0 && (
             <button onClick={reset} className="p-2 text-slate-400 hover:text-red-500 transition-colors" title="Clear Data">
@@ -924,7 +924,7 @@ const PASAnalyzerPro = () => {
         {view === 'upload' && (
           <div className="space-y-8">
             <div className="text-center max-w-2xl mx-auto">
-              <h2 className="text-3xl font-extrabold text-slate-900 mb-3">Pilot Activity Statement Analysis</h2>
+              <h2 className="text-3xl font-extrabold text-slate-900 mb-3">PAS Analyzer</h2>
               
               <div className="mb-8">
                 <p className="text-slate-500 text-lg mb-4">Upload your monthly Pilot Activity Statement to get:</p>
