@@ -76,8 +76,8 @@ The PWA Expert tool features a modern chat interface with:
 - Documents: PWA PDF and Scheduling Reference Handbook uploaded to Gemini Files API
 - Vite proxy configured to forward `/api` requests to the backend
 
-### Reroute Calculator
-The Reroute Calculator tool features:
+### Calculate L4 & L8 Reroute Pay Due
+The Reroute Calculator tool (labeled "Calculate L4 & L8 Reroute Pay Due" in UI) features:
 - Dark header with ArrowRight icon and "Powered by AI" label
 - Message bubbles with role labels matching PWA Expert style
 - Clear Chat button in header (appears after conversation starts)
@@ -108,11 +108,11 @@ The Payback Day Calculator tool features:
   - Banked Days alert when extending into next bid period
 - Note: X-day and payback rule questions can now be asked via PWA Expert
 
-### PAS Analyzer Pro
-The PAS Analyzer Pro tool features:
+### Pilot Activity Statement Analyzer
+The Pilot Activity Statement tool (renamed from PAS Analyzer Pro) features:
 - Upload interface for CSV files from Pilot Activity Statements (DeltaNet MyPAS)
 - Drag-and-drop or file browser for multiple CSV uploads
-- AI-powered normalization of PAS data using Gemini via `pasNormalizationService.js`
+- AI-powered normalization of data using Gemini via `pasNormalizationService.js`
 - Dashboard with two views:
   - Flight Log: Consolidated flight segments across all uploaded statements with filtering
   - Pay Summary: Annual pay analytics with charts and category breakdowns
@@ -120,7 +120,7 @@ The PAS Analyzer Pro tool features:
   - Year-over-year comparison and monthly pay breakdown charts
   - Per-category pay distribution with pie chart visualization
   - Metrics: Real Hourly Yield, Schedule Efficiency, Daily Value
-  - Export to CSV functionality for flight log
+  - Export to CSV functionality for flight log AND category detail summary
   - Hide/show deadhead and sick flights filter
 - Sample data shown by default to preview functionality before upload
 - Files:
@@ -134,4 +134,5 @@ The PAS Analyzer Pro tool features:
 - PWA Expert chat interface is complete with unified design
 - Reroute Calculator chat interface is complete with matching design
 - Payback Day Calculator is fully functional
-- PAS Analyzer Pro is fully integrated with sample data preview
+- Pilot Activity Statement Analyzer is fully integrated with sample data preview
+- Home page title: "Widget Pilot Tools" with subtitle "AI Powered Tools for Widgets"
