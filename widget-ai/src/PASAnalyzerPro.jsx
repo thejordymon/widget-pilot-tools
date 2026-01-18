@@ -947,7 +947,7 @@ const PASAnalyzerPro = () => {
               <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-6 text-left text-sm text-slate-600 mb-8 max-w-xl mx-auto shadow-sm">
                 <div className="flex items-center gap-2 mb-3 text-indigo-700 font-bold">
                   <Info size={16} />
-                  <h3>Instructions to get your files:</h3>
+                  <h3>Instructions to find your Pilot Activity Statements</h3>
                 </div>
                 <ol className="space-y-3 ml-1">
                   <li className="flex gap-3">
