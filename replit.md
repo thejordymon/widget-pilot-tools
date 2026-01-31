@@ -71,10 +71,30 @@ The PWA Expert tool features a modern chat interface with:
 
 ### Backend Server
 - Express server running on port 3001 (`widget-ai/server.js`)
-- Endpoint: POST `/api/pwa-expert` - queries Gemini with uploaded documents (includes payback rules)
+- Endpoint: POST `/api/pwa-expert` - semantic search over PWA sections with Gemini
 - Endpoint: POST `/api/reroute-calculator` - multi-turn reroute pay calculations
-- Documents: PWA PDF and Scheduling Reference Handbook uploaded to Gemini Files API
+- Endpoint: POST `/api/pas-normalize` - AI-powered PAS data normalization
 - Vite proxy configured to forward `/api` requests to the backend
+
+### PWA Expert Semantic Search (RAG Implementation)
+The PWA Expert uses a Retrieval-Augmented Generation (RAG) approach for faster, more accurate responses:
+- **Markdown Sections**: PWA document split into 31 markdown sections in `widget-ai/pwa_sections/processed_markdown/`
+- **Embedding Service**: `widget-ai/pwaSearchService.js` handles:
+  - Loading all sections and generating embeddings using Gemini text-embedding-004
+  - Caching embeddings to disk (`pwa_embeddings_cache.json`) with full-content hash validation
+  - Cosine similarity search to find top 3 most relevant sections for each query
+- **API Flow**:
+  1. User query → Generate query embedding
+  2. Find 3 most similar sections via cosine similarity
+  3. Send only relevant sections to Gemini for answer generation
+  4. Return answer with `sectionsSearched` metadata
+- **Benefits**:
+  - Much faster responses (no large PDF processing)
+  - More accurate answers (focused context)
+  - Cache loads instantly on server restart
+- **Error Handling**:
+  - Returns 503 if search not initialized, with retry logic
+  - Returns "information not found" if no relevant sections match (no training fallback)
 
 ### Calculate L4 & L8 Reroute Pay Due
 The Reroute Calculator tool (labeled "Calculate L4 & L8 Reroute Pay Due" in UI) features:
