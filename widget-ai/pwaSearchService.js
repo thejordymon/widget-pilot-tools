@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -12,6 +13,16 @@ const EMBEDDINGS_CACHE_FILE = path.join(__dirname, "pwa_embeddings_cache.json");
 let sections = [];
 let embeddings = [];
 let isInitialized = false;
+let initializationError = null;
+
+function computeSectionsHash(sections) {
+    const hash = crypto.createHash('md5');
+    for (const s of sections) {
+        hash.update(s.filename);
+        hash.update(s.content);
+    }
+    return hash.digest('hex');
+}
 
 function cosineSimilarity(a, b) {
     let dotProduct = 0;
@@ -31,7 +42,13 @@ async function generateEmbedding(ai, text) {
         model: "text-embedding-004",
         contents: truncatedText,
     });
-    return response.embedding.values;
+    if (response.embeddings && response.embeddings[0] && response.embeddings[0].values) {
+        return response.embeddings[0].values;
+    } else if (response.embedding && response.embedding.values) {
+        return response.embedding.values;
+    } else {
+        throw new Error("Unexpected embedding API response format");
+    }
 }
 
 async function loadSections() {
@@ -65,8 +82,10 @@ async function initializeSearch(apiKey) {
     if (isInitialized) return { success: true, sectionsCount: sections.length };
     
     if (!apiKey) {
-        console.error("No API key provided for PWA search initialization");
-        return { success: false, error: "No API key" };
+        const error = "No API key provided for PWA search initialization";
+        console.error(error);
+        initializationError = error;
+        return { success: false, error };
     }
 
     const ai = new GoogleGenAI({ apiKey });
@@ -79,11 +98,14 @@ async function initializeSearch(apiKey) {
         if (fs.existsSync(EMBEDDINGS_CACHE_FILE)) {
             console.log("Loading cached embeddings...");
             const cache = JSON.parse(fs.readFileSync(EMBEDDINGS_CACHE_FILE, 'utf-8'));
-            if (cache.sections && cache.embeddings && cache.sections.length === sections.length) {
+            const currentHash = computeSectionsHash(sections);
+            if (cache.sections && cache.embeddings && cache.sectionsHash === currentHash) {
                 embeddings = cache.embeddings;
                 isInitialized = true;
                 console.log("Embeddings loaded from cache");
                 return { success: true, sectionsCount: sections.length, cached: true };
+            } else {
+                console.log("Cache invalidated - section content changed");
             }
         }
 
@@ -97,8 +119,10 @@ async function initializeSearch(apiKey) {
             await new Promise(r => setTimeout(r, 100));
         }
 
+        const sectionsHash = computeSectionsHash(sections);
         fs.writeFileSync(EMBEDDINGS_CACHE_FILE, JSON.stringify({
             sections: sections.map(s => s.filename),
+            sectionsHash: sectionsHash,
             embeddings: embeddings,
             generatedAt: new Date().toISOString()
         }));
@@ -108,8 +132,13 @@ async function initializeSearch(apiKey) {
         return { success: true, sectionsCount: sections.length, cached: false };
     } catch (error) {
         console.error("Failed to initialize PWA search:", error.message);
+        initializationError = error.message;
         return { success: false, error: error.message };
     }
+}
+
+function getInitializationError() {
+    return initializationError;
 }
 
 async function searchSections(query, apiKey, topK = 3) {
@@ -162,5 +191,6 @@ export {
     searchSections,
     getAllSections,
     getSectionByNumber,
-    isReady
+    isReady,
+    getInitializationError
 };

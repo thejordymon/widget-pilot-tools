@@ -4,7 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { initializeSearch, searchSections, isReady } from "./pwaSearchService.js";
+import { initializeSearch, searchSections, isReady, getInitializationError } from "./pwaSearchService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -194,6 +194,17 @@ app.post("/api/pwa-expert", async (req, res) => {
     }
 
     try {
+        if (!isReady()) {
+            console.log("PWA search not ready, attempting to initialize...");
+            const initResult = await initializeSearch(process.env.GEMINI_API_KEY);
+            if (!initResult.success) {
+                return res.status(503).json({ 
+                    error: "PWA search is not ready", 
+                    details: getInitializationError() || "Search index failed to initialize, please try again shortly."
+                });
+            }
+        }
+
         const searchResult = await searchSections(query, process.env.GEMINI_API_KEY, 3);
         
         let contextText = "";
@@ -207,9 +218,15 @@ app.post("/api/pwa-expert", async (req, res) => {
             }
         }
 
-        const prompt = contextText 
-            ? `Based on the following PWA sections:\n${contextText}\n\nPlease answer this question:\n\n${query}`
-            : `Note: No relevant sections were found. Please answer based on your training about the Delta PWA, but clearly state this limitation.\n\nQuestion: ${query}`;
+        if (!contextText) {
+            return res.json({
+                answer: "I could not find relevant information in the PWA sections to answer your question. Please try rephrasing your question or ask about a specific section of the Pilot Working Agreement.",
+                sectionsSearched: [],
+                searchReady: true,
+            });
+        }
+
+        const prompt = `Based on the following PWA sections:\n${contextText}\n\nPlease answer this question:\n\n${query}`;
 
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
