@@ -1,13 +1,10 @@
 import express from "express";
 import cors from "cors";
-import {
-    GoogleGenAI,
-    createUserContent,
-    createPartFromUri,
-} from "@google/genai";
+import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { initializeSearch, searchSections, isReady } from "./pwaSearchService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,7 +13,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Serve static files from the built React app in production
 const distPath = path.join(__dirname, "dist");
 if (fs.existsSync(distPath)) {
     app.use(express.static(distPath));
@@ -24,65 +20,21 @@ if (fs.existsSync(distPath)) {
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
-let pwaFile = null;
-let srhFile = null;
-
-async function uploadDocuments() {
-    const pwaPath = path.join(
-        __dirname,
-        "..",
-        "attached_assets",
-        "PWA_1765658751849.pdf",
-    );
-    const srhPath = path.join(
-        __dirname,
-        "..",
-        "attached_assets",
-        "scheduling-reference-handbook_1765662910789.pdf",
-    );
-
-    // Upload PWA Document
-    if (fs.existsSync(pwaPath)) {
-        console.log("Uploading PWA document to Gemini Files API...");
-        try {
-            pwaFile = await ai.files.upload({
-                file: pwaPath,
-                config: {
-                    mimeType: "application/pdf",
-                    displayName: "Delta_PWA_Document",
-                },
-            });
-            console.log("PWA document uploaded:", pwaFile.uri);
-        } catch (error) {
-            console.error("Failed to upload PWA document:", error.message);
+async function initializePWASearch() {
+    if (process.env.GEMINI_API_KEY) {
+        console.log("Initializing PWA section search with embeddings...");
+        const result = await initializeSearch(process.env.GEMINI_API_KEY);
+        if (result.success) {
+            console.log(`PWA search ready: ${result.sectionsCount} sections indexed${result.cached ? ' (from cache)' : ''}`);
+        } else {
+            console.error("Failed to initialize PWA search:", result.error);
         }
-    }
-
-    // Upload Scheduling Reference Handbook
-    if (fs.existsSync(srhPath)) {
-        console.log(
-            "Uploading Scheduling Reference Handbook to Gemini Files API...",
-        );
-        try {
-            srhFile = await ai.files.upload({
-                file: srhPath,
-                config: {
-                    mimeType: "application/pdf",
-                    displayName: "Delta_Scheduling_Reference_Handbook",
-                },
-            });
-            console.log("SRH document uploaded:", srhFile.uri);
-        } catch (error) {
-            console.error("Failed to upload SRH document:", error.message);
-        }
-    }
-
-    if (pwaFile || srhFile) {
-        console.log("Documents ready for queries");
+    } else {
+        console.log("Skipping PWA search init - no API key");
     }
 }
 
-uploadDocuments();
+initializePWASearch();
 
 const REROUTE_SYSTEM_PROMPT = `Goal: The Gem is an expert on reroute rules and pay calculations of the PWA. Its sole function is to calculate the Total Reroute Pay Due of a rotation (Pay, No Credit) by applying the precise rules of PWA Sections 23.L.4. and 23.L.8/9., based only on the provided rotation text and explicit user input.
 
@@ -187,18 +139,15 @@ Provide the following note to the user:
 
 You will not assume any information that is not present in the user input text. You may reference the provided documents for more information on reroute pay and definitions. Always clarify if input data is unclear.`;
 
-const PWA_SYSTEM_PROMPT = `You are a specialized PWA Expert for Delta Airlines pilots. Your role is to provide precise, concise, and factual answers based on the provided documents:
-1. The Pilot Working Agreement (PWA) - the official contract
-2. The Scheduling Reference Handbook (SRH) - a detailed reference guide prepared by the MEC Scheduling Committee
+const PWA_SYSTEM_PROMPT = `You are a specialized PWA Expert for Delta Airlines pilots. Your role is to provide precise, concise, and factual answers based on the PWA (Pilot Working Agreement) sections provided.
 
 CRITICAL INSTRUCTIONS:
-1. ONLY answer questions using information from the attached documents
-2. If the answer is not found in either document, clearly state "I could not find this information in the provided documents"
-3. Always cite the specific section, paragraph, or page number when possible
-4. Indicate which document you're referencing (PWA or SRH)
-5. Be precise and avoid speculation - pilots rely on accurate contract information
-6. Format your response clearly with relevant sections quoted when helpful
-7. If a question is ambiguous, ask for clarification rather than guessing
+1. ONLY answer questions using information from the provided PWA sections
+2. If the answer is not found in the provided sections, clearly state "I could not find this information in the provided sections"
+3. Always cite the specific section and paragraph when possible (e.g., "Section 23.L.4")
+4. Be precise and avoid speculation - pilots rely on accurate contract information
+5. Format your response clearly with relevant sections quoted when helpful
+6. If a question is ambiguous, ask for clarification rather than guessing
 
 RESERVE PILOT X-DAY AND PAYBACK RULES:
 You are also an expert on reserve pilot X-day rules and payback calculations.
@@ -245,39 +194,26 @@ app.post("/api/pwa-expert", async (req, res) => {
     }
 
     try {
-        let contents = [];
-
-        // Add document references
-        if (pwaFile && pwaFile.uri) {
-            contents.push(
-                createPartFromUri(
-                    pwaFile.uri,
-                    pwaFile.mimeType || "application/pdf",
-                ),
-            );
-        }
-        if (srhFile && srhFile.uri) {
-            contents.push(
-                createPartFromUri(
-                    srhFile.uri,
-                    srhFile.mimeType || "application/pdf",
-                ),
-            );
+        const searchResult = await searchSections(query, process.env.GEMINI_API_KEY, 3);
+        
+        let contextText = "";
+        let sectionsUsed = [];
+        
+        if (searchResult.results && searchResult.results.length > 0) {
+            for (const result of searchResult.results) {
+                const section = result.section;
+                sectionsUsed.push(`Section ${section.id}: ${section.title}`);
+                contextText += `\n\n--- PWA Section ${section.id}: ${section.title} ---\n${section.content}\n`;
+            }
         }
 
-        if (contents.length > 0) {
-            contents.push(
-                `Based on the attached documents (PWA and Scheduling Reference Handbook), please answer this question:\n\n${query}`,
-            );
-        } else {
-            contents = [
-                `Note: The documents could not be loaded. Please answer based on general knowledge, but clearly state this limitation.\n\nQuestion: ${query}`,
-            ];
-        }
+        const prompt = contextText 
+            ? `Based on the following PWA sections:\n${contextText}\n\nPlease answer this question:\n\n${query}`
+            : `Note: No relevant sections were found. Please answer based on your training about the Delta PWA, but clearly state this limitation.\n\nQuestion: ${query}`;
 
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
-            contents: contents,
+            contents: prompt,
             config: {
                 systemInstruction: PWA_SYSTEM_PROMPT,
             },
@@ -287,7 +223,8 @@ app.post("/api/pwa-expert", async (req, res) => {
 
         res.json({
             answer,
-            documentLoaded: !!(pwaFile && pwaFile.uri),
+            sectionsSearched: sectionsUsed,
+            searchReady: isReady(),
         });
     } catch (error) {
         console.error("Gemini API error:", error);
@@ -339,8 +276,7 @@ app.post("/api/reroute-calculator", async (req, res) => {
 app.get("/api/health", (req, res) => {
     res.json({
         status: "ok",
-        pwaDocumentLoaded: !!(pwaFile && pwaFile.uri),
-        srhDocumentLoaded: !!(srhFile && srhFile.uri),
+        pwaSearchReady: isReady(),
         geminiConfigured: !!process.env.GEMINI_API_KEY,
     });
 });
@@ -454,7 +390,6 @@ app.post("/api/pas-normalize", async (req, res) => {
     }
 });
 
-// Serve React app for all non-API routes (SPA fallback)
 if (fs.existsSync(distPath)) {
     app.get("*", (req, res) => {
         res.sendFile(path.join(distPath, "index.html"));

@@ -1,0 +1,166 @@
+import { GoogleGenAI } from "@google/genai";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const SECTIONS_DIR = path.join(__dirname, "pwa_sections", "processed_markdown");
+const EMBEDDINGS_CACHE_FILE = path.join(__dirname, "pwa_embeddings_cache.json");
+
+let sections = [];
+let embeddings = [];
+let isInitialized = false;
+
+function cosineSimilarity(a, b) {
+    let dotProduct = 0;
+    let normA = 0;
+    let normB = 0;
+    for (let i = 0; i < a.length; i++) {
+        dotProduct += a[i] * b[i];
+        normA += a[i] * a[i];
+        normB += b[i] * b[i];
+    }
+    return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+async function generateEmbedding(ai, text) {
+    const truncatedText = text.slice(0, 8000);
+    const response = await ai.models.embedContent({
+        model: "text-embedding-004",
+        contents: truncatedText,
+    });
+    return response.embedding.values;
+}
+
+async function loadSections() {
+    const files = fs.readdirSync(SECTIONS_DIR)
+        .filter(f => f.endsWith('.md'))
+        .sort((a, b) => {
+            const numA = parseInt(a.split(' ')[0]) || 0;
+            const numB = parseInt(b.split(' ')[0]) || 0;
+            return numA - numB;
+        });
+
+    const loadedSections = [];
+    for (const file of files) {
+        const filePath = path.join(SECTIONS_DIR, file);
+        const content = fs.readFileSync(filePath, 'utf-8');
+        const sectionNum = file.split(' ')[0];
+        const title = file.replace(/^\d+\s*[-–]\s*/, '').replace('.md', '');
+        
+        loadedSections.push({
+            id: sectionNum,
+            title: title,
+            filename: file,
+            content: content,
+            preview: content.slice(0, 500) + '...'
+        });
+    }
+    return loadedSections;
+}
+
+async function initializeSearch(apiKey) {
+    if (isInitialized) return { success: true, sectionsCount: sections.length };
+    
+    if (!apiKey) {
+        console.error("No API key provided for PWA search initialization");
+        return { success: false, error: "No API key" };
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+
+    try {
+        console.log("Loading PWA sections...");
+        sections = await loadSections();
+        console.log(`Loaded ${sections.length} sections`);
+
+        if (fs.existsSync(EMBEDDINGS_CACHE_FILE)) {
+            console.log("Loading cached embeddings...");
+            const cache = JSON.parse(fs.readFileSync(EMBEDDINGS_CACHE_FILE, 'utf-8'));
+            if (cache.sections && cache.embeddings && cache.sections.length === sections.length) {
+                embeddings = cache.embeddings;
+                isInitialized = true;
+                console.log("Embeddings loaded from cache");
+                return { success: true, sectionsCount: sections.length, cached: true };
+            }
+        }
+
+        console.log("Generating embeddings for all sections...");
+        embeddings = [];
+        for (let i = 0; i < sections.length; i++) {
+            const section = sections[i];
+            console.log(`Embedding section ${i + 1}/${sections.length}: ${section.title}`);
+            const embedding = await generateEmbedding(ai, section.content);
+            embeddings.push(embedding);
+            await new Promise(r => setTimeout(r, 100));
+        }
+
+        fs.writeFileSync(EMBEDDINGS_CACHE_FILE, JSON.stringify({
+            sections: sections.map(s => s.filename),
+            embeddings: embeddings,
+            generatedAt: new Date().toISOString()
+        }));
+        console.log("Embeddings cached to disk");
+
+        isInitialized = true;
+        return { success: true, sectionsCount: sections.length, cached: false };
+    } catch (error) {
+        console.error("Failed to initialize PWA search:", error.message);
+        return { success: false, error: error.message };
+    }
+}
+
+async function searchSections(query, apiKey, topK = 3) {
+    if (!isInitialized) {
+        await initializeSearch(apiKey);
+    }
+
+    if (!isInitialized || sections.length === 0) {
+        return { results: [], error: "Search not initialized" };
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+
+    try {
+        const queryEmbedding = await generateEmbedding(ai, query);
+
+        const similarities = embeddings.map((emb, idx) => ({
+            index: idx,
+            score: cosineSimilarity(queryEmbedding, emb)
+        }));
+
+        similarities.sort((a, b) => b.score - a.score);
+
+        const topResults = similarities.slice(0, topK).map(sim => ({
+            section: sections[sim.index],
+            score: sim.score
+        }));
+
+        return { results: topResults };
+    } catch (error) {
+        console.error("Search error:", error.message);
+        return { results: [], error: error.message };
+    }
+}
+
+function getAllSections() {
+    return sections;
+}
+
+function getSectionByNumber(num) {
+    return sections.find(s => s.id === String(num));
+}
+
+function isReady() {
+    return isInitialized;
+}
+
+export {
+    initializeSearch,
+    searchSections,
+    getAllSections,
+    getSectionByNumber,
+    isReady
+};
