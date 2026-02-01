@@ -73,8 +73,8 @@ The PWA Expert tool features a modern chat interface with:
 - Express server running on port 3001 (`widget-ai/server.js`)
 - Endpoint: POST `/api/pwa-expert` - semantic search over PWA sections with Gemini
 - Endpoint: POST `/api/reroute-calculator` - multi-turn reroute pay calculations
-- Endpoint: POST `/api/pas-normalize` - AI-powered PAS data normalization
 - Vite proxy configured to forward `/api` requests to the backend
+- Note: PAS Analyzer now uses local parsing (no backend API required)
 
 ### PWA Expert Semantic Search (RAG Implementation)
 The PWA Expert uses a Retrieval-Augmented Generation (RAG) approach for faster, more accurate responses:
@@ -129,25 +129,28 @@ The Payback Day Calculator tool features:
 - Note: X-day and payback rule questions can now be asked via PWA Expert
 
 ### Pilot Activity Statement Analyzer
-The Pilot Activity Statement tool (renamed from PAS Analyzer Pro) features:
+The PAS Analyzer tool features a modular architecture with local CSV parsing:
 - Upload interface for CSV files from Pilot Activity Statements (DeltaNet MyPAS)
 - Drag-and-drop or file browser for multiple CSV uploads
-- AI-powered normalization of data using Gemini via `pasNormalizationService.js`
+- **Local parsing using Papa.parse** (instant processing, no AI required)
 - Dashboard with two views:
   - Flight Log: Consolidated flight segments across all uploaded statements with filtering
-  - Pay Summary: Annual pay analytics with charts and category breakdowns
+  - Pay Analytics: Annual pay analytics with charts and category breakdowns
 - Key features:
   - Year-over-year comparison and monthly pay breakdown charts
   - Per-category pay distribution with pie chart visualization
-  - Metrics: Real Hourly Yield, Schedule Efficiency, Daily Value
+  - Quality of Life metrics: Real Hourly Yield, Schedule Efficiency, Daily Value
   - Export to CSV functionality for flight log AND category detail summary
-  - Hide/show deadhead and sick flights filter
-- Sample data shown by default to preview functionality before upload
-- Files:
-  - `widget-ai/src/PASAnalyzerPro.jsx` - Main component
-  - `widget-ai/src/pasCsvUtils.js` - CSV parsing utilities (uses papaparse)
-  - `widget-ai/src/pasNormalizationService.js` - Gemini AI normalization service
-  - `widget-ai/src/pasTypes.js` - Type placeholders
+  - Filtering and sorting capabilities
+- Teaser preview with sample data before user uploads their files
+- Modular file structure in `widget-ai/src/pas/`:
+  - `PASAnalyzer.jsx` - Main component with upload, dashboard, and teaser views
+  - `PayAnalyticsView.jsx` - Pay analytics charts and metrics
+  - `CSVUploader.jsx` - Drag-and-drop file upload component
+  - `DataTable.jsx` - Paginated table display with sorting
+  - `normalizationService.js` - Local CSV parsing (Papa.parse, no AI)
+  - `csvUtils.js` - File reading and CSV export utilities
+  - `types.js` - Type compatibility placeholders
 
 ### Notes for Development
 - Time Card Summarizer is fully functional
