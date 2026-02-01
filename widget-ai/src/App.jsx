@@ -453,10 +453,6 @@ const App = () => {
             <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} tools={tools} />
             <main className="flex-1 p-4 sm:p-8 overflow-y-auto">
                 <div className="max-w-7xl mx-auto">
-                    <h1 className="text-4xl font-extrabold text-blue-900 mb-6 flex items-center">
-                        <Plane className="w-8 h-8 mr-3 text-blue-600" />
-                        Widget AI <span className="text-xl text-gray-500 ml-3 font-medium">for Widget Pilots</span>
-                    </h1>
                     <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
                         <CurrentComponent />
                     </div>
@@ -471,9 +467,15 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
     const [isOpen, setIsOpen] = useState(false);
     return (
         <div className="lg:w-72 bg-white shadow-xl border-r border-gray-200 p-4 relative z-20">
-            <button onClick={() => setIsOpen(!isOpen)} className="lg:hidden p-2 text-gray-600 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg mb-4">
-                {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
+            <div className="flex items-center justify-between mb-4">
+                <button onClick={() => setIsOpen(!isOpen)} className="lg:hidden p-2 text-gray-600 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg">
+                    {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                </button>
+                <h1 className="text-xl font-extrabold text-blue-900 flex items-center">
+                    <Plane className="w-5 h-5 mr-2 text-blue-600" />
+                    Widget AI
+                </h1>
+            </div>
             <nav className={`space-y-2 ${isOpen ? 'block' : 'hidden'} lg:block`}>
                 <div className="text-sm font-semibold text-gray-400 uppercase mb-3 px-4 pt-2">Pilot Tools</div>
                 {tools.map(tool => (
