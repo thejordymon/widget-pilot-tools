@@ -1,18 +1,9 @@
-
 import React, { useState, useEffect } from 'react';
-import { CSVRow } from '../types';
 import { ChevronDown } from 'lucide-react';
 
-interface DataTableProps {
-  headers: string[];
-  rows: CSVRow[];
-  initialRows?: number;
-}
-
-const DataTable: React.FC<DataTableProps> = ({ headers, rows, initialRows = 50 }) => {
+const DataTable = ({ headers, rows, initialRows = 50 }) => {
   const [visibleCount, setVisibleCount] = useState(initialRows);
 
-  // Reset visibility when dataset changes significantly
   useEffect(() => {
     setVisibleCount(initialRows);
   }, [rows.length, initialRows]);
@@ -34,7 +25,7 @@ const DataTable: React.FC<DataTableProps> = ({ headers, rows, initialRows = 50 }
             <tr>
               {headers.map((header) => (
                 <th key={header} className="px-4 py-3 text-xs font-semibold text-slate-600 uppercase tracking-wider min-w-[100px] whitespace-nowrap bg-slate-50 text-center">
-                  {header.replace(/([A-Z])/g, ' $1').trim()} {/* Simple camelCase to Title separation */}
+                  {header.replace(/([A-Z])/g, ' $1').trim()}
                 </th>
               ))}
             </tr>

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { 
   Plane, 
@@ -19,14 +18,13 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import CSVUploader from './components/CSVUploader';
-import DataTable from './components/DataTable';
-import PayAnalyticsView from './components/PayAnalyticsView';
-import { NormalizedStatement, FlightSegment } from './types';
-import { readFileAsText, downloadCSV } from './utils/csvUtils';
-import { normalizeStatement } from './services/normalizationService';
+import CSVUploader from './CSVUploader';
+import DataTable from './DataTable';
+import PayAnalyticsView from './PayAnalyticsView';
+import { readFileAsText, downloadCSV } from './csvUtils';
+import { normalizeStatement } from './normalizationService';
 
-const SAMPLE_DATA: NormalizedStatement[] = [
+const SAMPLE_DATA = [
   {
     summary: { period: "2024 JAN", totalAmount: 18240, totalPayHours: "85:30", totalBlockHours: "82:00", totalTAFB: "300:00", perDiem: 850, blockHoursByType: { "B737": "82:00" } },
     payDetails: [
@@ -66,19 +64,16 @@ const SAMPLE_DATA: NormalizedStatement[] = [
   }
 ];
 
-const generateTeaserData = (): NormalizedStatement[] => {
+const generateTeaserData = () => {
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   return months.map((m, i) => {
-    // Generate data that peaks in summer/december to look realistic
-    const seasonality = 1 + (Math.sin((i / 11) * Math.PI) * 0.3); // Curve peaking in middle
+    const seasonality = 1 + (Math.sin((i / 11) * Math.PI) * 0.3);
     const baseAmount = 20000;
     const totalAmount = Math.floor(baseAmount * seasonality + (Math.random() * 4000));
     
-    // Distribute amount
     const perDiem = 800 + (Math.random() * 200);
     const flightPay = totalAmount - perDiem - 1000;
     
-    // Mock fleet hours
     const blockA = 40 + Math.floor(Math.random() * 20);
     const blockB = 30 + Math.floor(Math.random() * 20);
     const totalBlock = blockA + blockB;
@@ -99,7 +94,6 @@ const generateTeaserData = (): NormalizedStatement[] => {
         { category: "Training", amount: i % 4 === 0 ? 1000 : 0, description: "Training", hours: "5:00" }
       ].filter(d => d.amount > 0),
       flights: [
-         // Add minimal flight data for correct day calculation
          { flightNumber: "101", date: `${i + 1}/01/2025`, equip: "B737", origin: "ATL", destination: "LAX", departureTime: "08:00", arrivalTime: "13:00", blockTime: "5:00", creditHours: "5:00" },
          { flightNumber: "102", date: `${i + 1}/05/2025`, equip: "B737", origin: "LAX", destination: "JFK", departureTime: "10:00", arrivalTime: "15:00", blockTime: "5:00", creditHours: "5:00" },
          { flightNumber: "103", date: `${i + 1}/15/2025`, equip: "B737", origin: "JFK", destination: "LHR", departureTime: "18:00", arrivalTime: "23:00", blockTime: "5:00", creditHours: "5:00" }
@@ -110,37 +104,32 @@ const generateTeaserData = (): NormalizedStatement[] => {
 
 const TEASER_DATA = generateTeaserData();
 
-const App: React.FC = () => {
-  const [files, setFiles] = useState<File[]>([]);
-  // Start empty, user must upload
-  const [normalizedData, setNormalizedData] = useState<NormalizedStatement[]>([]);
-  const [currentProcessingFile, setCurrentProcessingFile] = useState<string | null>(null);
+const PASAnalyzer = ({ onBack }) => {
+  const [files, setFiles] = useState([]);
+  const [normalizedData, setNormalizedData] = useState([]);
+  const [currentProcessingFile, setCurrentProcessingFile] = useState(null);
   
-  // Default to upload view
-  const [view, setView] = useState<'upload' | 'preview'>('upload');
-  const [previewTab, setPreviewTab] = useState<'log' | 'pay'>('log');
+  const [view, setView] = useState('upload');
+  const [previewTab, setPreviewTab] = useState('log');
   
-  // Filters & UI States
   const [hideNonFlying, setHideNonFlying] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showTeaser, setShowTeaser] = useState(false);
 
-  const handleFilesSelected = (newFiles: File[]) => {
+  const handleFilesSelected = (newFiles) => {
     setFiles(newFiles);
   };
 
   const handleProcessFiles = async () => {
     setIsProcessing(true);
-    const results: NormalizedStatement[] = [];
+    const results = [];
     
     try {
-      // Simulate thinking time for 3 seconds
       await new Promise(resolve => setTimeout(resolve, 3000));
 
       for (const file of files) {
         setCurrentProcessingFile(file.name);
         const rawText = await readFileAsText(file);
-        // This is now the local parser, should be near instant
         const normalized = await normalizeStatement(rawText);
         results.push(normalized);
       }
@@ -155,30 +144,26 @@ const App: React.FC = () => {
     }
   };
 
-  const getMasterFlightLog = (): FlightSegment[] => {
+  const getMasterFlightLog = () => {
     let allFlights = normalizedData.flatMap(d => d.flights);
     
-    // Filtering logic
     if (hideNonFlying) {
       allFlights = allFlights.filter(f => {
         const notes = (f.notes || '').toUpperCase();
-        // Updated filter logic to include any DH notation
         const isDH = notes.includes('DEADHEAD') || notes.includes('SCHED DH') || notes.includes('DH') || notes.includes('SCHED OFFLINE DH');
         const isSick = notes.includes('SICK');
         return !isDH && !isSick;
       });
     }
     
-    // Sorting logic: Date DESC, then Departure Time DESC (most recent first)
     return allFlights.sort((a, b) => {
       const dateA = new Date(a.date).getTime();
       const dateB = new Date(b.date).getTime();
       
       if (dateA !== dateB) {
-        return dateB - dateA; // Date Descending
+        return dateB - dateA;
       }
       
-      // If same date, sort by departure time descending (latest flight first)
       const timeA = a.departureTime || "";
       const timeB = b.departureTime || "";
       return timeB.localeCompare(timeA);
@@ -212,12 +197,14 @@ const App: React.FC = () => {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <button onClick={onBack} className="mr-2 p-2 hover:bg-slate-100 rounded-lg transition-colors">
+              <ChevronRight size={20} className="rotate-180 text-slate-600" />
+            </button>
             <div className="bg-indigo-600 p-2 rounded-lg text-white">
               <Plane size={20} />
             </div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight italic">PAS Analysis and Logbook</h1>
           </div>
-          {/* Only show trash if we have data */}
           {hasData && (
             <button onClick={reset} className="p-2 text-slate-400 hover:text-red-500 transition-colors" title="Clear Data">
               <Trash2 size={20} />
@@ -228,7 +215,6 @@ const App: React.FC = () => {
 
       <main className="flex-1 max-w-5xl mx-auto w-full p-4 sm:p-6 lg:p-8">
         
-        {/* Step Indicator */}
         <div className="mb-10 flex items-center justify-center gap-4">
           {[
             { id: 'upload', label: 'PAS Upload', icon: Files },
@@ -236,7 +222,7 @@ const App: React.FC = () => {
           ].map((step, idx) => (
             <React.Fragment key={step.id}>
               <button 
-                onClick={() => hasData && setView(step.id as any)}
+                onClick={() => hasData && setView(step.id)}
                 disabled={step.id === 'preview' && !hasData}
                 className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                   view === step.id 
@@ -288,7 +274,7 @@ const App: React.FC = () => {
                 <ol className="space-y-3 ml-1">
                   <li className="flex gap-3">
                     <span className="flex-shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-xs font-bold">1</span>
-                    <span>Navigate to: <span className="font-semibold text-slate-800">DeltaNet → My Division → Popular Tools → MyPAS - Pilot Activity Statement</span>.</span>
+                    <span>Navigate to: <span className="font-semibold text-slate-800">DeltaNet - My Division - Popular Tools - MyPAS - Pilot Activity Statement</span>.</span>
                   </li>
                   <li className="flex gap-3">
                     <span className="flex-shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-indigo-100 text-indigo-600 text-xs font-bold">2</span>
@@ -331,7 +317,6 @@ const App: React.FC = () => {
               </button>
             </div>
 
-            {/* Accordion Teaser Section */}
             <div className="mt-16 pt-8 border-t border-slate-200">
               <button 
                 onClick={() => setShowTeaser(!showTeaser)}
@@ -365,7 +350,6 @@ const App: React.FC = () => {
 
         {view === 'preview' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
-            {/* View Switching Header */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">
@@ -404,7 +388,6 @@ const App: React.FC = () => {
 
             {previewTab === 'log' ? (
               <div className="animate-in fade-in">
-                {/* Flight Log View */}
                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                   <MetricCard icon={<Clock />} label="Flight Segments" value={totalFlights} color="indigo" />
                   <MetricCard icon={<Wallet />} label="Total Combined Pay" value={`$${totalPay.toLocaleString()}`} color="emerald" />
@@ -412,7 +395,6 @@ const App: React.FC = () => {
                 </div>
                 
                 <div className="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
-                   {/* Filters */}
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setHideNonFlying(!hideNonFlying)}
@@ -436,12 +418,11 @@ const App: React.FC = () => {
 
                 <DataTable 
                   headers={['date', 'flightNumber', 'origin', 'destination', 'equip', 'departureTime', 'arrivalTime', 'blockTime', 'notes']} 
-                  rows={visibleFlights as any} 
+                  rows={visibleFlights} 
                 />
               </div>
             ) : (
               <div className="animate-in fade-in">
-                {/* Pay Analytics View */}
                 <PayAnalyticsView data={normalizedData} />
               </div>
             )}
@@ -452,7 +433,7 @@ const App: React.FC = () => {
   );
 };
 
-const MetricCard = ({ icon, label, value, color }: any) => (
+const MetricCard = ({ icon, label, value, color }) => (
   <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
     <div className={`p-3 rounded-lg ${color === 'indigo' ? 'bg-indigo-50 text-indigo-600' : color === 'emerald' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
       {React.cloneElement(icon, { size: 24 })}
@@ -464,4 +445,4 @@ const MetricCard = ({ icon, label, value, color }: any) => (
   </div>
 );
 
-export default App;
+export default PASAnalyzer;

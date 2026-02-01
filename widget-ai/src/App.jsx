@@ -3,7 +3,7 @@ import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTr
 import { calculateBackOnDuty, calculateBankedDays, formatDate, formatTime, formatDateTime } from './paybackUtils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import PASAnalyzerPro from './PASAnalyzerPro';
+import PASAnalyzer from './pas/PASAnalyzer';
 
 
 // --- TIME CARD DATA ---
@@ -442,7 +442,7 @@ const App = () => {
             case 'PaybackDayCalculator': return PaybackDayCalculator;
             case 'ContractExpert': return ContractExpert;
             case 'RerouteCalculator': return RerouteCalculator;
-            case 'PASAnalyzerPro': return PASAnalyzerPro;
+            case 'PASAnalyzerPro': return () => <PASAnalyzer onBack={() => setCurrentPage('Home')} />;
             default: return () => <HomePage setCurrentPage={setCurrentPage} />;
         }
     }, [currentPage, setCurrentPage]);

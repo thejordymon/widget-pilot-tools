@@ -1,17 +1,12 @@
-
 import React, { useState, useRef } from 'react';
-import { Upload, FileText, X, AlertCircle } from 'lucide-react';
+import { Upload, FileText, X } from 'lucide-react';
 
-interface CSVUploaderProps {
-  onFilesSelected: (files: File[]) => void;
-}
-
-const CSVUploader: React.FC<CSVUploaderProps> = ({ onFilesSelected }) => {
+const CSVUploader = ({ onFilesSelected }) => {
   const [isDragging, setIsDragging] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const fileInputRef = useRef(null);
 
-  const handleDragOver = (e: React.DragEvent) => {
+  const handleDragOver = (e) => {
     e.preventDefault();
     setIsDragging(true);
   };
@@ -20,17 +15,16 @@ const CSVUploader: React.FC<CSVUploaderProps> = ({ onFilesSelected }) => {
     setIsDragging(false);
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = (e) => {
     e.preventDefault();
     setIsDragging(false);
-    // FIX: Explicitly cast Array.from result to File[] to fix 'unknown' type inference on line 26.
-    const files = (Array.from(e.dataTransfer.files) as File[]).filter(f => f.name.endsWith('.csv'));
+    const files = Array.from(e.dataTransfer.files).filter(f => f.name.endsWith('.csv'));
     const newFiles = [...selectedFiles, ...files];
     setSelectedFiles(newFiles);
     onFilesSelected(newFiles);
   };
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileInput = (e) => {
     if (e.target.files) {
       const files = Array.from(e.target.files);
       const newFiles = [...selectedFiles, ...files];
@@ -39,7 +33,7 @@ const CSVUploader: React.FC<CSVUploaderProps> = ({ onFilesSelected }) => {
     }
   };
 
-  const removeFile = (index: number) => {
+  const removeFile = (index) => {
     const newFiles = selectedFiles.filter((_, i) => i !== index);
     setSelectedFiles(newFiles);
     onFilesSelected(newFiles);

@@ -1,20 +1,15 @@
-
 import Papa from 'papaparse';
-import { NormalizedStatement, FlightSegment, PayDetail, PaySummary } from "../types";
 
-// --- Utility Functions ---
-
-const parseCurrency = (val: string): number => {
+const parseCurrency = (val) => {
   if (!val) return 0;
   const clean = val.replace(/[$,\s]/g, '');
   return parseFloat(clean) || 0;
 };
 
-const parseDuration = (val: string): string => {
+const parseDuration = (val) => {
   if (!val) return "0:00";
   val = val.trim();
   
-  // Handle "Minutes" integer input (sometimes CSVs have raw minutes)
   if (/^\d+$/.test(val)) {
     return minutesToDuration(parseInt(val, 10));
   }
@@ -36,26 +31,23 @@ const parseDuration = (val: string): string => {
   return "0:00";
 };
 
-// Convert "0:00" string to minutes integer
-const durationToMinutes = (d: string): number => {
+const durationToMinutes = (d) => {
   const [h, m] = d.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
 };
 
-// Convert minutes integer to "HH:MM" string
-const minutesToDuration = (m: number): string => {
+const minutesToDuration = (m) => {
   const hrs = Math.floor(m / 60);
   const mins = Math.round(m % 60);
   return `${hrs}:${mins.toString().padStart(2, '0')}`;
 };
 
-const MONTH_MAP: Record<string, number> = {
+const MONTH_MAP = {
   'JAN': 0, 'FEB': 1, 'MAR': 2, 'APR': 3, 'MAY': 4, 'JUN': 5,
   'JUL': 6, 'AUG': 7, 'SEP': 8, 'OCT': 9, 'NOV': 10, 'DEC': 11
 };
 
-// Helper to parse "03DEC" into a real date string "12/03/2023"
-const parseDDMMM = (dateStr: string, periodYear: number, periodMonthIdx: number): string => {
+const parseDDMMM = (dateStr, periodYear, periodMonthIdx) => {
   const match = dateStr.match(/(\d{1,2})([A-Z]{3})/i);
   if (!match) return dateStr;
 
@@ -74,18 +66,15 @@ const parseDDMMM = (dateStr: string, periodYear: number, periodMonthIdx: number)
   return `${monIdx + 1}/${day}/${year}`;
 };
 
-// --- Main Parser ---
-
-export const normalizeStatement = async (rawText: string): Promise<NormalizedStatement> => {
+export const normalizeStatement = async (rawText) => {
   return new Promise((resolve) => {
     const result = Papa.parse(rawText, {
       header: false,
       skipEmptyLines: false, 
     });
 
-    const rows = result.data as string[][];
+    const rows = result.data;
 
-    // --- 1. Detect Statement Period ---
     let periodStr = "UNKNOWN";
     let periodYear = new Date().getFullYear();
     let periodMonthIdx = new Date().getMonth();
@@ -108,7 +97,6 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
       }
     }
 
-    // --- 2. Locate Rotation Details & Headers (for Flight Log) ---
     let rotationStartIdx = -1;
     let flightColMap = { 
       date: -1, flight: -1, from: -1, to: -1, equip: -1, 
@@ -149,8 +137,7 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
       }
     }
 
-    // --- 3. Extract Flights ---
-    const flights: FlightSegment[] = [];
+    const flights = [];
     if (flightColMap.flight !== -1 && flightColMap.date !== -1) {
       let inDataBlock = false;
       for (let i = rotationStartIdx; i < rows.length; i++) {
@@ -180,8 +167,7 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
       }
     }
 
-    // --- 4. Initialize Summary ---
-    let summary: PaySummary = {
+    let summary = {
       period: periodStr,
       totalAmount: 0,
       totalPayHours: "0:00",
@@ -191,24 +177,19 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
       blockHoursByType: {}
     };
 
-    // --- 5. Find "Actual Flight Time In Bid Period" for Total Block Hours ---
-    // This is the authoritative total for the period.
     for (let i = 0; i < rows.length; i++) {
       const rowStr = rows[i].join(' ').toUpperCase();
       if (rowStr.includes('ACTUAL FLIGHT TIME IN BID PERIOD')) {
-         // Find the time value in this row
          for (const col of rows[i]) {
             if (col && /^\d+:\d{2}$/.test(col.trim())) {
               summary.totalBlockHours = parseDuration(col);
               break;
             }
          }
-         break; // Found it
+         break;
       }
     }
 
-    // --- 6. Parse Pay Summary for Fleet Breakdown ---
-    // We look for the "Pay Summary" section and then the "Dom"/"Intl" headers.
     let paySummaryIdx = -1;
     for (let i = 0; i < rows.length; i++) {
       if (rows[i].join(' ').toUpperCase().includes('PAY SUMMARY')) {
@@ -220,10 +201,8 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
     if (paySummaryIdx !== -1) {
        let domColIdx = -1;
        
-       // Scan a few rows below Pay Summary to find the header
        for (let i = paySummaryIdx; i < Math.min(paySummaryIdx + 20, rows.length); i++) {
           const r = rows[i].map(c => c?.toString().trim().toUpperCase());
-          // Look for adjacent DOM, INTL. This corresponds to the Block Hours columns.
           for (let j = 0; j < r.length - 1; j++) {
             if (r[j] === 'DOM' && r[j+1] === 'INTL') {
               domColIdx = j;
@@ -234,14 +213,12 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
        }
 
        if (domColIdx !== -1 && domColIdx > 0) {
-          const typeColIdx = domColIdx - 1; // Aircraft Type is strictly the column before Dom
-          const blockMap: Record<string, number> = {};
+          const typeColIdx = domColIdx - 1;
+          const blockMap = {};
           
-          // Iterate rows in Pay Summary section
           for (let i = paySummaryIdx; i < rows.length; i++) {
              const row = rows[i];
              
-             // Stop if we hit a new section
              const rowStr = row.join(' ').toUpperCase();
              if (rowStr.includes('ROTATION DETAILS') || rowStr.includes('SICK LEAVE SUMMARY')) break;
              if (row.length <= domColIdx + 1) continue;
@@ -250,7 +227,6 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
              const domVal = row[domColIdx]?.toString().trim();
              const intlVal = row[domColIdx + 1]?.toString().trim();
 
-             // Skip headers, totals, or empty types
              if (!typeVal || 
                  ['DOM', 'TYPE', 'BLOCK HOURS', 'EQUIP'].includes(typeVal.toUpperCase()) || 
                  typeVal.toUpperCase().includes('TOTAL') ||
@@ -264,13 +240,10 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
              }
           }
           
-          // Populate summary breakdown
           for (const [type, mins] of Object.entries(blockMap)) {
             summary.blockHoursByType[type] = minutesToDuration(mins);
           }
           
-          // Fallback: If we couldn't find the explicit "Actual Flight Time" line earlier,
-          // sum up the breakdown we just calculated.
           if (summary.totalBlockHours === "0:00") {
              const totalMin = Object.values(blockMap).reduce((a, b) => a + b, 0);
              if (totalMin > 0) summary.totalBlockHours = minutesToDuration(totalMin);
@@ -278,32 +251,26 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
        }
     }
 
-    // --- 7. Scan for Pay Details & other Totals ---
-    const payDetails: PayDetail[] = [];
+    const payDetails = [];
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const rowStr = row.join(' ').toUpperCase();
 
-      // Look for TAFB in Summary section
       row.forEach((col, idx) => {
         if (!col) return;
         const str = col.toString().trim().toUpperCase();
         const nextCol = row[idx + 1]?.toString().trim() || "";
-        // Basic check for TAFB label followed by a duration
         if (str.includes('TAFB') && /^\d+:\d{2}$/.test(nextCol)) summary.totalTAFB = nextCol;
         
-        // Look for Total Amount
         if (str.includes('TOTAL') && (str.includes('PAY') || str.includes('GROSS') || str.includes('AMOUNT'))) {
            const amt = row.find(c => c && c.includes('$'));
            if (amt) summary.totalAmount = Math.max(summary.totalAmount, parseCurrency(amt));
         }
       });
 
-      // Avoid parsing flight log rows as pay details
       if (rowStr.includes('ROTATION') || rowStr.includes('DEPARTURE') || rowStr.includes('ARRIVAL')) continue;
 
-      // Detect Pay Detail Rows (Currency + Description)
       let amountIdx = -1;
       let descIdx = -1;
       let hoursIdx = -1;
@@ -311,19 +278,15 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
       row.forEach((col, idx) => {
         if (!col) return;
         const s = col.toString().trim();
-        // Check for currency like "$1,234.56"
         if (s.startsWith('$') || (s.includes('.') && !isNaN(parseFloat(s.replace(/,/g, ''))) && s.length > 3 && !s.includes(':'))) {
              amountIdx = idx;
         }
-        // Check for Duration
         if (/^\d+:\d{2}$/.test(s)) hoursIdx = idx;
       });
 
       if (amountIdx !== -1) {
-        // Find description to the left of amount
         for (let j = 0; j < amountIdx; j++) {
            const candidate = row[j]?.toString().trim();
-           // Heuristic: Description is text, usually length > 3, not a date, not a time
            if (candidate && candidate.length > 3 && isNaN(Number(candidate)) && !candidate.includes('/') && !candidate.includes(':')) {
              descIdx = j;
              break;
@@ -337,7 +300,6 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
            if (amt > 0 && !desc.toUpperCase().includes('TOTAL') && !desc.toUpperCase().includes('SUMMARY')) {
              let category = "Other";
              
-             // Try to determine category from the last column (Notes)
              let notesVal = "";
              for (let k = row.length - 1; k >= 0; k--) {
                const val = row[k]?.toString().trim();
@@ -372,8 +334,6 @@ export const normalizeStatement = async (rawText: string): Promise<NormalizedSta
         }
       }
     }
-
-    // --- 8. Final Aggregates ---
 
     if (summary.totalAmount === 0) {
       summary.totalAmount = payDetails.reduce((sum, p) => sum + p.amount, 0);
