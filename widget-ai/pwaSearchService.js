@@ -39,7 +39,7 @@ function cosineSimilarity(a, b) {
 async function generateEmbedding(ai, text) {
     const truncatedText = text.slice(0, 8000);
     const response = await ai.models.embedContent({
-        model: "text-embedding-004",
+        model: "gemini-embedding-001",
         contents: truncatedText,
     });
     if (response.embeddings && response.embeddings[0] && response.embeddings[0].values) {
