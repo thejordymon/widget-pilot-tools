@@ -177,8 +177,16 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
             if (empNbrMatch) result.empNbr = empNbrMatch[1];
         }
         if (line.includes("BID PERIOD:")) {
-            const bidMatch = line.match(/BID PERIOD:\s*([0-9A-Z-]+)/);
-            if (bidMatch) result.bidPeriod = bidMatch[1];
+            const bidMatch = line.match(/BID PERIOD:\s*(\d{2}[A-Z]{3}\d{2})\s*-\s*(\d{2}[A-Z]{3}\d{2})/);
+            if (bidMatch) {
+                result.bidPeriod = `${bidMatch[1]} - ${bidMatch[2]}`;
+                const monthMap = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+                const endDay = parseInt(bidMatch[2].substring(0, 2));
+                const endMon = monthMap[bidMatch[2].substring(2, 5)];
+                const endYr = 2000 + parseInt(bidMatch[2].substring(5, 7));
+                result.bidPeriodEndDate = new Date(endYr, endMon, endDay);
+                result.bidPeriodYear = endYr;
+            }
         }
 
 
@@ -327,8 +335,25 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
                     appliedPayMins = creditMins;
                     logicUsed = 'TRANS → use CREDIT';
                 } else if (payMins !== creditMins && payMins > 0 && creditMins > 0) {
-                    appliedPayMins = creditMins; 
-                    logicUsed = 'Split-Month Rule → use CREDIT';
+                    let isTrueSplitMonth = true;
+                    if (result.bidPeriodEndDate) {
+                        const monthMap = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
+                        const rowDay = parseInt(dateStr.substring(0, 2));
+                        const rowMon = monthMap[dateStr.substring(2, 5)];
+                        const rowYear = result.bidPeriodYear || new Date().getFullYear();
+                        const tripStartDate = new Date(rowYear, rowMon, rowDay);
+                        const tripDays = Math.floor(payMins / 315);
+                        const tripEndDate = new Date(tripStartDate);
+                        tripEndDate.setDate(tripEndDate.getDate() + tripDays - 1);
+                        isTrueSplitMonth = tripEndDate > result.bidPeriodEndDate;
+                    }
+                    if (isTrueSplitMonth) {
+                        appliedPayMins = creditMins;
+                        logicUsed = 'Split-Month Rule → use CREDIT';
+                    } else {
+                        appliedPayMins = payMins;
+                        logicUsed = 'RES/X-DAY Trip Split → use PAY';
+                    }
                 } else if (creditMins === 0 && payMins > 0) {
                     appliedPayMins = payMins;
                     if (rotNbr === '23M7' && is23M7SkippedSlip) {
