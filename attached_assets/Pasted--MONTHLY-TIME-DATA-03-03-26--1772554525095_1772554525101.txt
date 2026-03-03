@@ -1,0 +1,67 @@
+ MONTHLY TIME DATA           
+                                                            03/03/26   08:51:04 
+                                                                                
+ BID PERIOD:   31JAN26 - 01MAR26                    ATL 320 A     INIT LOT: 0570
+ NAME: LILLEY,GLENN                                 EMP NBR:0417108             
+              TEMP IN BANK   BANK ADJ   IN BANK   ALV                           
+                   0:00        0:00      0:00    77:06                          
+                                                                                
+                                                                 ADDTL          
+         DAY    ROT      BLOCK      SKED      PAY                PAY            
+ DATE    DES    NBR       HRS       TIME      TIME    CREDIT     ONLY           
+                                                                                
+ 29JAN   RES    5088      6:17     TRANS     TRANS      7:46     0:41           
+ 08FEB   RES    5218      8:40     10:30     10:30     10:30     1:36           
+ 13FEB   RES    L764     21:57     27:24     27:24     27:24     2:01           
+ 20FEB   RES    L873     10:34     16:42     16:42     16:42     1:37           
+ 22FEB   RES    ADJ-SIT             0:11      0:11                              
+ 22FEB   RES    ADJ-RRPY            1:41      1:41                              
+ 23FEB   RES    0280      4:25     10:30     10:30               0:15           
+ 27FEB   RES    L723     11:46     15:45     15:45               0:04           
+ 01MAR   RES    ADJ-RRPY            3:22      3:22                              
+                                                                                
+            RES      OTHER   SUB TTL   PAYBACK   BANK OPT 1    TTL   BANK OPT 1 
+ CREDIT     GUAR     GUAR    CREDIT    NEG BANK      AWD      CREDIT    LIMIT   
+  62:22 +  12:44 +   0:00 =  75:06  -   0:00   +    0:00  =  75:06     82:00    
+                                                                                
+                              ____________________                              
+                                                                                
+ CREDIT APPLICABLE TO REG G/S SLIP PAY:  75:06         REG G/S TRIGGER:  72:00  
+                              ____________________                              
+                                                                                
+              BANK DEP      TTL BANK     G/SLIP      OUT                        
+                AWARD      OPTS AWARD    CREDIT      BANK                       
+                0:00           0:00        0:00       0:00                      
+                                                                                
+ G/SLIP PAY :   0:00    IA/Q-SLIP PAY:   0:00   RES ASSIGN-G/Q SLIP PAY:  26:15 
+ REROUTE PAY:   0:00                            RES LOOK BACK GUAR     :   0:00 
+ S/SLIP PAY :   0:00                                                            
+ PBS/PR PAY :   0:00                                                            
+                                                                                
+                                        ADDITIONAL S/C : 0                      
+                                        ADDITIONAL ON-CALL-DAYS : 0             
+                                                                                
+ PREVIOUS 12 MONTHS SHORTAGE BEFORE BANK PROCESSING:   0:00                     
+                                                                                
+ BANK    BANK          REQUEST           REQUEST       AWARD                    
+ PREF   OPTION       DESCRIPTION          AMOUNT       AMOUNT                   
+ ----   ------    ------------------      -------      -------                  
+              (NO BANK ACTIVITY TO REPORT)                                      
+                                                                                
+ PREVIOUS 12 MONTHS SHORTAGE AFTER BANK PROCESSING :   0:00                     
+                                                                                
+                                                                                
+ VAC TIME IN   VAC DAYS IN   VAC PAYOFF   VAC TIME OUT   VAC DAYS OUT           
+     0:00            0          0:00         0:00            0                  
+                                                                                
+ 31JAN26 QCQ1 DISTRIBUTED TRNG PAY:   1:00                                      
+                                                                                
+ AUTHORIZED PERSONAL DROP AVAILABLE FOR USE: Y                                  
+                                                                                
+ INDIVIDUAL VACATION DAYS AVAILABLE: 4                                          
+                                                                                
+ INDIVIDUAL VACATION OCCASIONS AVAILABLE: 2                                     
+                                                                                
+ NBR PAYBACK DAYS AVAILABLE FOR USE: 3                                          
+                                                                                
+ NBR SUPP DAYS NEXT YR AVAILABLE FOR USE: 6                                   
