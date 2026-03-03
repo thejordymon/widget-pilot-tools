@@ -391,16 +391,7 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
     }
 
 
-    let totalAppliedPayTime = 0;
-    if (result.scheduleType === 'REG') {
-        totalAppliedPayTime = result.dailyRows.reduce((sum, row) => sum + row.appliedPayMins, 0);
-    } else if (result.scheduleType === 'RES') {
-        const payNoCreditMins = result.dailyRows
-            .filter(row => row.logicUsed.includes('Pay-no-credit') || (row.rotNbr === '23M7' && is23M7SkippedSlip))
-            .reduce((sum, row) => sum + row.appliedPayMins, 0);
-        totalAppliedPayTime = result.totalCreditMinutes + payNoCreditMins;
-    }
-    result.totalAppliedPayMinutes = totalAppliedPayTime;
+    result.totalAppliedPayMinutes = result.dailyRows.reduce((sum, row) => sum + row.appliedPayMins, 0);
     result.totalFinalPayMinutes = result.totalAppliedPayMinutes + result.resGuarMinutes + result.totalAddtlPayMinutes + result.totalSpecialPayMinutes;
 
 
