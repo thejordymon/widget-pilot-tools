@@ -205,8 +205,11 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
                     const mins = timeToMinutes(timeStr);
                     if (mins > 0) {
                          if (!result.specialPayItems.some(item => item.name === key && item.time === timeStr)) {
-                             result.specialPayItems.push({ name: key, time: timeStr, minutes: mins });
-                             result.totalSpecialPayMinutes += mins;
+                             const excluded = (key === "RES ASSIGN-G/Q SLIP PAY" && result.scheduleType === "RES");
+                             result.specialPayItems.push({ name: key, time: timeStr, minutes: mins, excluded });
+                             if (!excluded) {
+                                 result.totalSpecialPayMinutes += mins;
+                             }
                          }
                     }
                 }
@@ -652,9 +655,14 @@ const TimeCardSummarizer = () => {
                     </div>
                     <div className="col-span-1 sm:col-span-2 lg:col-span-2 space-y-2">
                         {specialPayItems.length > 0 ? specialPayItems.map((item, index) => (
-                            <div key={index} className="flex justify-between items-center p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
-                                <span className="text-sm font-medium text-gray-700">{item.name}</span>
-                                <span className="font-semibold text-base text-red-500 font-mono">{item.time}</span>
+                            <div key={index} className="p-3 bg-white border border-gray-200 rounded-lg shadow-sm">
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm font-medium text-gray-700">{item.name}</span>
+                                    <span className={`font-semibold text-base font-mono ${item.excluded ? 'text-gray-400' : 'text-red-500'}`}>{item.time}</span>
+                                </div>
+                                {item.excluded && (
+                                    <p className="text-xs text-amber-600 mt-1 italic">This is pay-no-credit (above guarantee) accounted for in the Applied Pay Time sum.</p>
+                                )}
                             </div>
                         )) : <p className="p-3 text-gray-500 italic bg-white border border-gray-200 rounded-lg shadow-sm col-span-full">No special pay items detected.</p>}
                     </div>
