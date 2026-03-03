@@ -44,8 +44,8 @@ const defaultTimeCardText = `*************SAMPLE TIME CARD****************
                 AWARD      OPTS AWARD    CREDIT      BANK                       
                 0:00           0:00        0:00       4:16                      
                                                                                 
- G/SLIP PAY :  15:53    Q-SLIP PAY:   5:15   RES ASSIGN-G/Q SLIP PAY:   0:00    
- REROUTE PAY:   0:00    IA/PAY    :  11:06   RES LOOK BACK GUAR     :   0:00    
+ G/SLIP PAY :  15:53    IA/Q-SLIP PAY:  11:06   RES ASSIGN-G/Q SLIP PAY:   0:00  
+ REROUTE PAY:   0:00                             RES LOOK BACK GUAR     :   0:00  
  S/SLIP PAY :   0:00                                                            
  PBS/PR PAY :   0:00                                                            
                                                                                 
@@ -153,10 +153,9 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
 
     const SPECIAL_PAY_KEYS = [
         "G/SLIP PAY",
-        "Q-SLIP PAY",
+        "IA/Q-SLIP PAY",
         "RES ASSIGN-G/Q SLIP PAY",
         "REROUTE PAY",
-        "IA/PAY",
         "RES LOOK BACK GUAR",
         "S/SLIP PAY",
         "PBS/PR PAY"
