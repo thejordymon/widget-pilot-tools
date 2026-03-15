@@ -189,16 +189,16 @@ const FileUpload = ({ onDataLoaded }) => {
         
         <button 
           onClick={handleProcess}
-          disabled={!hasAnyFile || isProcessing || dbStatus.status === 'error'}
+          disabled={!hasAnyFile || isProcessing || (hasDb && dbStatus.status === 'error')}
           className={`w-full py-3 rounded-lg font-medium text-white shadow-md transition-all ${
-            hasAnyFile && !isProcessing && dbStatus.status !== 'error'
+            hasAnyFile && !isProcessing && !(hasDb && dbStatus.status === 'error')
              ? 'bg-blue-600 hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5' 
              : 'bg-slate-300 cursor-not-allowed'
           }`}
         >
           {isProcessing ? 'Processing & Uploading...' : (hasDb ? 'Upload Selected Files' : 'Analyze Data Locally')}
         </button>
-        {dbStatus.status === 'error' && (
+        {hasDb && dbStatus.status === 'error' && (
              <div className="text-center text-xs text-red-500 mt-2 flex items-center justify-center gap-1">
                  <AlertTriangle size={12} />
                  Cannot upload: Database connection failed.

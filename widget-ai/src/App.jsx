@@ -410,6 +410,7 @@ const HomePage = ({ setCurrentPage }) => {
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText, description: 'Ask anything about the Pilot Working Agreement', color: 'bg-purple-50 border-purple-200' },
         { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight, description: 'Calculate L4 & L8 Reroute Pay Due', color: 'bg-orange-50 border-orange-200' },
         { id: 'PASAnalyzerPro', name: 'PAS Analyzer', icon: BarChart3, description: 'Upload Pilot Activity Statement files for flight log and pay analysis', color: 'bg-indigo-50 border-indigo-200' },
+        { id: 'SeniorityAnalyzer', name: 'Seniority Analyzer', icon: TrendingUp, description: 'Look up pilot seniority, upgrade projections, and AE award analysis', color: 'bg-teal-50 border-teal-200' },
     ];
 
     return (
