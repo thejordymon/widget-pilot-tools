@@ -1,0 +1,14 @@
+
+
+export const ViewState = {
+  LANDING: 'LANDING',
+  DASHBOARD: 'DASHBOARD',
+  SETTINGS: 'SETTINGS'
+}
+
+export const DashboardTab = {
+  OVERVIEW: 'OVERVIEW',
+  CATEGORY_CHANGE: 'CATEGORY_CHANGE',
+  AE_ANALYSIS: 'AE_ANALYSIS',
+  AE_AWARDS: 'AE_AWARDS'
+}
