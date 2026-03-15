@@ -490,9 +490,9 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                 <button onClick={() => setIsOpen(!isOpen)} className="lg:hidden p-2 text-gray-600 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg">
                     {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
                 </button>
-                <h1 className="text-2xl font-black text-blue-900 flex items-center px-2">
-                    <Plane className="w-7 h-7 mr-2 text-blue-600" />
-                    Widget AI
+                <h1 className="text-xl font-black text-blue-900 flex items-center px-2">
+                    <Plane className="w-6 h-6 mr-2 text-blue-600" />
+                    Widget Pilot Tools
                 </h1>
             </div>
             <nav className={`space-y-2 ${isOpen ? 'block' : 'hidden'} lg:block`}>
