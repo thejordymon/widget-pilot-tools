@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { Pilot, RetirementStats } from '../types';
 import { getRetirementStats } from '../utils/dataProcessor';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid, Line, Legend } from 'recharts';
 import { Calendar, TrendingUp, Award, Clock } from 'lucide-react';

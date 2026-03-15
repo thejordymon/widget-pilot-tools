@@ -63,10 +63,10 @@ const FileUpload = ({ onDataLoaded }) => {
     setIsProcessing(false);
   };
 
-  const readFile = (file): Promise<string> => {
+  const readFile = (file) => {
     return new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = (evt) => resolve(evt.target?.result );
+      reader.onload = (evt) => resolve(evt.target.result);
       reader.readAsText(file);
     });
   };

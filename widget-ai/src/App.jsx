@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send, BarChart3 } from 'lucide-react';
+import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send, BarChart3, TrendingUp } from 'lucide-react';
 import { calculateBackOnDuty, calculateBankedDays, formatDate, formatTime, formatDateTime } from './paybackUtils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import PASAnalyzer from './pas/PASAnalyzer';
+import SeniorityAnalyzer from './seniority/SeniorityAnalyzer';
 
 
 // --- TIME CARD DATA ---
@@ -451,6 +452,7 @@ const App = () => {
         { id: 'ContractExpert', name: 'PWA Expert', icon: FileText },
         { id: 'RerouteCalculator', name: 'Reroute Calculator', icon: ArrowRight },
         { id: 'PASAnalyzerPro', name: 'PAS Analyzer', icon: BarChart3 },
+        { id: 'SeniorityAnalyzer', name: 'Seniority Analyzer', icon: TrendingUp },
     ];
 
 
@@ -462,6 +464,7 @@ const App = () => {
             case 'ContractExpert': return ContractExpert;
             case 'RerouteCalculator': return RerouteCalculator;
             case 'PASAnalyzerPro': return () => <PASAnalyzer onBack={() => setCurrentPage('Home')} />;
+            case 'SeniorityAnalyzer': return SeniorityAnalyzer;
             default: return () => <HomePage setCurrentPage={setCurrentPage} />;
         }
     }, [currentPage, setCurrentPage]);

@@ -1,6 +1,5 @@
 
 import React, { useMemo } from 'react';
-import { Pilot, ProjectedPilot, HistogramBin } from '../types';
 import { getSeniorityDistribution } from '../utils/dataProcessor';
 import { getReservePercentage } from '../utils/reserveData';
 import { ArrowRight, Plane, ShieldCheck, TrendingUp, Minus, RefreshCw, CheckCircle2, Info } from 'lucide-react';

@@ -1,6 +1,5 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Pilot, ProjectedPilot, BidData, HistogramBin } from '../types';
 import { getSeniorityDistribution, projectUpgrade, estimateHoldingDate, getUniqueValues } from '../utils/dataProcessor';
 import { getReservePercentage } from '../utils/reserveData';
 import { 

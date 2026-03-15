@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { AEData } from '../types';
 import { dataService } from '../services/DataService';
 import { Loader2, Search, Calendar } from 'lucide-react';
 
-export default function AEAwards({ initialAeData }: AEAwardsProps) {
+export default function AEAwards({ initialAeData }) {
   const [awardDates, setAwardDates] = useState([]);
   const [selectedDate, setSelectedDate] = useState('');
   const [aeData, setAeData] = useState(initialAeData || []);

@@ -1,6 +1,5 @@
 
 import React, { useMemo, useState } from 'react';
-import { Pilot, ProjectedPilot, BidData, AEData, ProjectedAssignment } from '../types';
 import { Calendar, BarChart2, FileSpreadsheet, CheckCircle, XCircle, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 
 const cleanCategory = (cat) => {
@@ -44,7 +43,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   const [sortConfig, setSortConfig] = useState(null);
   
   const handleSort = (key) => {
-      let direction: 'asc' | 'desc' = 'asc';
+      let direction = 'asc';
       if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
           direction = 'desc';
       }
@@ -58,7 +57,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       if (dateStr.includes('-')) return new Date(dateStr).getTime();
       
       // Handle DDMMMYY
-      const months: {[key]: number} = {
+      const months = {
           'JAN': 0, 'FEB': 1, 'MAR': 2, 'APR': 3, 'MAY': 4, 'JUN': 5,
           'JUL': 6, 'AUG': 7, 'SEP': 8, 'OCT': 9, 'NOV': 10, 'DEC': 11
       };

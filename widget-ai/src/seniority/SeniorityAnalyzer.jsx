@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Pilot, ProjectedPilot, BidData, ViewState, DashboardTab, AEData, ProjectedAssignment } from './types';
+import { ViewState, DashboardTab } from './types';
 import { dataService } from './services/DataService';
 import { isSupabaseConfigured } from './services/supabase';
 import { parseAECSV } from './utils/dataProcessor';
@@ -12,7 +12,7 @@ import AEAnalysis from './components/AEAnalysis';
 import AEAwards from './components/AEAwards';
 import { Search, Settings, ArrowLeft, LayoutDashboard, ArrowRightLeft, FileBarChart, Loader2 } from 'lucide-react';
 
-export default function App() {
+export default function SeniorityAnalyzer() {
   const [pilots, setPilots] = useState([]);
   const [projectedPilots, setProjectedPilots] = useState([]);
   const [bidData, setBidData] = useState([]);
@@ -128,7 +128,7 @@ export default function App() {
     }
   };
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = (e) => {
     e.preventDefault();
     if (!searchQuery) return;
     
