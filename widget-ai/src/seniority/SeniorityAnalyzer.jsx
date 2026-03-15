@@ -48,9 +48,6 @@ export default function SeniorityAnalyzer() {
             setAeData(aeData);
             setProjectedAssignments(projAssignments);
             console.log(`Loaded ${pilotData.length} pilots, ${projData.length} projections, ${bidData.length} bids, ${aeData.length} AE records, ${projAssignments.length} projected assignments.`);
-        } else {
-            // Don't set error if we just don't have data yet, user might be setting it up
-            // But if we are in LANDING view and have no pilots, we might show a message there
         }
 
       } catch (e) {
@@ -67,9 +64,6 @@ export default function SeniorityAnalyzer() {
   const handleDataUpdate = async (csvText, projectionCsvText, bidCsvText, aeCsvText) => {
     setIsLoading(true);
     try {
-      // 1. Upload to DB (or parse locally if no DB config) via Service
-      // Note: In a real app, you might separate parsing for UI update vs uploading to background
-      
       if (csvText && csvText.trim().length > 0) {
           await dataService.uploadPilots(csvText);
       }
@@ -94,10 +88,6 @@ export default function SeniorityAnalyzer() {
           } else {
               console.log("Parsing AE Data locally...");
               newAeData = parseAECSV(aeCsvText);
-              // In local mode, we can't use the DB view. 
-              // We could simulate it, but for now let's just leave it empty or implement local logic if needed.
-              // Given the user specifically asked to use the DB view for performance, local mode might be slower or less accurate.
-              // We'll just leave it empty for local mode as the complexity is high.
           }
       } else {
           // No new file, fetch existing
@@ -107,8 +97,6 @@ export default function SeniorityAnalyzer() {
       setAeData(newAeData);
       setProjectedAssignments(newProjAssignments);
 
-      // 2. Refetch to ensure we have the definitive source of truth and state is sync'd
-      // We only refetch what we might have updated, but for simplicity refetch all to ensure consistency
       const newPilots = await dataService.fetchLatestPilots();
       setPilots(newPilots);
 
