@@ -134,7 +134,11 @@ export default function SeniorityAnalyzer() {
     
     // Search by Employee ID only (exact match)
     const query = searchQuery.trim();
-    const found = pilots.find(p => p.employeeId === query);
+    const queryLower = query.toLowerCase();
+    const found = pilots.find(p =>
+      p.employeeId === query ||
+      (p.name && p.name.toLowerCase().includes(queryLower))
+    );
 
     if (found) {
       setSelectedPilot(found);
@@ -142,7 +146,7 @@ export default function SeniorityAnalyzer() {
       setView(ViewState.DASHBOARD);
       setActiveTab(DashboardTab.OVERVIEW); // Reset to overview on new search
     } else {
-      setError(`Pilot with Employee ID "${searchQuery}" not found.`);
+      setError(`No pilot found matching "${searchQuery}". Try an employee ID or last name.`);
       setSelectedPilot(null);
     }
   };

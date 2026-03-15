@@ -152,10 +152,20 @@ The PAS Analyzer tool features a modular architecture with local CSV parsing:
   - `csvUtils.js` - File reading and CSV export utilities
   - `types.js` - Type compatibility placeholders
 
+### Seniority Analyzer
+The Seniority Analyzer tool allows pilots to look up seniority data, upgrade projections, and AE award analysis:
+- Files live in `widget-ai/src/seniority/` (all TypeScript converted to plain JSX/JS)
+- Search by employee ID (exact) or name (partial, case-insensitive)
+- Connects to Supabase for centralized data (env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`)
+- Falls back to bundled CSV data when Supabase is unavailable
+- Dependencies: `@supabase/supabase-js`, `recharts`
+- Wired into `App.jsx` with TrendingUp icon in sidebar
+
 ### Notes for Development
 - Time Card Summarizer is fully functional
 - PWA Expert chat interface is complete with unified design
 - Reroute Calculator chat interface is complete with matching design
 - Payback Day Calculator is fully functional
 - Pilot Activity Statement Analyzer is fully integrated with sample data preview
+- Seniority Analyzer is fully integrated with Supabase + local CSV fallback
 - Home page title: "Widget Pilot Tools" with subtitle "AI Powered Tools for Widgets"

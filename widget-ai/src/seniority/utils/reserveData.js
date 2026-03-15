@@ -69,7 +69,7 @@ SLC,320,B,2193,502,0.1862708719851577
 SLC,73N,A,1877,403,0.17675438596491228
 SLC,73N,B,1748,434,0.19890009165902842`;
 
-let parsedData: ReserveData | null = null;
+let parsedData = null;
 
 const parseData = () => {
   if (parsedData) return parsedData;
@@ -95,7 +95,7 @@ const parseData = () => {
   return parsedData;
 };
 
-export const getReservePercentage = (base, fleet, seat): number | null => {
+export const getReservePercentage = (base, fleet, seat) => {
   const data = parseData();
   const key = `${base}-${fleet}-${seat}`;
   

@@ -191,7 +191,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
           
           if (move.conversionDate) {
               const moveDate = new Date(move.conversionDate).getTime();
-              const stats = catStats.get(cat)!;
+              const stats = catStats.get(cat);
               if (!isNaN(moveDate) && (stats.maxConversionDate === null || moveDate > stats.maxConversionDate)) {
                   stats.maxConversionDate = moveDate;
               }
@@ -201,15 +201,15 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       // Calculate 'before'
       allPilots.forEach(p => {
           const cat = cleanCategory(p.category);
-          const stats = catStats.get(cat)!;
+          const stats = catStats.get(cat);
           stats.before += 1;
       });
 
       // Calculate 'after', 'mostJunior', 'moreSeniorThanMe', and 'retirements'
       allPilots.forEach(p => {
           const id = normalizeId(p.employeeId);
-          const projCat = projectedCategories.get(id)!;
-          const stats = catStats.get(projCat)!;
+          const projCat = projectedCategories.get(id);
+          const stats = catStats.get(projCat);
           
           // Check if pilot retires before or on the maxConversionDate of their projected category
           const rDate = retirementDates.get(id);
@@ -231,7 +231,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       });
 
       // 3. Format results
-      const results: Array = [];
+      const results = [];
 
       catStats.forEach((stats, cat) => {
           if (stats.after > 0 || stats.before > 0) {
@@ -266,7 +266,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
           : pilot.category);
           
       // Find max conversion date for target category
-      let maxConversionDate: number | null = null;
+      let maxConversionDate = null;
       pendingMoves.forEach(move => {
           if (cleanCategory(move.newCategory) === targetCategory && move.conversionDate) {
               const moveDate = new Date(move.conversionDate).getTime();
@@ -344,7 +344,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       if (maxConversionDate) {
           afterList = afterList.filter(p => {
               const rDate = retirementDates.get(normalizeId(p.employeeId));
-              if (rDate && rDate <= maxConversionDate!) {
+              if (rDate && rDate <= maxConversionDate) {
                   if (p.seniorityNumber < pilot.seniorityNumber) {
                       retirementsSenior++;
                   } else if (p.seniorityNumber > pilot.seniorityNumber) {
