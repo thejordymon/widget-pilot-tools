@@ -180,13 +180,13 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       allPilots.forEach(p => {
           const cat = cleanCategory(p.category);
           if (!catStats.has(cat)) {
-              catStats.set(cat, { before: 0, after: 0, mostJunior: 0, moreSeniorThanMe: 0, maxConversionDate, retirements: 0 });
+              catStats.set(cat, { before: 0, after: 0, mostJunior: 0, moreSeniorThanMe: 0, maxConversionDate: null, retirements: 0 });
           }
       });
       pendingMoves.forEach(move => {
           const cat = cleanCategory(move.newCategory);
           if (!catStats.has(cat)) {
-              catStats.set(cat, { before: 0, after: 0, mostJunior: 0, moreSeniorThanMe: 0, maxConversionDate, retirements: 0 });
+              catStats.set(cat, { before: 0, after: 0, mostJunior: 0, moreSeniorThanMe: 0, maxConversionDate: null, retirements: 0 });
           }
           
           if (move.conversionDate) {
