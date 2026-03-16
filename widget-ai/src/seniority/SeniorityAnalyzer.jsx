@@ -154,7 +154,7 @@ export default function SeniorityAnalyzer() {
             Seniority Analyzer
           </h1>
           <p className="text-lg text-slate-600 mb-8">
-            Enter your Employee ID or name to access your seniority analysis and upgrade projections.
+            Enter your 6-digit Employee ID to access your seniority analysis, upgrade projections, and Advance Entitlement information.
           </p>
 
           <div className="bg-white p-8 rounded-2xl shadow-xl border border-slate-200">
