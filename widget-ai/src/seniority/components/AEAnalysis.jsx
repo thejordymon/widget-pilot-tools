@@ -827,12 +827,12 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
                             {filteredCategoryChanges && filteredCategoryChanges.length > 0 ? (
                                 filteredCategoryChanges.map((item, index) => (
                                     <tr key={item.category || `category-${index}`} className="hover:bg-slate-50 transition-colors">
-                                        <td className="px-4 py-3 font-medium text-slate-700">
-                                            {item.category || 'Unknown'}
+                                        <td className="px-4 py-3 text-slate-700">
+                                            <div className="font-medium">{item.category || 'Unknown'}</div>
                                             {item.maxConversionDate && (
-                                                <span className="text-xs text-slate-400 ml-2 font-normal">
-                                                    ({new Date(item.maxConversionDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })})
-                                                </span>
+                                                <div className="text-xs text-slate-400 font-normal mt-0.5">
+                                                    {new Date(item.maxConversionDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                                </div>
                                             )}
                                         </td>
                                         <td className="px-4 py-3 text-center text-slate-600">{item.before}</td>
