@@ -134,15 +134,15 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
       {/* Main Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Card 1: Overall Status */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-w-0">
           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Overall Seniority</h3>
-          <div className="flex justify-between items-end mb-2">
-            <div className="flex items-baseline">
-              <span className="text-4xl font-bold text-slate-900">#{pilot.seniorityNumber}</span>
+          <div className="flex flex-wrap justify-between items-end mb-2 gap-x-3 gap-y-1">
+            <div className="flex items-baseline shrink-0">
+              <span className="text-3xl lg:text-4xl font-bold text-slate-900">#{pilot.seniorityNumber}</span>
               <span className="ml-2 text-sm text-slate-500">of {allPilots.length}</span>
             </div>
-            <div className="text-right">
-              <span className="text-2xl font-bold text-slate-700">
+            <div className="text-right shrink-0">
+              <span className="text-xl lg:text-2xl font-bold text-slate-700">
                 {overallPositionPercentage}%
               </span>
               <div className="text-xs text-slate-500">List Position</div>
@@ -162,17 +162,17 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
         </div>
 
         {/* Card 2: Category Standing */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-w-0">
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2 truncate">
             Category Standing ({pilot.category})
           </h3>
-          <div className="flex justify-between items-end mb-2">
-            <div>
-              <span className="text-4xl font-bold text-blue-600">#{categoryRank}</span>
+          <div className="flex flex-wrap justify-between items-end mb-2 gap-x-3 gap-y-1">
+            <div className="shrink-0">
+              <span className="text-3xl lg:text-4xl font-bold text-blue-600">#{categoryRank}</span>
               <span className="ml-2 text-sm text-slate-500">of {categoryTotal}</span>
             </div>
-            <div className="text-right">
-              <span className={`text-2xl font-bold ${listPositionPercentage > 50 ? 'text-amber-600' : 'text-emerald-600'}`}>
+            <div className="text-right shrink-0">
+              <span className={`text-xl lg:text-2xl font-bold ${listPositionPercentage > 50 ? 'text-amber-600' : 'text-emerald-600'}`}>
                 {listPositionPercentage}%
               </span>
               <div className="text-xs text-slate-500">List Position</div>
@@ -192,14 +192,14 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
         </div>
 
         {/* Card 3: Progression Opportunity */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-w-0">
           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Movement Outlook</h3>
-          <div className="flex items-center justify-between mb-4">
-            <div>
+          <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
+            <div className="min-w-0">
               <div className="text-3xl font-bold text-slate-800">{retirementsAhead}</div>
               <div className="text-xs text-slate-500">Retirements ahead (Next 12mo)</div>
             </div>
-            <div className="h-10 w-10 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold">
+            <div className="h-10 w-10 shrink-0 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold">
               +{retirementsAhead}
             </div>
           </div>
@@ -347,7 +347,7 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
               </div>
 
               {/* Column 2: Global Seniority Projection */}
-              <div className="flex flex-col h-full justify-center pl-4 border-l border-slate-100">
+              <div className="flex flex-col h-full justify-center md:pl-4 md:border-l border-slate-100 pt-4 md:pt-0 border-t md:border-t-0">
                  <div className="text-xs text-slate-400 uppercase mb-1">Projected Global Seniority</div>
                  <div className="flex items-center gap-3">
                     <div className="text-3xl font-bold text-slate-800">
@@ -375,7 +375,7 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
               </div>
 
               {/* Column 3: Category Rank & % */}
-              <div className="flex flex-col h-full justify-center pl-4 border-l border-slate-100">
+              <div className="flex flex-col h-full justify-center md:pl-4 md:border-l border-slate-100 pt-4 md:pt-0 border-t md:border-t-0">
                  <div className="text-xs text-slate-400 uppercase mb-1">Projected Category Rank</div>
                  <div className="flex items-baseline gap-2">
                    <div className="text-3xl font-bold text-slate-800">#{projectedPilot.rank}</div>
