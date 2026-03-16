@@ -5,6 +5,7 @@ import { dataService } from './services/DataService';
 import { isSupabaseConfigured } from './services/supabase';
 import { parseAECSV } from './utils/dataProcessor';
 import FileUpload from './components/FileUpload';
+import PasscodeGate from './components/PasscodeGate';
 import PilotStats from './components/PilotStats';
 import UpgradeAnalyzer from './components/UpgradeAnalyzer';
 import RetirementAnalysis from './components/RetirementAnalysis';
@@ -18,6 +19,7 @@ export default function SeniorityAnalyzer() {
   const [bidData, setBidData] = useState([]);
   const [aeData, setAeData] = useState([]);
   const [projectedAssignments, setProjectedAssignments] = useState([]);
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [view, setView] = useState(ViewState.LANDING);
   const [activeTab, setActiveTab] = useState(DashboardTab.OVERVIEW);
   const [searchQuery, setSearchQuery] = useState('');
@@ -232,11 +234,17 @@ export default function SeniorityAnalyzer() {
               <ArrowLeft size={18} className="mr-1" />
               Back
             </button>
-            <div className="mb-8">
-              <h2 className="text-2xl font-bold text-slate-900">Database Management</h2>
-              <p className="text-slate-600">Upload new monthly CSV files to update the central database.</p>
-            </div>
-            <FileUpload onDataLoaded={handleDataUpdate} />
+            {adminUnlocked ? (
+              <>
+                <div className="mb-8">
+                  <h2 className="text-2xl font-bold text-slate-900">Database Management</h2>
+                  <p className="text-slate-600">Upload new monthly CSV files to update the central database.</p>
+                </div>
+                <FileUpload onDataLoaded={handleDataUpdate} />
+              </>
+            ) : (
+              <PasscodeGate onUnlock={() => setAdminUnlocked(true)} />
+            )}
           </div>
         )}
 
