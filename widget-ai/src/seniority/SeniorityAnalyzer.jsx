@@ -112,6 +112,11 @@ export default function SeniorityAnalyzer() {
     e.preventDefault();
     if (!searchQuery) return;
 
+    if (isLoading) {
+      setError('Pilot data is still loading — please try again in a moment.');
+      return;
+    }
+
     const query = searchQuery.trim();
     const found = pilots.find(p => p.employeeId === query);
 
@@ -125,15 +130,6 @@ export default function SeniorityAnalyzer() {
       setSelectedPilot(null);
     }
   };
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-        <Loader2 size={48} className="animate-spin text-blue-600 mb-4" />
-        <p className="text-lg font-medium">Loading Pilot Data...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="font-sans text-slate-900">
@@ -174,11 +170,18 @@ export default function SeniorityAnalyzer() {
               </button>
             </form>
             <div className="mt-6 flex items-center justify-between text-xs text-slate-400">
-              <span>
-                {pilots.length > 0
-                  ? `${pilots.length.toLocaleString()} pilots loaded`
-                  : 'No data loaded.'}
-              </span>
+              {isLoading ? (
+                <span className="flex items-center gap-1.5 text-blue-500">
+                  <Loader2 size={12} className="animate-spin" />
+                  Loading pilot data…
+                </span>
+              ) : (
+                <span>
+                  {pilots.length > 0
+                    ? `${pilots.length.toLocaleString()} pilots loaded`
+                    : 'No data loaded.'}
+                </span>
+              )}
               <button
                 onClick={() => setView(ViewState.SETTINGS)}
                 className="flex items-center gap-1 text-slate-400 hover:text-blue-600 transition-colors"
