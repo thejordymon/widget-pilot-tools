@@ -789,27 +789,37 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
                         <thead className="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
                             <tr>
                                 <th className="px-4 py-3">Category</th>
-                                <th className="px-4 py-3 text-right">Current Count</th>
-                                <th className="px-4 py-3 text-right">New Count</th>
-                                <th className="px-4 py-3 text-right">Difference</th>
-                                <th className="px-4 py-3 text-right">Retirements</th>
+                                <th className="px-4 py-3 text-center">Current Count</th>
+                                <th className="px-4 py-3 text-center">New Count</th>
+                                <th className="px-4 py-3 text-center">Difference</th>
+                                <th className="px-4 py-3 text-center">Retirements</th>
                                 <th 
-                                    className="px-4 py-3 text-right cursor-pointer hover:bg-slate-100 transition-colors"
+                                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-100 hover:text-blue-600 transition-colors select-none"
                                     onClick={() => handleSort('mostJunior')}
+                                    title="Click to sort"
                                 >
-                                    Most Junior Pilot
-                                    {sortConfig?.key === 'mostJunior' && (
-                                        <span className="ml-1">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                                    )}
+                                    <div className="flex items-center justify-center gap-1">
+                                        <span>Most Junior Pilot</span>
+                                        {sortConfig?.key === 'mostJunior' ? (
+                                            <span className="text-blue-600">{sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                                        ) : (
+                                            <span className="text-slate-300">↕</span>
+                                        )}
+                                    </div>
                                 </th>
                                 <th 
-                                    className="px-4 py-3 text-right cursor-pointer hover:bg-slate-100 transition-colors"
+                                    className="px-4 py-3 text-center cursor-pointer hover:bg-slate-100 hover:text-blue-600 transition-colors select-none"
                                     onClick={() => handleSort('projectedSeniority')}
+                                    title="Click to sort"
                                 >
-                                    Projected Seniority
-                                    {sortConfig?.key === 'projectedSeniority' && (
-                                        <span className="ml-1">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                                    )}
+                                    <div className="flex items-center justify-center gap-1">
+                                        <span>Projected Seniority</span>
+                                        {sortConfig?.key === 'projectedSeniority' ? (
+                                            <span className="text-blue-600">{sortConfig.direction === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</span>
+                                        ) : (
+                                            <span className="text-slate-300">↕</span>
+                                        )}
+                                    </div>
                                 </th>
                             </tr>
                         </thead>
@@ -825,20 +835,20 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-4 py-3 text-right text-slate-600">{item.before}</td>
-                                        <td className="px-4 py-3 text-right text-slate-600">{item.after}</td>
-                                        <td className={`px-4 py-3 text-right font-bold ${item.diff > 0 ? 'text-green-600' : item.diff < 0 ? 'text-red-600' : 'text-slate-400'}`}>
+                                        <td className="px-4 py-3 text-center text-slate-600">{item.before}</td>
+                                        <td className="px-4 py-3 text-center text-slate-600">{item.after}</td>
+                                        <td className={`px-4 py-3 text-center font-bold ${item.diff > 0 ? 'text-green-600' : item.diff < 0 ? 'text-red-600' : 'text-slate-400'}`}>
                                             {item.diff > 0 ? '+' : ''}{item.diff !== 0 ? item.diff : '-'}
                                         </td>
-                                        <td className="px-4 py-3 text-right text-slate-600">
+                                        <td className="px-4 py-3 text-center text-slate-600">
                                             {item.retirements > 0 ? (
                                                 <span className="text-orange-600 font-medium">-{item.retirements}</span>
                                             ) : '-'}
                                         </td>
-                                        <td className="px-4 py-3 text-right text-slate-600">{item.mostJunior > 0 ? item.mostJunior : '-'}</td>
-                                        <td className="px-4 py-3 text-right text-slate-600">
+                                        <td className="px-4 py-3 text-center text-slate-600">{item.mostJunior > 0 ? item.mostJunior : '-'}</td>
+                                        <td className="px-4 py-3 text-center text-slate-600">
                                             {item.after > 0 ? (
-                                                <div className="flex flex-col items-end">
+                                                <div className="flex flex-col items-center">
                                                     <span><strong>{item.projectedRank}</strong> / {item.after}</span>
                                                     <span className={`text-xs font-medium ${
                                                         (item.projectedRank / item.after) * 100 > 100 
