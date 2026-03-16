@@ -416,7 +416,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData }) => {
               
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={distribution} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                  <BarChart data={distribution} margin={{ top: 30, right: 30, left: 0, bottom: 0 }}>
                     <XAxis 
                       dataKey="label" 
                       tick={{fontSize: 10, fill: '#64748b'}} 
@@ -506,7 +506,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData }) => {
 
              <div className="h-64 w-full bg-slate-50/50 rounded-lg border border-slate-100 p-2">
                 <ResponsiveContainer width="100%" height="100%">
-                   <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 10 }}>
+                   <ScatterChart margin={{ top: 30, right: 20, bottom: 20, left: 10 }}>
                       <XAxis 
                          type="number" 
                          dataKey="seniority" 
