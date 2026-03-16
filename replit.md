@@ -160,6 +160,7 @@ The Seniority Analyzer tool allows pilots to look up seniority data, upgrade pro
 - Falls back to bundled CSV data when Supabase is unavailable
 - Dependencies: `@supabase/supabase-js`, `recharts`
 - Wired into `App.jsx` with TrendingUp icon in sidebar
+- **Admin passcode gate**: The database upload/management screen (Settings view) is gated behind a passcode prompt. The passcode is stored in `VITE_ADMIN_PASSCODE` (Replit Secret). Once entered correctly, access persists for the browser session via `sessionStorage`. Component: `PasscodeGate.jsx`
 
 ### Notes for Development
 - Time Card Summarizer is fully functional
