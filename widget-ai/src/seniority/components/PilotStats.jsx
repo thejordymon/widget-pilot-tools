@@ -136,13 +136,13 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
         {/* Card 1: Overall Status */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-w-0">
           <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Overall Seniority</h3>
-          <div className="flex flex-wrap justify-between items-end mb-2 gap-x-3 gap-y-1">
-            <div className="flex items-baseline shrink-0">
+          <div className="flex justify-between items-start mb-2">
+            <div>
               <span className="text-3xl lg:text-4xl font-bold text-slate-900">#{pilot.seniorityNumber}</span>
-              <span className="ml-2 text-sm text-slate-500">of {allPilots.length}</span>
+              <div className="text-xs text-slate-500 mt-0.5">of {allPilots.length} total</div>
             </div>
-            <div className="text-right shrink-0">
-              <span className="text-xl lg:text-2xl font-bold text-slate-700">
+            <div className="text-right shrink-0 ml-2">
+              <span className="text-2xl lg:text-3xl font-bold text-slate-700">
                 {overallPositionPercentage}%
               </span>
               <div className="text-xs text-slate-500">List Position</div>
@@ -163,16 +163,16 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
 
         {/* Card 2: Category Standing */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-w-0">
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2 truncate">
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">
             Category Standing ({pilot.category})
           </h3>
-          <div className="flex flex-wrap justify-between items-end mb-2 gap-x-3 gap-y-1">
-            <div className="shrink-0">
+          <div className="flex justify-between items-start mb-2">
+            <div>
               <span className="text-3xl lg:text-4xl font-bold text-blue-600">#{categoryRank}</span>
-              <span className="ml-2 text-sm text-slate-500">of {categoryTotal}</span>
+              <div className="text-xs text-slate-500 mt-0.5">of {categoryTotal} in category</div>
             </div>
-            <div className="text-right shrink-0">
-              <span className={`text-xl lg:text-2xl font-bold ${listPositionPercentage > 50 ? 'text-amber-600' : 'text-emerald-600'}`}>
+            <div className="text-right shrink-0 ml-2">
+              <span className={`text-2xl lg:text-3xl font-bold ${listPositionPercentage > 50 ? 'text-amber-600' : 'text-emerald-600'}`}>
                 {listPositionPercentage}%
               </span>
               <div className="text-xs text-slate-500">List Position</div>
