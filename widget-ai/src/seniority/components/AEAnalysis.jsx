@@ -1,6 +1,6 @@
 
 import React, { useMemo, useState } from 'react';
-import { Calendar, BarChart2, FileSpreadsheet, CheckCircle, XCircle, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { BarChart2, FileSpreadsheet, CheckCircle, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
 
 const cleanCategory = (cat) => {
     if (!cat) return 'Unknown';
@@ -875,30 +875,6 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
             </div>
         )}
 
-        {/* Placeholder for future modules */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 opacity-60">
-                <div className="font-semibold text-slate-700 flex items-center gap-2 mb-2">
-                    <Calendar size={18} className="text-blue-500"/>
-                    Historical Trends
-                </div>
-                <p className="text-xs text-slate-500">Coming soon: View seniority cut-off trends.</p>
-            </div>
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 opacity-60">
-                <div className="font-semibold text-slate-700 flex items-center gap-2 mb-2">
-                    <BarChart2 size={18} className="text-blue-500"/>
-                    Bid Simulation
-                </div>
-                <p className="text-xs text-slate-500">Coming soon: Simulate mock bids.</p>
-            </div>
-             <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 opacity-60">
-                <div className="font-semibold text-slate-700 flex items-center gap-2 mb-2">
-                    <AlertCircle size={18} className="text-blue-500"/>
-                    Vacancy Analysis
-                </div>
-                <p className="text-xs text-slate-500">Coming soon: Analyze vacancies and displacements.</p>
-            </div>
-        </div>
     </div>
   );
 };
