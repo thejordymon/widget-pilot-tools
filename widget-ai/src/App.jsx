@@ -476,9 +476,13 @@ const App = () => {
             <Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} tools={tools} />
             <main className="flex-1 p-4 sm:p-8 overflow-y-auto">
                 <div className="max-w-7xl mx-auto">
-                    <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
+                    {currentPage === 'SeniorityAnalyzer' ? (
                         <CurrentComponent />
-                    </div>
+                    ) : (
+                        <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
+                            <CurrentComponent />
+                        </div>
+                    )}
                 </div>
             </main>
         </div>
