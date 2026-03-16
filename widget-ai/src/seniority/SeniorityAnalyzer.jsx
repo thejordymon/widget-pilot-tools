@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ViewState, DashboardTab } from './types';
 import { dataService } from './services/DataService';
 import { isSupabaseConfigured } from './services/supabase';
@@ -26,6 +26,27 @@ export default function SeniorityAnalyzer() {
   const [selectedPilot, setSelectedPilot] = useState(null);
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [waitingForData, setWaitingForData] = useState(false);
+  const pendingQuery = useRef(null);
+
+  // When data finishes loading, auto-run any pending search
+  useEffect(() => {
+    if (!isLoading && waitingForData && pendingQuery.current) {
+      setWaitingForData(false);
+      const query = pendingQuery.current;
+      pendingQuery.current = null;
+      const found = pilots.find(p => p.employeeId === query);
+      if (found) {
+        setSelectedPilot(found);
+        setError(null);
+        setView(ViewState.DASHBOARD);
+        setActiveTab(DashboardTab.OVERVIEW);
+      } else {
+        setError(`No pilot found with Employee ID "${query}". Please enter a valid 6-digit Employee ID.`);
+        setSelectedPilot(null);
+      }
+    }
+  }, [isLoading, waitingForData, pilots]);
 
   useEffect(() => {
     const initializeData = async () => {
@@ -113,7 +134,8 @@ export default function SeniorityAnalyzer() {
     if (!searchQuery) return;
 
     if (isLoading) {
-      setError('Pilot data is still loading — please try again in a moment.');
+      pendingQuery.current = searchQuery.trim();
+      setWaitingForData(true);
       return;
     }
 
@@ -130,6 +152,16 @@ export default function SeniorityAnalyzer() {
       setSelectedPilot(null);
     }
   };
+
+  if (waitingForData) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-slate-500">
+        <Loader2 size={48} className="animate-spin text-blue-600 mb-4" />
+        <p className="text-lg font-medium">Loading Pilot Data...</p>
+        <p className="text-sm text-slate-400 mt-1">Hang tight — we'll search automatically when ready.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="font-sans text-slate-900">
