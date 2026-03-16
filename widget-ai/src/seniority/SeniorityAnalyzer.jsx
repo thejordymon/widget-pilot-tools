@@ -113,11 +113,7 @@ export default function SeniorityAnalyzer() {
     if (!searchQuery) return;
 
     const query = searchQuery.trim();
-    const queryLower = query.toLowerCase();
-    const found = pilots.find(p =>
-      p.employeeId === query ||
-      (p.name && p.name.toLowerCase().includes(queryLower))
-    );
+    const found = pilots.find(p => p.employeeId === query);
 
     if (found) {
       setSelectedPilot(found);
@@ -125,7 +121,7 @@ export default function SeniorityAnalyzer() {
       setView(ViewState.DASHBOARD);
       setActiveTab(DashboardTab.OVERVIEW);
     } else {
-      setError(`No pilot found matching "${searchQuery}". Try an employee ID or last name.`);
+      setError(`No pilot found with Employee ID "${searchQuery}". Please enter a valid 6-digit Employee ID.`);
       setSelectedPilot(null);
     }
   };
@@ -162,7 +158,7 @@ export default function SeniorityAnalyzer() {
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Employee ID or last name..."
+                  placeholder="6-digit Employee ID (e.g. 054987)"
                   className="w-full pl-12 pr-4 py-4 text-lg bg-slate-700 text-white border border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -234,7 +230,7 @@ export default function SeniorityAnalyzer() {
               <div className="relative flex-1 md:w-64">
                 <input
                   type="text"
-                  placeholder="Search another pilot..."
+                  placeholder="Search by Employee ID..."
                   className="w-full pl-10 pr-4 py-2 bg-slate-700 text-white border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-sm placeholder:text-slate-400"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
