@@ -1,6 +1,6 @@
 
-import React, { useMemo, useState } from 'react';
-import { BarChart2, FileSpreadsheet, CheckCircle, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { BarChart2, FileSpreadsheet, CheckCircle, XCircle, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 
 const cleanCategory = (cat) => {
     if (!cat) return 'Unknown';
@@ -41,6 +41,14 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   const [showSupIns, setShowSupIns] = useState(false);
   const [showFlowDiagram, setShowFlowDiagram] = useState(false);
   const [sortConfig, setSortConfig] = useState(null);
+  const [selectedImpactCategory, setSelectedImpactCategory] = useState(null);
+  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+
+  // Reset category override whenever a different pilot is viewed
+  useEffect(() => {
+    setSelectedImpactCategory(null);
+    setShowCategoryPicker(false);
+  }, [pilot?.employeeId]);
   
   const handleSort = (key) => {
       let direction = 'asc';
@@ -261,7 +269,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       const myId = normalizeId(pilot.employeeId);
       const myPendingMove = pendingMoves.get(myId);
       
-      const targetCategory = cleanCategory(myPendingMove 
+      const targetCategory = selectedImpactCategory || cleanCategory(myPendingMove 
           ? myPendingMove.newCategory
           : pilot.category);
           
@@ -399,7 +407,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
           incomingSources,
           outgoingDestinations
       };
-  }, [pendingMoves, allPilots, pilot, retirementDates]);
+  }, [pendingMoves, allPilots, pilot, retirementDates, selectedImpactCategory]);
 
   const filterOptions = useMemo(() => {
       const bases = new Set();
@@ -421,6 +429,13 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
           seats: Array.from(seats).sort()
       };
   }, [categoryChanges]);
+
+  // All unique categories available for the "Change Category" picker
+  const allCategories = useMemo(() => {
+      if (!allPilots) return [];
+      const cats = new Set(allPilots.map(p => cleanCategory(p.category)).filter(c => c && c !== 'Unknown'));
+      return Array.from(cats).sort();
+  }, [allPilots]);
 
   const filteredCategoryChanges = useMemo(() => {
       if (!categoryChanges) return null;
@@ -534,17 +549,58 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
         {/* Pilot Impact Summary */}
         {pilotImpact && (
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                    <BarChart2 size={20} className="text-blue-600"/>
-                    Category Impact Analysis: <span className="text-blue-600 ml-1">
-                        {pilotImpact.targetCategory} 
-                        {pilotImpact.maxConversionDate && (
-                            <span className="text-slate-500 text-sm font-normal ml-2">
-                                (Est {new Date(pilotImpact.maxConversionDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })})
+                <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+                    <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                        <BarChart2 size={20} className="text-blue-600"/>
+                        Category Impact Analysis:
+                        <span className="text-blue-600">
+                            {pilotImpact.targetCategory}
+                            {pilotImpact.maxConversionDate && (
+                                <span className="text-slate-500 text-sm font-normal ml-2">
+                                    (Est {new Date(pilotImpact.maxConversionDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })})
+                                </span>
+                            )}
+                        </span>
+                        {selectedImpactCategory && (
+                            <span className="text-xs font-normal text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                                custom
                             </span>
                         )}
-                    </span>
-                </h3>
+                    </h3>
+                    <div className="flex items-center gap-2 shrink-0">
+                        {selectedImpactCategory && (
+                            <button
+                                onClick={() => { setSelectedImpactCategory(null); setShowCategoryPicker(false); }}
+                                className="text-xs text-slate-500 hover:text-slate-700 underline"
+                            >
+                                Reset to my category
+                            </button>
+                        )}
+                        {showCategoryPicker ? (
+                            <select
+                                className="text-sm border border-blue-400 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                                value={selectedImpactCategory || ''}
+                                autoFocus
+                                onChange={(e) => {
+                                    setSelectedImpactCategory(e.target.value || null);
+                                    setShowCategoryPicker(false);
+                                }}
+                                onBlur={() => setShowCategoryPicker(false)}
+                            >
+                                <option value="">— My Category ({cleanCategory(pilot.category)}) —</option>
+                                {allCategories.map(c => <option key={c} value={c}>{c}</option>)}
+                            </select>
+                        ) : (
+                            <button
+                                onClick={() => setShowCategoryPicker(true)}
+                                className="flex items-center gap-1.5 text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 text-slate-600 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors"
+                            >
+                                <RefreshCw size={12} />
+                                Change Category
+                            </button>
+                        )}
+                    </div>
+                </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
                     {/* Incoming */}
