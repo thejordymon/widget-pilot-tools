@@ -1012,6 +1012,7 @@ const PaybackDayCalculator = () => {
 
                     {/* ── Always: Trip Scenario + PB toggle ── */}
                     <div className="space-y-3">
+                        <p className="text-sm font-medium text-slate-700">Select if applicable:</p>
                         <div className={`p-3 rounded-lg border transition-all ${
                             scenario === 'OCEAN_CROSSING'
                                 ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
