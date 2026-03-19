@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send, BarChart3, TrendingUp, MessageSquare, ChevronDown } from 'lucide-react';
-import { calculateBackOnDuty, calculateBankedDays, formatDate, formatTime, formatDateTime } from './paybackUtils';
+import { calculateBackOnDuty, calculateBankedDays, calculateInterruptedPBDays, formatDate, formatTime, formatDateTime } from './paybackUtils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import PASAnalyzer from './pas/PASAnalyzer';
@@ -909,26 +909,36 @@ const PaybackDayCalculator = () => {
     const [result, setResult] = useState(null);
     const [hasOverlap, setHasOverlap] = useState(false);
     const [overlapDays, setOverlapDays] = useState(1);
+    const [interruptedPBMode, setInterruptedPBMode] = useState(false);
+    const [tripStartTime, setTripStartTime] = useState('');
+    const [prEndTime, setPrEndTime] = useState('');
+
+    const autoInterruptedDays = interruptedPBMode
+        ? calculateInterruptedPBDays(tripStartTime, prEndTime)
+        : null;
+    const effectiveInterruptedDays = interruptedPBMode ? autoInterruptedDays : interruptedDays;
 
     useEffect(() => {
         const now = new Date();
         const localIsoString = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
         setReleaseTime(localIsoString);
+        setTripStartTime(localIsoString);
+        setPrEndTime(localIsoString);
     }, []);
 
     useEffect(() => {
-        if (releaseTime && interruptedDays >= 1 && remainingDays >= 0) {
-            const calc = calculateBackOnDuty(releaseTime, scenario, interruptedDays, remainingDays);
+        if (releaseTime && effectiveInterruptedDays >= 1 && remainingDays >= 0) {
+            const calc = calculateBackOnDuty(releaseTime, scenario, effectiveInterruptedDays, remainingDays);
             setResult(calc);
         } else {
             setResult(null);
         }
-    }, [releaseTime, scenario, interruptedDays, remainingDays]);
+    }, [releaseTime, scenario, effectiveInterruptedDays, remainingDays]);
 
     useEffect(() => {
         setHasOverlap(false);
         setOverlapDays(1);
-    }, [releaseTime, scenario, interruptedDays, remainingDays]);
+    }, [releaseTime, scenario, effectiveInterruptedDays, remainingDays]);
 
     const finalBackOnDutyTime = result && hasOverlap 
         ? new Date(result.backOnDutyTime.getTime() + (overlapDays * 24 * 60 * 60 * 1000))
@@ -1007,7 +1017,62 @@ const PaybackDayCalculator = () => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-4">
+                        <div className={`p-3 rounded-lg border transition-all ${
+                            interruptedPBMode
+                                ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400'
+                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        }`}>
+                            <label className="flex items-start cursor-pointer group select-none w-full gap-3">
+                                <input
+                                    type="checkbox"
+                                    checked={interruptedPBMode}
+                                    onChange={(e) => setInterruptedPBMode(e.target.checked)}
+                                    className="mt-0.5 w-4 h-4 text-amber-500 rounded border-gray-300 focus:ring-amber-400 cursor-pointer flex-shrink-0"
+                                />
+                                <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 leading-snug">
+                                    Did you interrupt PB day(s)? <span className="font-normal text-slate-500">i.e. you have a PR on your current X-day/PB block.</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        {interruptedPBMode && (
+                            <div className="space-y-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                                        Trip Start Time (Local)
+                                    </label>
+                                    <input
+                                        type="datetime-local"
+                                        value={tripStartTime}
+                                        onChange={(e) => setTripStartTime(e.target.value)}
+                                        className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                                        PR End Time (Local)
+                                    </label>
+                                    <input
+                                        type="datetime-local"
+                                        value={prEndTime}
+                                        onChange={(e) => setPrEndTime(e.target.value)}
+                                        className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                    />
+                                    <p className="text-xs text-slate-500 mt-1">The back-on-duty time on the last interrupted PB day</p>
+                                </div>
+                                <div className="flex items-center justify-between pt-1 border-t border-amber-200">
+                                    <span className="text-sm font-medium text-slate-700">Interrupted PB Days (auto-calculated)</span>
+                                    <span className="text-2xl font-bold text-amber-600">
+                                        {autoInterruptedDays > 0 ? autoInterruptedDays : '—'}
+                                    </span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className={`grid gap-4 ${interruptedPBMode ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                        {!interruptedPBMode && (
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-2">
                                 Interrupted X-Days/PB Days
@@ -1031,6 +1096,7 @@ const PaybackDayCalculator = () => {
                             </div>
                             <p className="text-xs text-slate-500 mt-1">X-days or PB days touched by the trip</p>
                         </div>
+                        )}
 
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-2">

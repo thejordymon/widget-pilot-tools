@@ -128,6 +128,14 @@ export const calculateBackOnDuty = (releaseTime, scenario, interruptedDays, rema
   };
 };
 
+export const calculateInterruptedPBDays = (tripStartTime, prEndTime) => {
+  const start = new Date(tripStartTime);
+  const end = new Date(prEndTime);
+  if (!tripStartTime || !prEndTime || isNaN(start) || isNaN(end) || end <= start) return 0;
+  const diffMs = end.getTime() - start.getTime();
+  return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+};
+
 export const formatDate = (date) => {
   return new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
