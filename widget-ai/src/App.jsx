@@ -1255,18 +1255,21 @@ const PaybackDayCalculator = () => {
                                 </div>
                             </div>
 
-                            <div className="mt-6 border-t border-slate-200 pt-6">
-                                <label className="flex items-start gap-3 cursor-pointer group">
-                                    <input 
-                                        type="checkbox"
-                                        checked={hasOverlap}
-                                        onChange={(e) => setHasOverlap(e.target.checked)}
-                                        className="mt-1 w-5 h-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                                    />
-                                    <span className="text-slate-700 font-medium group-hover:text-blue-600 transition-colors select-none text-sm">
-                                        Does this new back on duty time, due to the payback days, now overlap with your next X-day block?
-                                    </span>
-                                </label>
+                            <div className="mt-6">
+                                <div className={`rounded-xl border-2 p-4 transition-all ${hasOverlap ? 'border-blue-500 bg-blue-50' : 'border-blue-300 bg-blue-50 hover:border-blue-400'}`}>
+                                    <p className="text-xs font-bold uppercase tracking-wider text-blue-500 mb-2">Next Step</p>
+                                    <label className="flex items-start gap-3 cursor-pointer group">
+                                        <input
+                                            type="checkbox"
+                                            checked={hasOverlap}
+                                            onChange={(e) => setHasOverlap(e.target.checked)}
+                                            className="mt-0.5 w-5 h-5 text-blue-600 rounded border-blue-300 focus:ring-blue-500 cursor-pointer flex-shrink-0"
+                                        />
+                                        <span className="text-blue-900 font-semibold group-hover:text-blue-700 transition-colors select-none text-sm leading-snug">
+                                            Does this new back on duty time, due to the payback days, now overlap with your next X-day block?
+                                        </span>
+                                    </label>
+                                </div>
 
                                 {hasOverlap && (
                                     <div className="mt-4 pl-8 border-l-2 border-dashed border-slate-300 ml-2.5 space-y-6">
