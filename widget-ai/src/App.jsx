@@ -1134,7 +1134,7 @@ const PaybackDayCalculator = () => {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-2">Interrupted X-Days/PB Days</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-2">Interrupted X-Days</label>
                                 <div className="flex items-center">
                                     <button
                                         onClick={() => setInterruptedDays(Math.max(1, interruptedDays - 1))}
@@ -1152,7 +1152,7 @@ const PaybackDayCalculator = () => {
                                         className="w-10 h-10 rounded-r-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-white transition-colors"
                                     >+</button>
                                 </div>
-                                <p className="text-xs text-slate-500 mt-1">X-days or PB days touched by the trip</p>
+                                <p className="text-xs text-slate-500 mt-1">X-days touched by the trip</p>
                             </div>
 
                             <div>
@@ -1174,7 +1174,7 @@ const PaybackDayCalculator = () => {
                                         className="w-10 h-10 rounded-r-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-white transition-colors"
                                     >+</button>
                                 </div>
-                                <p className="text-xs text-slate-500 mt-1">In same X-day block (e.g. you flew a GS on the first 2 days of a 4 day block of x days. You would select 2)</p>
+                                <p className="text-xs text-slate-500 mt-1">e.g. you flew a 1 day GS on the first day of a 4 day block of X-Days. You would select 3 Remaining Whole X-Days.</p>
                             </div>
                         </div>
                     </>)}
