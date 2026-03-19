@@ -908,6 +908,29 @@ const splitDateTime = (dtString) => {
 };
 const combineDateTime = (date, time) => (date && time) ? `${date}T${time}` : '';
 
+const TimeSelect = ({ value, onChange, accentColor = 'blue' }) => {
+    const [hh, mm] = (value || '00:00').split(':');
+    const hour = parseInt(hh) || 0;
+    const minute = parseInt(mm) || 0;
+    const ring = accentColor === 'amber' ? 'focus:ring-amber-400 focus:border-amber-400' : 'focus:ring-blue-500 focus:border-blue-500';
+    const base = `p-3 bg-slate-700 border border-slate-600 rounded-lg outline-none text-white shadow-sm [color-scheme:dark] focus:ring-2 ${ring}`;
+    return (
+        <div className="flex gap-1 items-center">
+            <select value={hour} onChange={(e) => onChange(`${String(e.target.value).padStart(2,'0')}:${String(minute).padStart(2,'0')}`)} className={`${base} w-20`}>
+                {Array.from({length:24},(_,i)=>(
+                    <option key={i} value={i}>{String(i).padStart(2,'0')}</option>
+                ))}
+            </select>
+            <span className="text-white font-bold">:</span>
+            <select value={minute} onChange={(e) => onChange(`${String(hour).padStart(2,'0')}:${String(e.target.value).padStart(2,'0')}`)} className={`${base} w-20`}>
+                {Array.from({length:60},(_,i)=>(
+                    <option key={i} value={i}>{String(i).padStart(2,'0')}</option>
+                ))}
+            </select>
+        </div>
+    );
+};
+
 const PaybackDayCalculator = () => {
     const [releaseTime, setReleaseTime] = useState('');
     const [scenario, setScenario] = useState('STANDARD');
@@ -990,12 +1013,10 @@ const PaybackDayCalculator = () => {
                                 onChange={(e) => setReleaseTime(combineDateTime(e.target.value, splitDateTime(releaseTime).time || '00:00'))}
                                 className="flex-1 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-white shadow-sm [color-scheme:dark]"
                             />
-                            <input
-                                type="time"
+                            <TimeSelect
                                 value={splitDateTime(releaseTime).time}
-                                onChange={(e) => setReleaseTime(combineDateTime(splitDateTime(releaseTime).date, e.target.value))}
-                                lang="en-GB"
-                                className="w-32 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-white shadow-sm [color-scheme:dark]"
+                                onChange={(t) => setReleaseTime(combineDateTime(splitDateTime(releaseTime).date, t))}
+                                accentColor="blue"
                             />
                         </div>
                     </div>
@@ -1065,12 +1086,10 @@ const PaybackDayCalculator = () => {
                                             onChange={(e) => setTripStartTime(combineDateTime(e.target.value, splitDateTime(tripStartTime).time || '00:00'))}
                                             className="flex-1 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
                                         />
-                                        <input
-                                            type="time"
+                                        <TimeSelect
                                             value={splitDateTime(tripStartTime).time}
-                                            onChange={(e) => setTripStartTime(combineDateTime(splitDateTime(tripStartTime).date, e.target.value))}
-                                            lang="en-GB"
-                                            className="w-32 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                            onChange={(t) => setTripStartTime(combineDateTime(splitDateTime(tripStartTime).date, t))}
+                                            accentColor="amber"
                                         />
                                     </div>
                                 </div>
@@ -1085,12 +1104,10 @@ const PaybackDayCalculator = () => {
                                             onChange={(e) => setPrEndTime(combineDateTime(e.target.value, splitDateTime(prEndTime).time || '00:00'))}
                                             className="flex-1 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
                                         />
-                                        <input
-                                            type="time"
+                                        <TimeSelect
                                             value={splitDateTime(prEndTime).time}
-                                            onChange={(e) => setPrEndTime(combineDateTime(splitDateTime(prEndTime).date, e.target.value))}
-                                            lang="en-GB"
-                                            className="w-32 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                            onChange={(t) => setPrEndTime(combineDateTime(splitDateTime(prEndTime).date, t))}
+                                            accentColor="amber"
                                         />
                                     </div>
                                     <p className="text-xs text-slate-500 mt-1">The back-on-duty time on the last interrupted PB day</p>
