@@ -901,6 +901,13 @@ const SummaryCard = ({ title, value, description, color }) => (
 );
 
 
+const splitDateTime = (dtString) => {
+    if (!dtString) return { date: '', time: '' };
+    const [date, time] = dtString.split('T');
+    return { date: date || '', time: time || '' };
+};
+const combineDateTime = (date, time) => (date && time) ? `${date}T${time}` : '';
+
 const PaybackDayCalculator = () => {
     const [releaseTime, setReleaseTime] = useState('');
     const [scenario, setScenario] = useState('STANDARD');
@@ -976,13 +983,21 @@ const PaybackDayCalculator = () => {
                         <label className="block text-sm font-medium text-slate-700 mb-2">
                             Trip Release Time (Local)
                         </label>
-                        <input
-                            type="datetime-local"
-                            value={releaseTime}
-                            onChange={(e) => setReleaseTime(e.target.value)}
-                            lang="en-GB"
-                            className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-white placeholder-slate-400 shadow-sm [color-scheme:dark]"
-                        />
+                        <div className="flex gap-2">
+                            <input
+                                type="date"
+                                value={splitDateTime(releaseTime).date}
+                                onChange={(e) => setReleaseTime(combineDateTime(e.target.value, splitDateTime(releaseTime).time || '00:00'))}
+                                className="flex-1 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-white shadow-sm [color-scheme:dark]"
+                            />
+                            <input
+                                type="time"
+                                value={splitDateTime(releaseTime).time}
+                                onChange={(e) => setReleaseTime(combineDateTime(splitDateTime(releaseTime).date, e.target.value))}
+                                lang="en-GB"
+                                className="w-32 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-white shadow-sm [color-scheme:dark]"
+                            />
+                        </div>
                     </div>
 
                     <div>
@@ -1043,25 +1058,41 @@ const PaybackDayCalculator = () => {
                                     <label className="block text-sm font-medium text-slate-700 mb-1">
                                         Trip Start Time (Local)
                                     </label>
-                                    <input
-                                        type="datetime-local"
-                                        value={tripStartTime}
-                                        onChange={(e) => setTripStartTime(e.target.value)}
-                                        lang="en-GB"
-                                        className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
-                                    />
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="date"
+                                            value={splitDateTime(tripStartTime).date}
+                                            onChange={(e) => setTripStartTime(combineDateTime(e.target.value, splitDateTime(tripStartTime).time || '00:00'))}
+                                            className="flex-1 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                        />
+                                        <input
+                                            type="time"
+                                            value={splitDateTime(tripStartTime).time}
+                                            onChange={(e) => setTripStartTime(combineDateTime(splitDateTime(tripStartTime).date, e.target.value))}
+                                            lang="en-GB"
+                                            className="w-32 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                        />
+                                    </div>
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-slate-700 mb-1">
                                         PR End Time (Local)
                                     </label>
-                                    <input
-                                        type="datetime-local"
-                                        value={prEndTime}
-                                        onChange={(e) => setPrEndTime(e.target.value)}
-                                        lang="en-GB"
-                                        className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
-                                    />
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="date"
+                                            value={splitDateTime(prEndTime).date}
+                                            onChange={(e) => setPrEndTime(combineDateTime(e.target.value, splitDateTime(prEndTime).time || '00:00'))}
+                                            className="flex-1 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                        />
+                                        <input
+                                            type="time"
+                                            value={splitDateTime(prEndTime).time}
+                                            onChange={(e) => setPrEndTime(combineDateTime(splitDateTime(prEndTime).date, e.target.value))}
+                                            lang="en-GB"
+                                            className="w-32 p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
+                                        />
+                                    </div>
                                     <p className="text-xs text-slate-500 mt-1">The back-on-duty time on the last interrupted PB day</p>
                                 </div>
                                 <div className="flex items-center justify-between pt-1 border-t border-amber-200">
