@@ -1010,7 +1010,7 @@ const PaybackDayCalculator = () => {
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-2">
-                                Interrupted X-Days
+                                Interrupted X-Days/PB Days
                             </label>
                             <div className="flex items-center">
                                 <button 
@@ -1029,7 +1029,7 @@ const PaybackDayCalculator = () => {
                                     className="w-10 h-10 rounded-r-lg border border-slate-600 bg-slate-800 hover:bg-slate-700 text-white transition-colors"
                                 >+</button>
                             </div>
-                            <p className="text-xs text-slate-500 mt-1">X-days touched by the trip</p>
+                            <p className="text-xs text-slate-500 mt-1">X-days or PB days touched by the trip</p>
                         </div>
 
                         <div>
