@@ -1045,7 +1045,7 @@ const PaybackDayCalculator = () => {
                                     className="mt-0.5 w-4 h-4 text-amber-500 rounded border-gray-300 focus:ring-amber-400 cursor-pointer flex-shrink-0"
                                 />
                                 <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 leading-snug">
-                                    Did you interrupt PB day(s)? <span className="font-normal text-slate-500">i.e. you have a PR on your current X-day/PB block.</span>
+                                    Did you interrupt existing PB day(s)? <span className="font-normal text-slate-500">i.e. you have a PR at the end of your current X-day/PB block.</span>
                                 </span>
                             </label>
                         </div>
