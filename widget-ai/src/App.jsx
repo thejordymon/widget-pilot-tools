@@ -980,6 +980,7 @@ const PaybackDayCalculator = () => {
                             type="datetime-local"
                             value={releaseTime}
                             onChange={(e) => setReleaseTime(e.target.value)}
+                            lang="en-GB"
                             className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-white placeholder-slate-400 shadow-sm [color-scheme:dark]"
                         />
                     </div>
@@ -1046,6 +1047,7 @@ const PaybackDayCalculator = () => {
                                         type="datetime-local"
                                         value={tripStartTime}
                                         onChange={(e) => setTripStartTime(e.target.value)}
+                                        lang="en-GB"
                                         className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
                                     />
                                 </div>
@@ -1057,6 +1059,7 @@ const PaybackDayCalculator = () => {
                                         type="datetime-local"
                                         value={prEndTime}
                                         onChange={(e) => setPrEndTime(e.target.value)}
+                                        lang="en-GB"
                                         className="w-full p-3 bg-slate-700 border border-slate-600 rounded-lg focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none text-white shadow-sm [color-scheme:dark]"
                                     />
                                     <p className="text-xs text-slate-500 mt-1">The back-on-duty time on the last interrupted PB day</p>
