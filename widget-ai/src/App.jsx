@@ -1004,23 +1004,50 @@ const PaybackDayCalculator = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div className="space-y-6">
 
-                    {/* ── Step 1: PB interruption toggle ── */}
-                    <div className={`p-4 rounded-lg border transition-all ${
-                        interruptedPBMode
-                            ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400'
-                            : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                    }`}>
-                        <label className="flex items-start cursor-pointer group select-none w-full gap-3">
-                            <input
-                                type="checkbox"
-                                checked={interruptedPBMode}
-                                onChange={(e) => setInterruptedPBMode(e.target.checked)}
-                                className="mt-0.5 w-4 h-4 text-amber-500 rounded border-gray-300 focus:ring-amber-400 cursor-pointer flex-shrink-0"
-                            />
-                            <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 leading-snug">
-                                Did you interrupt PB day(s)? <span className="font-normal text-slate-500">i.e. you have a PR on your current X-day/PB block.</span>
-                            </span>
-                        </label>
+                    {/* ── Always: late ops note ── */}
+                    <div className="flex items-start gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600">
+                        <AlertTriangle className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                        <p>If you (reserve pilot) flew into an X-day due to late operations or if your IA or GS was cancelled, your X-day(s) will begin immediately upon release.</p>
+                    </div>
+
+                    {/* ── Always: Trip Scenario + PB toggle ── */}
+                    <div className="space-y-3">
+                        <div className={`p-3 rounded-lg border transition-all ${
+                            scenario === 'OCEAN_CROSSING'
+                                ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
+                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        }`}>
+                            <label className="flex items-center cursor-pointer group select-none w-full">
+                                <input
+                                    type="checkbox"
+                                    checked={scenario === 'OCEAN_CROSSING'}
+                                    onChange={(e) => setScenario(e.target.checked ? 'OCEAN_CROSSING' : 'STANDARD')}
+                                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
+                                />
+                                <span className="ml-3 text-sm font-medium text-slate-700 group-hover:text-slate-900 flex items-center gap-2">
+                                    Ocean Crossing
+                                    <span className="text-xs text-blue-600 font-medium bg-blue-100 px-1.5 py-0.5 rounded">13h buffer</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div className={`p-4 rounded-lg border transition-all ${
+                            interruptedPBMode
+                                ? 'border-amber-400 bg-amber-50 ring-1 ring-amber-400'
+                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                        }`}>
+                            <label className="flex items-start cursor-pointer group select-none w-full gap-3">
+                                <input
+                                    type="checkbox"
+                                    checked={interruptedPBMode}
+                                    onChange={(e) => setInterruptedPBMode(e.target.checked)}
+                                    className="mt-0.5 w-4 h-4 text-amber-500 rounded border-gray-300 focus:ring-amber-400 cursor-pointer flex-shrink-0"
+                                />
+                                <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 leading-snug">
+                                    Did you interrupt PB day(s)? <span className="font-normal text-slate-500">i.e. you have a PR on your current X-day/PB block.</span>
+                                </span>
+                            </label>
+                        </div>
                     </div>
 
                     {/* ── YES path: Trip Start → Release → PR End ── */}
@@ -1083,34 +1110,6 @@ const PaybackDayCalculator = () => {
                                 {autoInterruptedDays > 0 ? autoInterruptedDays : '—'}
                             </span>
                         </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-2">Trip Scenario</label>
-                            <div className="space-y-3">
-                                <div className={`p-3 rounded-lg border transition-all ${
-                                    scenario === 'OCEAN_CROSSING'
-                                        ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
-                                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                                }`}>
-                                    <label className="flex items-center cursor-pointer group select-none w-full">
-                                        <input
-                                            type="checkbox"
-                                            checked={scenario === 'OCEAN_CROSSING'}
-                                            onChange={(e) => setScenario(e.target.checked ? 'OCEAN_CROSSING' : 'STANDARD')}
-                                            className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                                        />
-                                        <span className="ml-3 text-sm font-medium text-slate-700 group-hover:text-slate-900 flex items-center gap-2">
-                                            Ocean Crossing
-                                            <span className="text-xs text-blue-600 font-medium bg-blue-100 px-1.5 py-0.5 rounded">13h buffer</span>
-                                        </span>
-                                    </label>
-                                </div>
-                                <div className="flex items-start gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600">
-                                    <AlertTriangle className="w-5 h-5 text-slate-400 flex-shrink-0" />
-                                    <p>If you flew into an X-day due to late operations or if your IA or GS was cancelled, your X-day(s) begin immediately upon release.</p>
-                                </div>
-                            </div>
-                        </div>
                     </>)}
 
                     {/* ── NO path: original flow ── */}
@@ -1129,34 +1128,6 @@ const PaybackDayCalculator = () => {
                                     onChange={(t) => setReleaseTime(combineDateTime(splitDateTime(releaseTime).date, t))}
                                     accentColor="blue"
                                 />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-2">Trip Scenario</label>
-                            <div className="space-y-4">
-                                <div className={`p-3 rounded-lg border transition-all ${
-                                    scenario === 'OCEAN_CROSSING'
-                                        ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500'
-                                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                                }`}>
-                                    <label className="flex items-center cursor-pointer group select-none w-full">
-                                        <input
-                                            type="checkbox"
-                                            checked={scenario === 'OCEAN_CROSSING'}
-                                            onChange={(e) => setScenario(e.target.checked ? 'OCEAN_CROSSING' : 'STANDARD')}
-                                            className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 cursor-pointer"
-                                        />
-                                        <span className="ml-3 text-sm font-medium text-slate-700 group-hover:text-slate-900 flex items-center gap-2">
-                                            Ocean Crossing
-                                            <span className="text-xs text-blue-600 font-medium bg-blue-100 px-1.5 py-0.5 rounded">13h buffer</span>
-                                        </span>
-                                    </label>
-                                </div>
-                                <div className="flex items-start gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600">
-                                    <AlertTriangle className="w-5 h-5 text-slate-400 flex-shrink-0" />
-                                    <p>If you (reserve pilot) flew into an X-day due to late operations or if your IA or GS was cancelled, your X-day(s) will begin immediately upon release.</p>
-                                </div>
                             </div>
                         </div>
 
