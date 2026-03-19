@@ -674,16 +674,16 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                         <span className="truncate">{tool.name}</span>
                     </button>
                 ))}
-                <div className="flex-1" />
-                <div className="border-t border-gray-200 pt-3 mt-3">
+                <div className="border-t border-gray-200 pt-3 mt-1">
                     <button
                         onClick={() => { setFeedbackOpen(true); setIsOpen(false); }}
-                        className="flex items-center w-full px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-100 hover:text-blue-700 transition duration-200 ease-in-out text-left"
+                        className="flex items-center w-full px-4 py-3 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold transition duration-200 ease-in-out text-left"
                     >
                         <MessageSquare className="w-5 h-5 mr-3" />
                         <span className="truncate">Feedback</span>
                     </button>
                 </div>
+                <div className="flex-1" />
             </nav>
         </div>
     );
