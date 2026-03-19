@@ -1266,7 +1266,7 @@ const PaybackDayCalculator = () => {
                                             className="mt-0.5 w-5 h-5 text-blue-600 rounded border-blue-300 focus:ring-blue-500 cursor-pointer flex-shrink-0"
                                         />
                                         <span className="text-blue-900 font-semibold group-hover:text-blue-700 transition-colors select-none text-sm leading-snug">
-                                            Does this new back on duty time, due to the payback days, now overlap with your next X-day block?
+                                            Select if this new back on duty time, due to the payback days, now overlaps or skips your next scheduled X-day block.
                                         </span>
                                     </label>
                                 </div>
