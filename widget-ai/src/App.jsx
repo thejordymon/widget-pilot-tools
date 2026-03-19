@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send, BarChart3, TrendingUp } from 'lucide-react';
+import { Plane, Calculator, Users, Clock, FileText, Menu, X, ArrowRight, AlertTriangle, Briefcase, Table, ChevronsDown, ChevronsUp, DollarSign, Home, Send, BarChart3, TrendingUp, MessageSquare, ChevronDown } from 'lucide-react';
 import { calculateBackOnDuty, calculateBankedDays, formatDate, formatTime, formatDateTime } from './paybackUtils';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -490,10 +490,173 @@ const App = () => {
 };
 
 
+const FeedbackPanel = ({ isOpen, onClose }) => {
+    const [category, setCategory] = useState('Bug');
+    const [message, setMessage] = useState('');
+    const [name, setName] = useState('');
+    const [contact, setContact] = useState('');
+    const [status, setStatus] = useState('idle');
+    const [errorMsg, setErrorMsg] = useState('');
+
+    const resetForm = () => {
+        setCategory('Bug');
+        setMessage('');
+        setName('');
+        setContact('');
+        setStatus('idle');
+        setErrorMsg('');
+    };
+
+    useEffect(() => {
+        if (!isOpen) {
+            setTimeout(resetForm, 300);
+        }
+    }, [isOpen]);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!message.trim()) return;
+        setStatus('loading');
+        setErrorMsg('');
+        try {
+            const res = await fetch('/api/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ category, message, name, contact }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                const detail = data.details ? ` (${data.details})` : '';
+                throw new Error((data.error || 'Submission failed') + detail);
+            }
+            setStatus('success');
+            setTimeout(() => {
+                onClose();
+            }, 2000);
+        } catch (err) {
+            setStatus('error');
+            setErrorMsg(err.message || 'Something went wrong. Please try again.');
+        }
+    };
+
+    return (
+        <>
+            <div
+                className={`fixed inset-0 bg-black/40 z-30 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                onClick={onClose}
+            />
+            <div className={`fixed top-0 right-0 h-full w-full max-w-md bg-gray-900 text-white shadow-2xl z-40 flex flex-col transition-transform duration-300 ease-in-out ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                <div className="flex items-center justify-between p-5 border-b border-gray-700">
+                    <div className="flex items-center gap-2">
+                        <MessageSquare className="w-5 h-5 text-blue-400" />
+                        <h2 className="text-lg font-bold">Send Feedback</h2>
+                    </div>
+                    <button onClick={onClose} className="p-1 rounded-lg hover:bg-gray-700 transition-colors">
+                        <X className="w-5 h-5" />
+                    </button>
+                </div>
+
+                {status === 'success' ? (
+                    <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8 text-center">
+                        <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center">
+                            <Send className="w-8 h-8 text-green-400" />
+                        </div>
+                        <h3 className="text-xl font-bold text-green-400">Thank you!</h3>
+                        <p className="text-gray-400">Your feedback has been received. This panel will close shortly.</p>
+                    </div>
+                ) : (
+                    <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-y-auto p-5 gap-5">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Category</label>
+                            <div className="relative">
+                                <select
+                                    value={category}
+                                    onChange={(e) => setCategory(e.target.value)}
+                                    className="w-full bg-gray-800 border border-gray-600 rounded-lg px-4 py-2.5 text-white appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 pr-9"
+                                >
+                                    <option value="Bug">Bug Report</option>
+                                    <option value="Suggestion">Suggestion</option>
+                                    <option value="General">General</option>
+                                </select>
+                                <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">
+                                Message <span className="text-red-400">*</span>
+                            </label>
+                            <textarea
+                                required
+                                value={message}
+                                onChange={(e) => setMessage(e.target.value)}
+                                rows={6}
+                                placeholder="Describe the bug or share your suggestion..."
+                                className="w-full bg-gray-800 border border-gray-600 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Name <span className="text-gray-500">(optional)</span></label>
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="Your name"
+                                className="w-full bg-gray-800 border border-gray-600 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-300 mb-2">Contact info <span className="text-gray-500">(optional)</span></label>
+                            <input
+                                type="text"
+                                value={contact}
+                                onChange={(e) => setContact(e.target.value)}
+                                placeholder="Email or employee number"
+                                className="w-full bg-gray-800 border border-gray-600 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            />
+                        </div>
+
+                        {status === 'error' && (
+                            <div className="bg-red-900/40 border border-red-600 rounded-lg p-3 text-sm text-red-300 flex items-start gap-2">
+                                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                                <span>{errorMsg}</span>
+                            </div>
+                        )}
+
+                        <div className="mt-auto pt-2">
+                            <button
+                                type="submit"
+                                disabled={status === 'loading' || !message.trim()}
+                                className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-lg transition-colors"
+                            >
+                                {status === 'loading' ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        Sending...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Send className="w-4 h-4" />
+                                        Submit Feedback
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </div>
+        </>
+    );
+};
+
 const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [feedbackOpen, setFeedbackOpen] = useState(false);
     return (
-        <div className="lg:w-72 bg-white shadow-xl border-r border-gray-200 p-4 relative z-20">
+        <div className="lg:w-72 lg:flex lg:flex-col bg-white shadow-xl border-r border-gray-200 p-4 relative z-20">
+            <FeedbackPanel isOpen={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
             <div className="flex items-center justify-between mb-4">
                 <button onClick={() => setIsOpen(!isOpen)} className="lg:hidden p-2 text-gray-600 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg">
                     {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -503,7 +666,7 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                     Widget Pilot Tools
                 </h1>
             </div>
-            <nav className={`space-y-2 ${isOpen ? 'block' : 'hidden'} lg:block`}>
+            <nav className={`flex flex-col flex-1 space-y-2 ${isOpen ? 'flex' : 'hidden'} lg:flex`}>
                 <div className="text-sm font-semibold text-gray-400 uppercase mb-3 px-4 pt-2">Pilot Tools</div>
                 {tools.map(tool => (
                     <button key={tool.id} onClick={() => { setCurrentPage(tool.id); setIsOpen(false); }} className={`flex items-center w-full px-4 py-3 rounded-xl transition duration-200 ease-in-out text-left ${currentPage === tool.id ? 'bg-blue-600 text-white font-bold shadow-lg shadow-blue-300/50' : 'text-gray-700 hover:bg-gray-100 hover:text-blue-700'}`}>
@@ -511,6 +674,16 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                         <span className="truncate">{tool.name}</span>
                     </button>
                 ))}
+                <div className="flex-1" />
+                <div className="border-t border-gray-200 pt-3 mt-3">
+                    <button
+                        onClick={() => { setFeedbackOpen(true); setIsOpen(false); }}
+                        className="flex items-center w-full px-4 py-3 rounded-xl text-gray-600 hover:bg-gray-100 hover:text-blue-700 transition duration-200 ease-in-out text-left"
+                    >
+                        <MessageSquare className="w-5 h-5 mr-3" />
+                        <span className="truncate">Feedback</span>
+                    </button>
+                </div>
             </nav>
         </div>
     );
