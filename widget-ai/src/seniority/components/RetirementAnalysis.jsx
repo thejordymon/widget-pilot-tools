@@ -8,6 +8,31 @@ const RetirementAnalysis = ({ pilot, allPilots }) => {
     return getRetirementStats(pilot, allPilots);
   }, [pilot, allPilots]);
 
+  const milestones = useMemo(() => {
+    if (!stats || !stats.chartData) return [];
+    const now = new Date();
+    return [1, 3, 5, 10].map(years => {
+      const targetDate = new Date(now);
+      targetDate.setFullYear(now.getFullYear() + years);
+      const targetTs = targetDate.getTime();
+
+      const snapshot = stats.chartData.reduce((prev, curr) =>
+        Math.abs(curr.timestamp - targetTs) < Math.abs(prev.timestamp - targetTs) ? curr : prev
+      );
+
+      const retirements = allPilots.filter(p =>
+        p.seniorityNumber < pilot.seniorityNumber &&
+        p.retireDate &&
+        p.retireDate >= now &&
+        p.retireDate <= targetDate
+      ).length;
+
+      const beyondRetirement = targetDate > stats.retireDate;
+
+      return { years, seniority: snapshot?.seniority, seniorityPercent: snapshot?.seniorityPercent, retirements, beyondRetirement };
+    });
+  }, [stats, allPilots, pilot]);
+
   if (!stats) return null;
 
   return (
@@ -166,6 +191,44 @@ const RetirementAnalysis = ({ pilot, allPilots }) => {
             </p>
           </div>
         </div>
+
+        {/* Seniority Milestones Strip */}
+        {milestones.length > 0 && (
+          <div className="mt-8 pt-6 border-t border-slate-100">
+            <h4 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-4">Seniority Milestones</h4>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {milestones.map(({ years, seniority, seniorityPercent, retirements, beyondRetirement }) => (
+                <div
+                  key={years}
+                  className={`rounded-xl p-4 border ${beyondRetirement ? 'bg-slate-50 border-slate-200 opacity-50' : 'bg-white border-slate-200 shadow-sm'}`}
+                >
+                  <div className="text-xs font-bold text-blue-600 uppercase tracking-wide mb-3">
+                    +{years} {years === 1 ? 'Year' : 'Years'}
+                  </div>
+
+                  {beyondRetirement ? (
+                    <p className="text-xs text-slate-400 italic">Beyond your scheduled retirement.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      <div>
+                        <div className="text-2xl font-bold text-slate-800">#{seniority}</div>
+                        <div className="text-xs text-slate-500">Projected rank</div>
+                      </div>
+                      <div>
+                        <div className="text-lg font-semibold text-green-600">{seniorityPercent}%</div>
+                        <div className="text-xs text-slate-500">List position</div>
+                      </div>
+                      <div className="pt-2 border-t border-slate-100">
+                        <div className="text-sm font-semibold text-slate-700">+{retirements} <span className="text-xs font-normal text-slate-500">retirements ahead</span></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-slate-400 mt-3">Projections based on mandatory retirements only. Actual movement may vary.</p>
+          </div>
+        )}
       </div>
     </div>
   );
