@@ -197,7 +197,7 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
 
         {/* Card 3: Progression Opportunity */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-w-0">
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">Movement Outlook</h3>
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">12 Month Movement Outlook</h3>
           <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
             <div className="min-w-0">
               <div className="text-3xl font-bold text-slate-800">{retirementsAhead}</div>
