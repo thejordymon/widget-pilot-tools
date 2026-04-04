@@ -201,14 +201,14 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
           <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
             <div className="min-w-0">
               <div className="text-3xl font-bold text-slate-800">{retirementsAhead}</div>
-              <div className="text-xs text-slate-500">Retirements ahead (Next 12mo)</div>
+              <div className="text-xs text-slate-500">Senior pilots retiring in the next 12 months</div>
             </div>
             <div className="h-10 w-10 shrink-0 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold">
               +{retirementsAhead}
             </div>
           </div>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Based on mandatory retirements of pilots with lower seniority numbers, you will naturally move up at least {retirementsAhead} spots globally in the next year.
+            Based on mandatory retirements of more senior pilots over the next 12 months, you are projected to move up at least {retirementsAhead} spots on the global seniority list.
           </p>
         </div>
       </div>
