@@ -26,10 +26,14 @@ const PilotStats = ({ pilot, allPilots, projectionData }) => {
 
   // Calculate Retirements above
   const retirementsAhead = useMemo(() => {
-    return allPilots.filter(p => 
-      p.seniorityNumber < pilot.seniorityNumber && 
-      p.retireDate && 
-      p.retireDate.getFullYear() <= new Date().getFullYear() + 1
+    const now = new Date();
+    const oneYearFromNow = new Date(now);
+    oneYearFromNow.setFullYear(now.getFullYear() + 1);
+    return allPilots.filter(p =>
+      p.seniorityNumber < pilot.seniorityNumber &&
+      p.retireDate &&
+      p.retireDate >= now &&
+      p.retireDate <= oneYearFromNow
     ).length;
   }, [allPilots, pilot.seniorityNumber]);
 
