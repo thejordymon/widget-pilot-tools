@@ -82,6 +82,76 @@ const defaultTimeCardText = `*************SAMPLE TIME CARD****************
 `;
 
 
+const bankSampleTimeCardText = `*************SAMPLE TIME CARD — BANK DEPOSIT EXAMPLE****************
+
+
+                MONTHLY TIME DATA           
+                                                            12/19/25   09:15:32 
+                                                                                
+ BID PERIOD:   01NOV25 - 30NOV25                    ATL 320 A     INIT LOT: 0480
+ NAME: DOE,JOHN                                     EMP NBR:xxxxx             
+              TEMP IN BANK   BANK ADJ   IN BANK   ALV                           
+                   8:32        0:00      8:32    77:45                          
+                                                                                
+                                                                 ADDTL          
+         DAY    ROT      BLOCK      SKED      PAY                PAY            
+ DATE    DES    NBR       HRS       TIME      TIME    CREDIT     ONLY           
+                                                                                
+ 03NOV   REG    5210      8:45     14:30     14:30     14:30     0:00           
+ 07NOV   REG    0812      4:10      6:00      7:45      7:45     1:30           
+ 12NOV   REG    6140     15:55     26:00     26:00     26:00     2:00           
+ 17NOV   REG    0944      3:50      5:15      5:15      5:15                    
+ 21NOV   REG    VAC                           4:35                              
+ 24NOV   REG    4290     13:30     15:00     15:00     15:00     0:45           
+ 28NOV   REG    4810      7:55     20:00     20:00     12:00                    
+                                                                                
+            RES      OTHER   SUB TTL   PAYBACK   BANK OPT 1    TTL   BANK OPT 1 
+ CREDIT     GUAR     GUAR    CREDIT    NEG BANK      AWD      CREDIT    LIMIT   
+  80:45 +   0:00 +   0:00 =  80:45  -   0:00   +    0:00  =  80:45     82:00    
+                                                                                
+                              ____________________                              
+                                                                                
+ CREDIT APPLICABLE TO REG G/S SLIP PAY:  80:45         REG G/S TRIGGER:  72:00  
+                              ____________________                              
+                                                                                
+              BANK DEP      TTL BANK     G/SLIP      OUT                        
+                AWARD      OPTS AWARD    CREDIT      BANK                       
+                4:16           0:00       80:45       8:32                      
+                                                                                
+ G/SLIP PAY :   8:45    IA/Q-SLIP PAY:   0:00   RES ASSIGN-G/Q SLIP PAY:   0:00  
+ REROUTE PAY:   0:00                             RES LOOK BACK GUAR     :   0:00  
+ S/SLIP PAY :   0:00                                                            
+ PBS/PR PAY :   0:00                                                            
+                                                                                
+                                        ADDITIONAL S/C : 0                      
+                                        ADDITIONAL ON-CALL-DAYS : 0             
+                                                                                
+ PREVIOUS 12 MONTHS SHORTAGE BEFORE BANK PROCESSING:   0:00                     
+                                                                                
+ BANK    BANK          REQUEST           REQUEST       AWARD                    
+ PREF   OPTION       DESCRIPTION          AMOUNT       AMOUNT                   
+ ----   ------    ------------------      -------      -------                  
+  1       1      BANK DEPOSIT              4:16         4:16                    
+                                                                                
+ PREVIOUS 12 MONTHS SHORTAGE AFTER BANK PROCESSING :   0:00                     
+                                                                                
+                                                                                
+ VAC TIME IN   VAC DAYS IN   VAC PAYOFF   VAC TIME OUT   VAC DAYS OUT           
+    36:40            8          0:00        32:05            7                  
+                                                                                
+ AUTHORIZED PERSONAL DROP AVAILABLE FOR USE: Y                                  
+                                                                                
+ INDIVIDUAL VACATION DAYS AVAILABLE: 3                                          
+                                                                                
+ INDIVIDUAL VACATION OCCASIONS AVAILABLE: 1                                     
+                                                                                
+ NBR PAYBACK DAYS AVAILABLE FOR USE: 0                                          
+                                                                                
+                                                                                
+ END OF DISPLAY
+`;
+
+
 // --- UTILITIES ---
 
 
@@ -134,6 +204,9 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
         resGuarMinutes: 0,
         totalAppliedPayMinutes: 0,
         totalFinalPayMinutes: 0,
+        bankNegPaybackMinutes: 0,
+        bankOptAwardMinutes: 0,
+        bankDepositMinutes: 0,
     };
 
 
@@ -259,20 +332,29 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
             if (alvMatch) result.alv = timeToMinutes(alvMatch[1]);
         }
         
-        if (line.includes(" + ") && line.includes(" = ")) {
-            const parts = line.match(/(\d{1,3}:\d{2})/g);
-            if (parts && parts.length >= 2) {
-                result.resGuarMinutes = timeToMinutes(parts[1]);
+        // Credit formula data line: CREDIT + RES_GUAR + OTHER_GUAR = SUB_TTL - PAYBACK_NEG + BANK_OPT_AWD = TTL_CREDIT [LIMIT]
+        // Identified by starting with a time value followed by +, and also containing - and =
+        if (/^\s*\d{1,3}:\d{2}\s*\+/.test(line) && line.includes(' - ') && line.includes(' = ')) {
+            const times = line.match(/\d{1,3}:\d{2}/g);
+            if (times && times.length >= 7) {
+                result.resGuarMinutes = timeToMinutes(times[1]);
+                result.bankNegPaybackMinutes = timeToMinutes(times[4]);
+                result.bankOptAwardMinutes = timeToMinutes(times[5]);
+                result.cardTtlCreditMinutes = timeToMinutes(times[6]);
             }
         }
 
-
-        if (line.includes("SUB TTL") && line.includes("TTL")) {
-             const parts = line.split('=');
-             if (parts.length >= 3) {
-                 const ttlStr = parts[2].trim().split(/\s+/)[0];
-                 result.cardTtlCreditMinutes = timeToMinutes(ttlStr);
-             }
+        // BANK DEP AWARD: voluntary deposit into bank. Header "BANK DEP" appears on one line;
+        // the data row with time values appears within the next 3 lines.
+        if (line.includes("BANK DEP")) {
+            for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+                const dataLine = lines[j].trimEnd();
+                const bankTimes = dataLine.match(/\d{1,3}:\d{2}/g);
+                if (bankTimes && bankTimes.length >= 1) {
+                    result.bankDepositMinutes = timeToMinutes(bankTimes[0]);
+                    break;
+                }
+            }
         }
     }
 
@@ -393,7 +475,10 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
 
 
     result.totalAppliedPayMinutes = result.dailyRows.reduce((sum, row) => sum + row.appliedPayMins, 0);
-    result.totalFinalPayMinutes = result.totalAppliedPayMinutes + result.resGuarMinutes + result.totalAddtlPayMinutes + result.totalSpecialPayMinutes;
+    result.totalFinalPayMinutes = result.totalAppliedPayMinutes + result.resGuarMinutes + result.totalAddtlPayMinutes + result.totalSpecialPayMinutes
+        - result.bankNegPaybackMinutes
+        - result.bankDepositMinutes
+        + result.bankOptAwardMinutes;
 
 
     return result;
@@ -707,7 +792,7 @@ const TimeCardSummarizer = () => {
 
 
     const parsedData = useMemo(() => parseTimeCard(rawTimeCard, is23M7SkippedSlip), [rawTimeCard, is23M7SkippedSlip]);
-    const { pilot, empNbr, bidPeriod, scheduleType, dailyRows, specialPayItems, totalSpecialPayMinutes, totalAppliedPayMinutes, totalAddtlPayMinutes, totalFinalPayMinutes, resGuarMinutes, has23M7Entry } = parsedData;
+    const { pilot, empNbr, bidPeriod, scheduleType, dailyRows, specialPayItems, totalSpecialPayMinutes, totalAppliedPayMinutes, totalAddtlPayMinutes, totalFinalPayMinutes, resGuarMinutes, has23M7Entry, bankNegPaybackMinutes, bankOptAwardMinutes, bankDepositMinutes } = parsedData;
 
 
     const totalFinalPayHHMM = minutesToHHMM(totalFinalPayMinutes);
@@ -715,13 +800,13 @@ const TimeCardSummarizer = () => {
     const totalAddtlPayHHMM = minutesToHHMM(totalAddtlPayMinutes);
     const totalSpecialPayHHMM = minutesToHHMM(totalSpecialPayMinutes);
     const resGuarHHMM = minutesToHHMM(resGuarMinutes);
-
+    const hasBankActivity = bankNegPaybackMinutes > 0 || bankOptAwardMinutes > 0 || bankDepositMinutes > 0;
 
     const finalPayFormula = (
         <span className="text-xs font-mono text-green-800 break-words max-w-xs">
             {scheduleType === 'RES' ? 
-                `Applied Pay + Reserve Guarantee + Additional Pay + Special Pay`
-                : `Applied Pay + Additional Pay + Special Pay`
+                `Applied Pay + Reserve Guarantee + Additional Pay + Special Pay${hasBankActivity ? ' ± Bank Activity' : ''}`
+                : `Applied Pay + Additional Pay + Special Pay${hasBankActivity ? ' ± Bank Activity' : ''}`
             }
         </span>
     );
@@ -754,9 +839,14 @@ const TimeCardSummarizer = () => {
                     value={rawTimeCard}
                     onChange={(e) => setRawTimeCard(e.target.value)}
                 />
-                <button onClick={() => setShowSample(!showSample)} className="flex items-center text-blue-600 hover:text-blue-800 font-semibold transition duration-150">
-                    {showSample ? <><ChevronsUp className="w-4 h-4 mr-2" /> Hide Sample Card</> : <><FileText className="w-4 h-4 mr-2" /> Show sample time card input</>}
-                </button>
+                <div className="flex flex-wrap gap-4">
+                    <button onClick={() => setShowSample(!showSample)} className="flex items-center text-blue-600 hover:text-blue-800 font-semibold transition duration-150">
+                        {showSample ? <><ChevronsUp className="w-4 h-4 mr-2" /> Hide Sample Card</> : <><FileText className="w-4 h-4 mr-2" /> Show sample time card input</>}
+                    </button>
+                    <button onClick={() => { setRawTimeCard(bankSampleTimeCardText); setShowSample(false); }} className="flex items-center text-amber-600 hover:text-amber-800 font-semibold transition duration-150">
+                        <FileText className="w-4 h-4 mr-2" /> Load bank deposit sample
+                    </button>
+                </div>
                 {showSample && <div className="bg-gray-50 border border-gray-200 p-4 rounded-lg overflow-x-auto shadow-inner"><pre className="text-xs font-mono whitespace-pre">{defaultTimeCardText}</pre></div>}
             </div>
 
@@ -799,6 +889,39 @@ const TimeCardSummarizer = () => {
                         )}
                         <CompactSummaryCard title="Additional Pay" value={totalAddtlPayHHMM} description="ADDTL PAY ONLY Column (EDP, SIT, HOL, etc)" color="bg-purple-50 border-purple-300 text-purple-800" />
                         <CompactSummaryCard title="Special Pay" value={totalSpecialPayHHMM} description="Premium Pay, Reroute L8, etc." color="bg-orange-50 border-orange-300 text-orange-800" />
+                    </div>
+                )}
+
+                {hasBankActivity && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+                        <h4 className="text-sm font-bold text-amber-800 uppercase tracking-wide">Bank Activity — Effect on Pay This Month</h4>
+                        {bankDepositMinutes > 0 && (
+                            <div className="flex justify-between items-start gap-4">
+                                <div>
+                                    <p className="text-sm font-medium text-gray-800">Voluntary Bank Deposit</p>
+                                    <p className="text-xs text-gray-500">Credit deposited into bank this month — reduces pay</p>
+                                </div>
+                                <span className="font-mono font-bold text-red-600 whitespace-nowrap">− {minutesToHHMM(bankDepositMinutes)}</span>
+                            </div>
+                        )}
+                        {bankNegPaybackMinutes > 0 && (
+                            <div className="flex justify-between items-start gap-4">
+                                <div>
+                                    <p className="text-sm font-medium text-gray-800">Negative Bank Payback</p>
+                                    <p className="text-xs text-gray-500">Forced repayment of a negative bank balance — reduces pay</p>
+                                </div>
+                                <span className="font-mono font-bold text-red-600 whitespace-nowrap">− {minutesToHHMM(bankNegPaybackMinutes)}</span>
+                            </div>
+                        )}
+                        {bankOptAwardMinutes > 0 && (
+                            <div className="flex justify-between items-start gap-4">
+                                <div>
+                                    <p className="text-sm font-medium text-gray-800">Bank Withdrawal (OPT 1 AWD)</p>
+                                    <p className="text-xs text-gray-500">Credit pulled from bank into this month — increases pay</p>
+                                </div>
+                                <span className="font-mono font-bold text-green-600 whitespace-nowrap">+ {minutesToHHMM(bankOptAwardMinutes)}</span>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
