@@ -344,9 +344,10 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
             }
         }
 
-        // BANK DEP AWARD: voluntary deposit into bank. Header "BANK DEP" appears on one line;
-        // the data row with time values appears within the next 3 lines.
-        if (line.includes("BANK DEP")) {
+        // BANK DEP AWARD: voluntary deposit into bank. The summary block header contains both
+        // "BANK DEP" and "TTL BANK" on the same line — this distinguishes it from any
+        // "BANK DEPOSIT" rows in the BANK PREF/OPTION transaction table below.
+        if (line.includes("BANK DEP") && line.includes("TTL BANK")) {
             for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
                 const dataLine = lines[j].trimEnd();
                 const bankTimes = dataLine.match(/\d{1,3}:\d{2}/g);
