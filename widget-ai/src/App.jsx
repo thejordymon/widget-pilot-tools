@@ -833,9 +833,10 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
                                 type="text"
                                 value={contact}
                                 onChange={(e) => setContact(e.target.value)}
-                                placeholder="Email or employee number"
+                                placeholder="Email"
                                 className="w-full bg-gray-800 border border-gray-600 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
+                            <p className="text-xs text-gray-500 mt-1.5">If you want me to respond, please provide your email.</p>
                         </div>
 
                         {status === "error" && (
