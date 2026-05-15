@@ -24,7 +24,9 @@ const parseDate = (dateStr) => {
 
 export const cleanId = (id) => {
   if (!id) return '';
-  return id.trim();
+  const trimmed = id.trim();
+  if (/^0\d{6}$/.test(trimmed)) return trimmed.slice(1);
+  return trimmed;
 };
 
 export const parseAECSV = (csvText) => {
