@@ -315,16 +315,17 @@ class DataService {
     }
 
     parseAwardDate(dateStr) {
-        const match = dateStr.match(/^(\d{1,2})([A-Za-z]{3})(\d{2})$/);
+        const match = dateStr.match(/^(\d{1,2})([A-Za-z]{3})(\d{2,4})$/);
         if (!match) return null;
         const day = parseInt(match[1], 10);
         const monthStr = match[2].toUpperCase();
-        const year = parseInt(match[3], 10) + 2000;
+        let year = parseInt(match[3], 10);
+        if (year < 100) year += 2000;
         const months = {
             JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
             JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
         };
-        return new Date(year, months[monthStr], day);
+        return new Date(Date.UTC(year, months[monthStr], day));
     }
 
     async fetchLocalPilots() {
