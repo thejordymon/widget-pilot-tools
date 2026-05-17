@@ -6,9 +6,9 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   Cell, ReferenceLine, ScatterChart, Scatter, ZAxis, Legend 
 } from 'recharts';
-import { Info, AlertCircle, CheckCircle, TrendingUp, Clock, Lock, Calendar } from 'lucide-react';
+import { Info, AlertCircle, CheckCircle, TrendingUp, Clock, Lock, Calendar, Zap } from 'lucide-react';
 
-const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData }) => {
+const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedAssignments }) => {
   // Filter available options for Upgrade Target
   const uniqueValues = useMemo(() => {
     const { bases, fleets } = getUniqueValues(allPilots);
@@ -75,6 +75,70 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData }) => {
      
      return estimateHoldingDate(pilot.seniorityNumber, upgradeProjection.juniorSeniorityInGroup, allPilots);
   }, [pilot.seniorityNumber, upgradeProjection, allPilots]);
+
+  // --- AE Early Outlook ---
+
+  // Build pending moves map from AE projected assignments (assignmentChanged only, same as AEAnalysis)
+  const aePendingMoves = useMemo(() => {
+    const moves = new Map();
+    if (!projectedAssignments) return moves;
+    projectedAssignments.forEach(a => {
+      if (a.assignmentChanged && !a.bypassAward) {
+        const id = a.employeeId ? a.employeeId.trim() : '';
+        moves.set(id, a);
+      }
+    });
+    return moves;
+  }, [projectedAssignments]);
+
+  // For the target category, compute the AE-projected composition and find the most junior pilot
+  const aeOutlook = useMemo(() => {
+    if (!projectedAssignments || projectedAssignments.length === 0) return null;
+    if (aePendingMoves.size === 0) return null;
+
+    const normalizeId = (id) => id ? id.trim() : '';
+
+    let aeJuniorSeniority = 0;
+    let pilotCount = 0;
+
+    allPilots.forEach(p => {
+      const id = normalizeId(p.employeeId);
+      const move = aePendingMoves.get(id);
+
+      // Projected base/fleet/seat: use move's final state if they have a pending move, else current
+      const projBase  = move ? move.base  : p.base;
+      const projFleet = move ? move.fleet : p.fleet;
+      const projSeat  = move ? move.seat  : p.seat;
+
+      if (projBase === targetBase && projFleet === targetFleet && projSeat === targetSeat) {
+        pilotCount++;
+        if (p.seniorityNumber > aeJuniorSeniority) {
+          aeJuniorSeniority = p.seniorityNumber;
+        }
+      }
+    });
+
+    if (pilotCount === 0 || aeJuniorSeniority === 0) return null;
+
+    // Latest award date across all pending moves for display
+    let latestAwardDate = null;
+    aePendingMoves.forEach(move => {
+      if (move.awardDate) {
+        const d = new Date(move.awardDate);
+        if (!isNaN(d.getTime()) && (!latestAwardDate || d > latestAwardDate)) {
+          latestAwardDate = d;
+        }
+      }
+    });
+
+    return { juniorSeniority: aeJuniorSeniority, pilotCount, awardDate: latestAwardDate };
+  }, [projectedAssignments, aePendingMoves, allPilots, targetBase, targetFleet, targetSeat]);
+
+  // AE-adjusted estimated hold date using the AE junior seniority
+  const aeEstimatedHoldDate = useMemo(() => {
+    if (!aeOutlook || !upgradeProjection || upgradeProjection.isEligible) return null;
+    return estimateHoldingDate(pilot.seniorityNumber, aeOutlook.juniorSeniority, allPilots);
+  }, [aeOutlook, upgradeProjection, pilot.seniorityNumber, allPilots]);
 
   // Calculate Reserve Cutoffs for Chart Coloring (Moved up to be used by potentialReserveStatus)
   const reserveChartAnalysis = useMemo(() => {
@@ -387,6 +451,102 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData }) => {
             </div>
         )}
       </div>
+
+      {/* AE Early Outlook Card */}
+      {aeOutlook && upgradeProjection && upgradeProjection.categoryExists && (() => {
+        const currentJunior = upgradeProjection.juniorSeniorityInGroup;
+        const aeJunior = aeOutlook.juniorSeniority;
+        const delta = aeJunior - currentJunior;
+
+        let sentiment, sentimentLabel, sentimentBg, sentimentText, SentimentIcon;
+        if (delta > 0) {
+          sentiment = 'favorable';
+          sentimentLabel = 'Favorable';
+          sentimentBg = 'bg-green-100';
+          sentimentText = 'text-green-700';
+          SentimentIcon = CheckCircle;
+        } else if (delta < 0) {
+          sentiment = 'unfavorable';
+          sentimentLabel = 'Unfavorable';
+          sentimentBg = 'bg-red-100';
+          sentimentText = 'text-red-700';
+          SentimentIcon = AlertCircle;
+        } else {
+          sentiment = 'neutral';
+          sentimentLabel = 'Neutral';
+          sentimentBg = 'bg-slate-100';
+          sentimentText = 'text-slate-600';
+          SentimentIcon = Info;
+        }
+
+        return (
+          <div className="mb-6 rounded-xl border border-violet-200 bg-violet-50 p-5">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2">
+                <div className="bg-violet-100 p-1.5 rounded-lg text-violet-600 shrink-0">
+                  <Zap size={16} />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-violet-900">AE Early Outlook</h4>
+                  <p className="text-xs text-violet-500">
+                    {aeOutlook.awardDate
+                      ? `Based on AE awards as of ${aeOutlook.awardDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`
+                      : 'Based on most recent AE award data'}
+                  </p>
+                </div>
+              </div>
+              <span className={`flex items-center gap-1 text-xs font-bold px-2 py-1 rounded-full shrink-0 ${sentimentBg} ${sentimentText}`}>
+                <SentimentIcon size={12} />
+                {sentimentLabel}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-white/70 rounded-lg p-3 border border-violet-100">
+                <div className="text-xs text-violet-600 font-medium mb-1">AE Junior Seniority</div>
+                <div className="text-xl font-bold text-violet-900">#{aeJunior}</div>
+                <div className="text-[10px] text-violet-400 mt-0.5">
+                  {delta > 0
+                    ? `↓ ${delta} more junior than seniority list`
+                    : delta < 0
+                    ? `↑ ${Math.abs(delta)} more senior than seniority list`
+                    : 'Matches current seniority list'}
+                </div>
+              </div>
+              <div className="bg-white/70 rounded-lg p-3 border border-violet-100">
+                <div className="text-xs text-violet-600 font-medium mb-1">AE-Adjusted Hold Date</div>
+                {upgradeProjection.isEligible ? (
+                  <div className="text-sm font-medium text-violet-700">Eligible now</div>
+                ) : aeEstimatedHoldDate ? (
+                  <>
+                    <div className="text-xl font-bold text-violet-900 flex items-center gap-1">
+                      <Clock size={14} className="text-violet-500" />
+                      {aeEstimatedHoldDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                    </div>
+                    {estimatedHoldDate && (
+                      <div className={`text-[10px] mt-0.5 font-medium ${
+                        aeEstimatedHoldDate < estimatedHoldDate ? 'text-green-600' : aeEstimatedHoldDate > estimatedHoldDate ? 'text-red-500' : 'text-slate-400'
+                      }`}>
+                        {aeEstimatedHoldDate < estimatedHoldDate
+                          ? `Earlier than list estimate (${estimatedHoldDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })})`
+                          : aeEstimatedHoldDate > estimatedHoldDate
+                          ? `Later than list estimate (${estimatedHoldDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })})`
+                          : 'Same as list estimate'}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-sm text-violet-400 italic">{'>'} 5 years</div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 pt-3 border-t border-violet-200 text-[10px] text-violet-400 leading-relaxed">
+              <strong className="text-violet-500">What is this?</strong> AE (Advance Entitlement) award data reflects pilots who have been awarded a new position but have not yet converted — training may take months. This means the seniority list is a lagging indicator. The AE outlook shows the projected category composition once all current awards are in effect, giving you an earlier read on when you may be able to hold this seat.
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Target Histogram Section */}
       {distribution.length > 0 && (
