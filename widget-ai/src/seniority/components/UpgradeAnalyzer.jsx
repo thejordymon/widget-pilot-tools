@@ -101,6 +101,9 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
     let aeJuniorSeniority = 0;
     let pilotCount = 0;
 
+    // Latest award date scoped to moves that touch the target category
+    let latestAwardDate = null;
+
     allPilots.forEach(p => {
       const id = normalizeId(p.employeeId);
       const move = aePendingMoves.get(id);
@@ -110,7 +113,18 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
       const projFleet = move ? move.fleet : p.fleet;
       const projSeat  = move ? move.seat  : p.seat;
 
-      if (projBase === targetBase && projFleet === targetFleet && projSeat === targetSeat) {
+      const inTargetBefore = p.base === targetBase && p.fleet === targetFleet && p.seat === targetSeat;
+      const inTargetAfter  = projBase === targetBase && projFleet === targetFleet && projSeat === targetSeat;
+
+      // Track award date for any move that touches this category (entering or leaving)
+      if (move && (inTargetBefore || inTargetAfter) && move.awardDate) {
+        const d = new Date(move.awardDate);
+        if (!isNaN(d.getTime()) && (!latestAwardDate || d > latestAwardDate)) {
+          latestAwardDate = d;
+        }
+      }
+
+      if (inTargetAfter) {
         pilotCount++;
         if (p.seniorityNumber > aeJuniorSeniority) {
           aeJuniorSeniority = p.seniorityNumber;
@@ -119,17 +133,6 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
     });
 
     if (pilotCount === 0 || aeJuniorSeniority === 0) return null;
-
-    // Latest award date across all pending moves for display
-    let latestAwardDate = null;
-    aePendingMoves.forEach(move => {
-      if (move.awardDate) {
-        const d = new Date(move.awardDate);
-        if (!isNaN(d.getTime()) && (!latestAwardDate || d > latestAwardDate)) {
-          latestAwardDate = d;
-        }
-      }
-    });
 
     return { juniorSeniority: aeJuniorSeniority, pilotCount, awardDate: latestAwardDate };
   }, [projectedAssignments, aePendingMoves, allPilots, targetBase, targetFleet, targetSeat]);
@@ -458,14 +461,23 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
         const aeJunior = aeOutlook.juniorSeniority;
         const delta = aeJunior - currentJunior;
 
+        // Prefer hold-date comparison when both dates are available; fall back to junior-seniority delta
+        let sentimentScore;
+        if (!upgradeProjection.isEligible && aeEstimatedHoldDate && estimatedHoldDate) {
+          const msDiff = estimatedHoldDate.getTime() - aeEstimatedHoldDate.getTime();
+          sentimentScore = msDiff; // positive = AE date is earlier = favorable
+        } else {
+          sentimentScore = delta; // positive delta = more juniors = favorable
+        }
+
         let sentiment, sentimentLabel, sentimentBg, sentimentText, SentimentIcon;
-        if (delta > 0) {
+        if (sentimentScore > 0) {
           sentiment = 'favorable';
           sentimentLabel = 'Favorable';
           sentimentBg = 'bg-green-100';
           sentimentText = 'text-green-700';
           SentimentIcon = CheckCircle;
-        } else if (delta < 0) {
+        } else if (sentimentScore < 0) {
           sentiment = 'unfavorable';
           sentimentLabel = 'Unfavorable';
           sentimentBg = 'bg-red-100';
