@@ -26,6 +26,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
   // Initialize state. We use a function to initialize to ensure we check against the filtered values
   // but if the pilot's current base/fleet is valid, we use that.
   const [aeExplainerOpen, setAeExplainerOpen] = useState(false);
+  const [scatterInterpretOpen, setScatterInterpretOpen] = useState(false);
 
   const [targetBase, setTargetBase] = useState(() => {
      // Default to pilot's base if valid, otherwise first available, otherwise ATL
@@ -774,27 +775,35 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
                 </div>
              </div>
 
-             <div className="mt-6 bg-slate-50 rounded-lg p-4 border border-slate-200 text-xs text-slate-600 space-y-2">
-                <h5 className="font-bold flex items-center gap-2 text-slate-700">
-                   <Info size={14} className="text-blue-500"/>
-                   How to Interpret This Data
-                </h5>
-                <ul className="list-disc pl-5 space-y-1">
-                   <li>
-                      Visualizes historical seniority "bypassing" where senior pilots may intentionally bid Reserve.
-                   </li>
-                   <li>
-                      When this occurs, lines will be awarded more junior than expected; i.e. even if you are 100% in category, it may be possible to hold a line when traditionally, you would not expect to.
-                   </li>
-                   <li>
-                      Vacation can impact bidding as well:
-                      <ol className="list-decimal pl-5 mt-1 space-y-1">
-                         <li>A pilot may elect reserve during a vacation month due to the higher guarantee received.</li>
-                         <li>Vacation credit may allow a junior pilot to hold a line when otherwise they would be reserve.</li>
-                         <li>Seasonality, such as the holidays, often changes bidding strategies. e.g. a more senior pilot may bid reserve only in December to hold Christmas off when they otherwise would not as a line holder.</li>
-                      </ol>
-                   </li>
-                </ul>
+             <div className="mt-4 border-t border-slate-100 pt-3">
+                <button
+                   onClick={() => setScatterInterpretOpen(v => !v)}
+                   className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-700 transition-colors"
+                >
+                   <ChevronDown
+                      size={13}
+                      className={`transition-transform duration-200 ${scatterInterpretOpen ? 'rotate-180' : ''}`}
+                   />
+                   How to interpret this data
+                </button>
+                {scatterInterpretOpen && (
+                   <ul className="mt-3 list-disc pl-5 space-y-1 text-xs text-slate-600">
+                      <li>
+                         Visualizes historical seniority "bypassing" where senior pilots may intentionally bid Reserve.
+                      </li>
+                      <li>
+                         When this occurs, lines will be awarded more junior than expected; i.e. even if you are 100% in category, it may be possible to hold a line when traditionally, you would not expect to.
+                      </li>
+                      <li>
+                         Vacation can impact bidding as well:
+                         <ol className="list-decimal pl-5 mt-1 space-y-1">
+                            <li>A pilot may elect reserve during a vacation month due to the higher guarantee received.</li>
+                            <li>Vacation credit may allow a junior pilot to hold a line when otherwise they would be reserve.</li>
+                            <li>Seasonality, such as the holidays, often changes bidding strategies. e.g. a more senior pilot may bid reserve only in December to hold Christmas off when they otherwise would not as a line holder.</li>
+                         </ol>
+                      </li>
+                   </ul>
+                )}
              </div>
           </div>
       )}
