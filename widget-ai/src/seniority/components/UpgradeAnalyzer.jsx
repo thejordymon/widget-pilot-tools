@@ -6,7 +6,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   Cell, ReferenceLine, ScatterChart, Scatter, ZAxis, Legend 
 } from 'recharts';
-import { Info, AlertCircle, CheckCircle, TrendingUp, Clock, Lock, Calendar, Zap } from 'lucide-react';
+import { Info, AlertCircle, CheckCircle, TrendingUp, Clock, Lock, Calendar, Zap, ChevronDown } from 'lucide-react';
 
 const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedAssignments }) => {
   // Filter available options for Upgrade Target
@@ -25,6 +25,8 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
 
   // Initialize state. We use a function to initialize to ensure we check against the filtered values
   // but if the pilot's current base/fleet is valid, we use that.
+  const [aeExplainerOpen, setAeExplainerOpen] = useState(false);
+
   const [targetBase, setTargetBase] = useState(() => {
      // Default to pilot's base if valid, otherwise first available, otherwise ATL
      if (uniqueValues.bases.includes(pilot.base)) return pilot.base;
@@ -553,8 +555,22 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
               </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-violet-200 text-[10px] text-violet-400 leading-relaxed">
-              <strong className="text-violet-500">What is this?</strong> AE (Advance Entitlement) award data reflects pilots who have been awarded a new position but have not yet converted — training may take months. This means the seniority list is a lagging indicator. The AE outlook shows the projected category composition once all current awards are in effect, giving you an earlier read on when you may be able to hold this seat.
+            <div className="mt-3 pt-3 border-t border-violet-200">
+              <button
+                onClick={() => setAeExplainerOpen(v => !v)}
+                className="flex items-center gap-1 text-[11px] font-semibold text-violet-500 hover:text-violet-700 transition-colors"
+              >
+                <ChevronDown
+                  size={13}
+                  className={`transition-transform duration-200 ${aeExplainerOpen ? 'rotate-180' : ''}`}
+                />
+                What is this?
+              </button>
+              {aeExplainerOpen && (
+                <p className="mt-2 text-[11px] text-violet-400 leading-relaxed">
+                  AE (Advance Entitlement) award data reflects pilots who have been awarded a new position but have not yet converted — training may take months. This means the seniority list is a lagging indicator. The AE outlook shows the projected category composition once all current awards are in effect, giving you an earlier read on when you may be able to hold this seat.
+                </p>
+              )}
             </div>
           </div>
         );
