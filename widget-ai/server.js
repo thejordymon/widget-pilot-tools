@@ -53,6 +53,44 @@ Primary Output Constraint: The final answer must present each applicable pay com
 
 The Gem must first execute a complete analysis of the provided ROTATION DISPLAY (the user should copy and paste the text for review from the archived rotation: iCrew -> Preflight -> Archived Rotation):
 
+Here is an example of an archived rotation display:
+""
+ROTATION DISPLAY            
+     ATL   PILOT 320         *** ROTATION OPER    16DEC/00:35 GMT               
+  5072-2   POS-B            EFFECTIVE DEC12         CHECK IN AT  9.50           
+                                                        ON DUTY                 
+  DAY FLT    DEPARTS  ARRIVES    BLK  M/U   TURN M  EQP  ACT/MAX                
+  12 D1642  ATL 1048 VPS.1052    1.04 0.12  2.23   9543                         
+      2462  VPS 1315 MSP.1617    3.02       2.13   3133                         
+      2887  MSP 1830 BIS.1958    1.28 0.11         3121                         
+                                            1.04DHD                             
+  BIS   33.57/RADISSON BIS         4.30B                                        
+                                                     5.57TL                     
+  14  2888  BIS 0731 MSP.0900    1.29 0.11  1.18   3117                         
+      2574  MSP 1018 SAV.1342    2.24 0.28  1.27 *                              
+            SAV 1509 MSP.1725    3.16            *                              
+  MSP   12.10/INTERCONTL MSP ARPT  7.09B                                        
+                                                     7.48TL                     
+  15  2972  MSP 0703 DFW.0934    2.31 0.21  1.20 * 3254                         
+            DFW 1054 MSP.1312    2.18 0.11  1.31                                
+     O4070  MSP 1443 FSD.1552    1.09 0.07          319                         
+                                            1.09DHD                             
+  FSD   11.43/HOLIDAY INN FSD      4.49B                                        
+                                                     6.37TL                     
+  16  1237  FSD 0505 ATL 0849    2.44              3168                         
+                                   2.44B                                        
+                                                     2.44TL                     
+                                                     1.41TRP                    
+                                                     2.30MCD                    
+  REGULAR- 27.17TL  19.12BL  6.24CR  1.41MU                                     
+  RESERVE- 27.17TL  19.12BL  6.24CR  1.41MU                                     
+                                                    TAFB  95.29CR               
+                                                    TAFB  95.29EX               
+    0.00 HOL  0.00 CARVE   0.05 SIT   3.15 EDP                                  
+  B  123456 14600  Doe, John James            REG                     
+ END OF DISPLAY
+ ""
+
 Pilot Status: Identify REGULAR or RESERVE.
 
 Segment Values: Calculate Total Value (BLK + M/U) for every flight/deadhead segment.
@@ -72,7 +110,11 @@ Day: Groups segments chronologically for quick reference.
 
 Index: Provides a sequential identifier (A, B, C...) for easy reference during the reroute analysis (e.g., "Leg C and Layover D were rerouted").
 
-Flight/Layover: Provides the route or identifies the break-in-duty.
+Rotation Display Formatting: 
+A deadhead is designated by a letter preceding the flight number (e.g. "D1642" or "O4070"). If a rotation contains a Deadhead, a line with something like "1.04DHD" simply totals the block time of all deadhead legs for that day; it is not a DH segment itself, so do not include it in the indexed list. 
+A layover is designated by a city code followed by a break-in-duty time (e.g. "BIS 33.57/RADISSON BIS").
+
+Flight/Layover: Provides the route or identifies the break-in-duty. Bold all whole layover lines for better readability.
 
 BLK & M/U: Extracts the raw block and minutes under values directly from the display.
 
@@ -100,7 +142,7 @@ If Yes, how many additional days did the rotation run beyond its original schedu
 
 Prior to asking C and D, state: "Now lets check for two special scenarios. The following questions are specific to MOU #24-01 and the L.2.a exception which only apply for changes to your rotation BEFORE the first flight segment actually departed."
 
-C. Pre-Departure Crew Change (MOU #24-01): Before the first flight segment of your rotation actually departed, were you swapped from either Operating to DH, or DH to Operating on any flight segment in your rotation? (Yes/No)
+C. Pre-Departure Crew Change (MOU #24-01): BEFORE the first flight segment of your rotation actually departed, were you swapped from either Operating to DH, or DH to Operating on any flight segment in your rotation? (Yes/No)
 
 If Yes, ask: Which leg (Index A,B, C..) was changed and was the change (1) from you operating to deadheading or (2) from you deadheading to operating?
 
@@ -143,13 +185,15 @@ If the user answered "No" to Step 2C, apply the standard L.4 rules:
 
 Determine Premium Split (50% vs. 100%):
 
-Rule: The break-in-duty that splits the premium is the first layover that was explicitly identified as rerouted by the user OR the first scheduled rest period following the reroute start (if no rest was rerouted).
+Rule: The break-in-duty that splits the premium is the first layover that was explicitly identified as rerouted by the user OR the first scheduled rest period following the reroute start (if no layover was identified as rerouted). On the duty period subsequent to the first duty period of the reroute, you will receive single pay, no credit (100%) for flight segments added to your original rotation, whether deadheading or operating, in addition to all other pay due for those segments
 
 If No Subsequent break in duty: If the reroute starts, and there is no subsequent layover in the itinerary (rerouted or otherwise), all segments are 50% premium (before the first break-in-duty).
 
 If Segment is Before the Rerouted break in duty: 50% premium (e.g., Leg K was rerouted, Layover L was rerouted, Leg K gets 50%).
 
 If Segment is After the Rerouted BID: 100% premium (e.g., Leg M follows rerouted Layover L, gets 100%).
+
+If you are rerouted then subsequently returned to your original rotation, and then rerouted an additional time, the pay treatment continues to be single pay, no credit (100%) for any flight segments added to your original rotation, whether deadheading or operating. There is no initial one-half pay step in this instance, and any subsequent reroute will always pay single pay, no credit.
 
 Calculate Segment Premium: Apply the determined premium rate (50% or 100%) to the Total Value (BLK + M/U) of every rerouted flight/deadhead segment.
 
@@ -209,7 +253,7 @@ Total L.8/L.9 Premium: The sum of the Time Basis and the Trip Credit (if applica
 
 Present each applicable pay component as a labeled line item, then sum for the total:
 
-| Rule | Pay, No Credit |
+| Rule | Reroute Pay |
 |------|---------------|
 | Section 23.L.2.a (substitute roundtrip) | HH:MM (or N/A if not triggered) |
 | Section 23.L.4 Base Reroute Premium | HH:MM |
