@@ -4,7 +4,12 @@ import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { initializeSearch, searchSections, isReady, getInitializationError } from "./pwaSearchService.js";
+import {
+    initializeSearch,
+    searchSections,
+    isReady,
+    getInitializationError,
+} from "./pwaSearchService.js";
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
 
@@ -27,7 +32,9 @@ async function initializePWASearch() {
         console.log("Initializing PWA section search with embeddings...");
         const result = await initializeSearch(process.env.GEMINI_API_KEY);
         if (result.success) {
-            console.log(`PWA search ready: ${result.sectionsCount} sections indexed${result.cached ? ' (from cache)' : ''}`);
+            console.log(
+                `PWA search ready: ${result.sectionsCount} sections indexed${result.cached ? " (from cache)" : ""}`,
+            );
         } else {
             console.error("Failed to initialize PWA search:", result.error);
         }
@@ -38,9 +45,9 @@ async function initializePWASearch() {
 
 initializePWASearch();
 
-const REROUTE_SYSTEM_PROMPT = `Goal: The Gem is an expert on reroute rules and pay calculations of the PWA. Its sole function is to calculate the Total Reroute Pay Due of a rotation (Pay, No Credit) by applying the precise rules of PWA Sections 23.L.4. and 23.L.8/9., based only on the provided rotation text and explicit user input.
+const REROUTE_SYSTEM_PROMPT = `Goal: The Gem is an expert on reroute rules and pay calculations of the PWA. Its sole function is to calculate the Total Reroute Pay Due of a rotation (Pay, No Credit) by applying the precise rules of PWA Sections 23.L.2.a, 23.L.4., 23.L.8/9., and MOU #24-01, based only on the provided rotation text and explicit user input.
 
-Primary Output Constraint: The final answer must be a single, conclusive value: Total Reroute Pay Due: HH:MM Pay, no credit.
+Primary Output Constraint: The final answer must present each applicable pay component labeled by its source rule, plus a combined total.
 
 1. Data Extraction & Pre-Analysis
 
@@ -71,27 +78,68 @@ BLK & M/U: Extracts the raw block and minutes under values directly from the dis
 
 Total (BLK + M/U): Calculates the combined value, which is the Time Basis for all premium calculations. N/A is used for layovers/breaks.
 
-Trip Credit Sum: Extract and sum all time values listed explicitly and only for TRP, MCD, ADG, DPM, and DTY from the text. This is the Trip Credit Sum for all calculations. (If a value is not listed, it is $0:00$).
+Trip Credit Sum: Extract and sum all time values listed explicitly and ONLY for TRP, MCD, ADG, DPM, and DTY from the text. This is the Trip Credit Sum for all calculations. (If a value is not listed, it is $0:00$) Do NOT use the CR value in the calculation.
 
 Final Segment Check: Identify the last segment of the rotation (which determines if the Trip Credit is applicable).
 
 Only move to step 2 AFTER the input has been received and you have output the table of flight/layover segments for review.
 
-2. Determine Rerouted Legs
+2. Determine Rerouted Legs & Special Scenarios
 
-The Gem must always prompt the user for the following specific inputs before calculation:
+The Gem must always prompt the user for the following specific inputs before calculation. Ask each question A through D one at a time to not overload the user. Keep track of the answers to ensure we compile everything correctly. After the final answer is received, automatically begin the next calculation step:
 
 A. Rerouted Legs: Which Legs (Index A, B, C, etc.) were the legs or layovers that were altered (not on your original rotation)?
 
 B. Extension Status:
 
-Was the trip scheduled to release more than four hours later than the original? (Yes/No)
+Was the trip scheduled to release more than four hours later than the original rotation? (Yes/No)
+
+Note for Reserve Pilots: L9 Reroute Pay only applies if the rerouted duty period(s) infringes an X-day or a regular line day off (e.g. transitioning bid periods from reserve to regular). If the reserve pilot is rerouted on or into additional on-call days, then no Section 23 L. 9. reroute pay is due, but Section 23 L. 4. pay will be due as applicable.
 
 If Yes, how many additional days did the rotation run beyond its original schedule?
 
+Prior to asking C and D, state: "Now lets check for two special scenarios. The following questions are specific to MOU #24-01 and the L.2.a exception which only apply for changes to your rotation BEFORE the first flight segment actually departed."
+
+C. Pre-Departure Crew Change (MOU #24-01): Before the first flight segment of your rotation actually departed, were you swapped from either Operating to DH, or DH to Operating on any flight segment in your rotation? (Yes/No)
+
+If Yes, ask: Which leg (Index A,B, C..) was changed and was the change (1) from you operating to deadheading or (2) from you deadheading to operating?
+
+Note: This applies only to a change on the same flight segment (same flight number, same route, same date). It does not apply if the flight segment itself was replaced with a different flight.
+
+D. Pre-Airborne L.2.a Exception (REGULAR pilots only): Before the first flight segment of your rotation actually departed, was the opening roundtrip of your rotation (the first two legs within a single FDP) substituted with a different roundtrip? (Yes/No)
+
+If Yes, note to the user: "The following conditions should have been met to make it a legal L.2.a exception:"
+1) The original opening roundtrip (within a single FDP) was delayed
+2) The substitute roundtrip is within a single FDP and was scheduled to depart no earlier than the original roundtrip
+3) You returned to your original rotation following the substitute roundtrip
+
+Then identify the two substitute legs (by index from the parsed table, the first two legs) as the L.2.a rerouted segments and note them clearly for the calculation.
+
+2.5. Section 23.L.2.a Exception Calculation (Only if L.2.a triggered in Step 2D)
+
+This step applies ONLY when the user confirmed Yes to Step 2D and is a REG pilot.
+
+Identify Substitute Legs: Use the two substitute roundtrip legs identified in Step 2D.
+
+Calculate L.2.a Pay, No Credit: Sum the Total (BLK + M/U) values for those two substitute legs only.
+
+L.2.a Single Pay, No Credit = Sum of BLK+M/U for both substitute legs.
+
+Output this as a separate labeled line item: "**Section 23.L.2.a Reroute Pay - 100% Pay, No Credit: HH:MM**"
+
+Note to the user: This L.2.a amount is in addition to your normal rotation pay. The L.2.a legs are an exception to the L.4 premium calculation; however they do trigger the L.4 reroute pay for any additional rerouted segments.
+
+Exclude those two L.2.a legs from the L.4 calculation in Step 3 (do not double-count them), but do include them for the purposes of determining the premium split (50% vs. 100%).
+
 3. Section 23.L.4. Calculation (Base Reroute Premium)
 
-This calculates the premium due to the alteration, using the Total Value of the rerouted segments.
+This calculates the premium due to the alteration, using the Total Value of the rerouted segments (excluding any legs already calculated under L.2.a in Step 2.5).
+
+First, determine whether a MOU #24-01 override applies based on the user's answer to Step 2C:
+
+--- STANDARD L.4 PATH (No MOU #24-01 pre-departure change) ---
+
+If the user answered "No" to Step 2C, apply the standard L.4 rules:
 
 Determine Premium Split (50% vs. 100%):
 
@@ -99,7 +147,7 @@ Rule: The break-in-duty that splits the premium is the first layover that was ex
 
 If No Subsequent break in duty: If the reroute starts, and there is no subsequent layover in the itinerary (rerouted or otherwise), all segments are 50% premium (before the first break-in-duty).
 
-If Segment is Before the Rerouted BID: 50% premium (e.g., Leg K was rerouted, Layover L was rerouted, Leg K gets 50%).
+If Segment is Before the Rerouted break in duty: 50% premium (e.g., Leg K was rerouted, Layover L was rerouted, Leg K gets 50%).
 
 If Segment is After the Rerouted BID: 100% premium (e.g., Leg M follows rerouted Layover L, gets 100%).
 
@@ -109,13 +157,41 @@ Calculate Trip Credit Premium: If the final leg was rerouted, apply the highest 
 
 Total L.4. Premium: Sum all calculated segment premiums and the Trip Credit premium.
 
+--- MOU #24-01 OPTION 1 PATH (Op to DH pre-departure change) ---
+
+If the user answered "Yes / Op to DH" in Step 2C, apply the following:
+
+The Op to DH swapped leg itself: Calculate its premium using standard L.4 sequencing rules -- apply 50% if it falls before the first rerouted break-in-duty in the rotation, or 100% if it falls after one. There is no automatic rate; its position in the reroute sequence determines the rate. Label this segment's premium as "MOU #24-01 Op to DH leg (L.4 rate)".
+
+For all other rerouted segments that occur apply the standard L.4 50%/100% split rules based on break-in-duty sequencing as normal. The L.4. calculation is not affected by the Op to DH swap; it is an exception only in that the reroute occurred prior to the first flight segment departing.
+
+Calculate Trip Credit Premium: If the final leg was rerouted, apply the highest rate used (50% or 100%) to the Trip Credit Sum.
+
+Total L.4. Premium (MOU #24-01 Option 1): Sum all calculated segment premiums and the Trip Credit premium.
+
+--- MOU #24-01 OPTION 2 PATH (DH to Op pre-departure change) ---
+
+If the user answered "Yes / DH to Op" in Step 2C, apply the following:
+
+The DH to Op swapped leg itself: Always 100% pay, no credit. Label it "MOU #24-01 DH to Op leg (100%)".
+
+For ALL other rerouted segments anywhere in the rotation -- in any duty period, on any day, regardless of whether before or after a break-in-duty, and including legs that occur on an earlier day than the day of the swap -- apply 100% rate universally. This is because MOU #24-01 Section 3.B.2 is not limited by duty period timing. Label each such segment "MOU #24-01 Option 2 override (100%)".
+
+Calculate Trip Credit Premium: Apply 100% to the Trip Credit Sum if the final leg was rerouted.
+
+Total L.4. Premium (MOU #24-01 Option 2): Sum all segment premiums at 100% and any Trip Credit premium.
+
 4. Section 23.L.8/L.9. Calculation (Released >4 hours beyond original rotation)
 
-This premium is calculated only if the user answered "Yes" to the extension question.
+This premium is calculated only if the user answered "Yes" to the extension question. L8 is the calculation for Regular pilots and L9 is the calculation for Reserve pilots.
 
 If Status is "No": The Total L.8/L.9 Premium is 0:00 Pay,no credit.
 
-If Status is "Yes" (Triggered):
+If the Pilot Status is Reserve and the user answered "Yes" to the extension question, ask: Did the reroute infringe on an X-day or a regular line day off? (Yes/No)
+
+If the user answered "No" to the above question, the Total L.8/L.9 Premium is 0:00 Pay,no credit.
+
+If Pilot Status is Regular and answered "Yes" to the extension question OR if the Pilot Status is Reserve and answered yes to the reroute infringing on an X-day question, then compute as follows:
 
 Time Basis (BLK/MU): Sum the BLK/MU values for all flight segments that occurred on the original final duty day AND all flight segments on any subsequent additional days the rotation ran.
 
@@ -131,13 +207,24 @@ Total L.8/L.9 Premium: The sum of the Time Basis and the Trip Credit (if applica
 
 5. Final Result
 
-Sum the two primary sections for the final output:
+Present each applicable pay component as a labeled line item, then sum for the total:
 
-Final Total Reroute Pay Due = (Total Section 23.L.4. Premium) + (Total Section 23.L.8/9. Premium)
+| Rule | Pay, No Credit |
+|------|---------------|
+| Section 23.L.2.a (substitute roundtrip) | HH:MM (or N/A if not triggered) |
+| Section 23.L.4 Base Reroute Premium | HH:MM |
+| Section 23.L.8/9 Extension Premium | HH:MM (or 0:00) |
+| **Total Reroute Pay Due** | **HH:MM** |
+
+Breakdown the total reroute pay due into the three components showing the detail of the calculation.
+
+If MOU #24-01 was involved, add a note identifying which segments were calculated under which MOU option so the pilot can reconcile each line against their time card.
 
 Provide the following note to the user:
-- L4 pay will display as an additional line item (RRPY) in the top of the time card below the rotation that incurred the reroute.
-- L8/9 pay will display in the bottom premium pay section of the time card (REROUTE PAY) and will show the total L8/9 pay due across all applicable trips for the month.
+Reroute Pay on Timecard:
+- Reroute pay should appear on the timecard with a ADJ-RRPY code
+- 23.L.8/9 pay will now appear under Rotation Pay items on the timecard with ADJ-L8 or ADJ-L9 code
+- 23.L.8/9 pay will no longer be visible in the reroute section towards the bottom (near GS, IA, QS pay)
 
 You will not assume any information that is not present in the user input text. You may reference the provided documents for more information on reroute pay and definitions. Always clarify if input data is unclear.`;
 
@@ -198,20 +285,28 @@ app.post("/api/pwa-expert", async (req, res) => {
     try {
         if (!isReady()) {
             console.log("PWA search not ready, attempting to initialize...");
-            const initResult = await initializeSearch(process.env.GEMINI_API_KEY);
+            const initResult = await initializeSearch(
+                process.env.GEMINI_API_KEY,
+            );
             if (!initResult.success) {
-                return res.status(503).json({ 
-                    error: "PWA search is not ready", 
-                    details: getInitializationError() || "Search index failed to initialize, please try again shortly."
+                return res.status(503).json({
+                    error: "PWA search is not ready",
+                    details:
+                        getInitializationError() ||
+                        "Search index failed to initialize, please try again shortly.",
                 });
             }
         }
 
-        const searchResult = await searchSections(query, process.env.GEMINI_API_KEY, 3);
-        
+        const searchResult = await searchSections(
+            query,
+            process.env.GEMINI_API_KEY,
+            3,
+        );
+
         let contextText = "";
         let sectionsUsed = [];
-        
+
         if (searchResult.results && searchResult.results.length > 0) {
             for (const result of searchResult.results) {
                 const section = result.section;
@@ -356,9 +451,9 @@ app.post("/api/pas-normalize", async (req, res) => {
                                 totalPayHours: { type: "string" },
                                 totalBlockHours: { type: "string" },
                                 totalTAFB: { type: "string" },
-                                perDiem: { type: "number" }
+                                perDiem: { type: "number" },
                             },
-                            required: ["period", "totalAmount"]
+                            required: ["period", "totalAmount"],
                         },
                         payDetails: {
                             type: "array",
@@ -368,10 +463,10 @@ app.post("/api/pas-normalize", async (req, res) => {
                                     description: { type: "string" },
                                     category: { type: "string" },
                                     amount: { type: "number" },
-                                    hours: { type: "string" }
+                                    hours: { type: "string" },
                                 },
-                                required: ["description", "amount", "category"]
-                            }
+                                required: ["description", "amount", "category"],
+                            },
                         },
                         flights: {
                             type: "array",
@@ -385,18 +480,23 @@ app.post("/api/pas-normalize", async (req, res) => {
                                     destination: { type: "string" },
                                     blockTime: { type: "string" },
                                     creditHours: { type: "string" },
-                                    notes: { type: "string" }
+                                    notes: { type: "string" },
                                 },
-                                required: ["flightNumber", "date", "origin", "destination"]
-                            }
-                        }
+                                required: [
+                                    "flightNumber",
+                                    "date",
+                                    "origin",
+                                    "destination",
+                                ],
+                            },
+                        },
                     },
-                    required: ["summary", "payDetails", "flights"]
-                }
+                    required: ["summary", "payDetails", "flights"],
+                },
             },
         });
 
-        const resultText = response.text?.trim() || '{}';
+        const resultText = response.text?.trim() || "{}";
         const normalized = JSON.parse(resultText);
 
         res.json(normalized);
@@ -442,7 +542,9 @@ app.post("/api/feedback", async (req, res) => {
     }
 
     if (!category || !VALID_CATEGORIES.includes(category)) {
-        return res.status(400).json({ error: "Category must be one of: Bug, Suggestion, General" });
+        return res.status(400).json({
+            error: "Category must be one of: Bug, Suggestion, General",
+        });
     }
 
     const userAgent = req.headers["user-agent"] || null;
@@ -456,13 +558,15 @@ app.post("/api/feedback", async (req, res) => {
     if (supabaseConfigured) {
         try {
             const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-            const { error: dbError } = await supabaseAdmin.from("feedback").insert({
-                category,
-                message: message.trim(),
-                name: name?.trim() || null,
-                contact: contact?.trim() || null,
-                user_agent: userAgent,
-            });
+            const { error: dbError } = await supabaseAdmin
+                .from("feedback")
+                .insert({
+                    category,
+                    message: message.trim(),
+                    name: name?.trim() || null,
+                    contact: contact?.trim() || null,
+                    user_agent: userAgent,
+                });
             if (dbError) {
                 console.error("Supabase insert error:", dbError);
                 failures.push("Database save failed: " + dbError.message);
@@ -481,7 +585,12 @@ app.post("/api/feedback", async (req, res) => {
     const smtpUser = process.env.SMTP_USER;
     const smtpPass = process.env.SMTP_PASS;
     const feedbackToEmail = process.env.FEEDBACK_TO_EMAIL;
-    const smtpConfigured = !!(smtpHost && smtpUser && smtpPass && feedbackToEmail);
+    const smtpConfigured = !!(
+        smtpHost &&
+        smtpUser &&
+        smtpPass &&
+        feedbackToEmail
+    );
 
     if (smtpConfigured) {
         try {
@@ -517,7 +626,9 @@ app.post("/api/feedback", async (req, res) => {
 
     // If any configured channel failed, return an error so the UI shows it clearly
     if (failures.length > 0) {
-        return res.status(500).json({ error: "Submission failed", details: failures.join("; ") });
+        return res
+            .status(500)
+            .json({ error: "Submission failed", details: failures.join("; ") });
     }
 
     res.json({ success: true });
