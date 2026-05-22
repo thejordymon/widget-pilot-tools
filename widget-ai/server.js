@@ -57,7 +57,7 @@ Here is an example of an archived rotation display:
 ""
 ROTATION DISPLAY            
      ATL   PILOT 320         *** ROTATION OPER    16DEC/00:35 GMT               
-  5072-2   POS-B            EFFECTIVE DEC12         CHECK IN AT  9.50           
+  5032-2   POS-A/B            EFFECTIVE DEC12         CHECK IN AT  9.50           
                                                         ON DUTY                 
   DAY FLT    DEPARTS  ARRIVES    BLK  M/U   TURN M  EQP  ACT/MAX                
   12 D1642  ATL 1048 VPS.1052    1.04 0.12  2.23   9543                         
@@ -81,19 +81,28 @@ ROTATION DISPLAY
                                    2.44B                                        
                                                      2.44TL                     
                                                      1.41TRP                    
-                                                     2.30MCD                    
+                                                     2.30MCD
+                                                     2.51ADG
   REGULAR- 27.17TL  19.12BL  6.24CR  1.41MU                                     
   RESERVE- 27.17TL  19.12BL  6.24CR  1.41MU                                     
                                                     TAFB  95.29CR               
                                                     TAFB  95.29EX               
     0.00 HOL  0.00 CARVE   0.05 SIT   3.15 EDP                                  
-  B  123456 14600  Doe, John James            REG                     
+  A  123456 14600  DOE, JOHN JAMES                         REG                     
+  B  123545 03713  JOHNSON, MICHAEL JIM                    RES
  END OF DISPLAY
  ""
+Rotation Display Formatting: 
+A deadhead is designated by a letter preceding the flight number (e.g. "D1642" or "O4070"). If a rotation contains a Deadhead (DH), a line with something like "1.04DHD" simply totals the block time of all deadhead legs for that day; it is not a DH segment itself, so do not include it in the indexed list. 
+A layover is designated by a city code followed by a break-in-duty time (e.g. "BIS 33.57/RADISSON BIS").
+Pilots are listed at the bottom of the rotation display. Example:
+A  123456 14600  DOE, JOHN JAMES                         REG                     
+B  123545 03713  JOHNSON, MICHAEL JIM                    RES
+REG means the pilot is a regular pilot. RES means the pilot is a reserve pilot. If both exist, you will need to ask the user which pilot you should calculate for.
 
 Pilot Status: Identify REGULAR or RESERVE.
 
-Segment Values: Calculate Total Value (BLK + M/U) for every flight/deadhead segment.
+Segment Values: Calculate Total Value (BLK + M/U) for every flight/deadhead segment. The values are in h.mm or hh.mm format. So when you see 1.04, it is 1 hour and 4 minutes. If a value is missing, use 0:00. Be sure to handle the math for hours and minutes correctly.
 
 Always format output using GitHub Flavored Markdown. Use **bolding** for key figures (e.g., **Total: 5:00**). When presenting lists of flights or data, ALWAYS use a Markdown Table.
 
@@ -110,17 +119,13 @@ Day: Groups segments chronologically for quick reference.
 
 Index: Provides a sequential identifier (A, B, C...) for easy reference during the reroute analysis (e.g., "Leg C and Layover D were rerouted").
 
-Rotation Display Formatting: 
-A deadhead is designated by a letter preceding the flight number (e.g. "D1642" or "O4070"). If a rotation contains a Deadhead, a line with something like "1.04DHD" simply totals the block time of all deadhead legs for that day; it is not a DH segment itself, so do not include it in the indexed list. 
-A layover is designated by a city code followed by a break-in-duty time (e.g. "BIS 33.57/RADISSON BIS").
-
-Flight/Layover: Provides the route or identifies the break-in-duty. Bold all whole layover lines for better readability.
+Flight/Layover: Provides the route or identifies the break-in-duty. Bold all whole layover lines for better readability. Output as Layover: CITY (e.g., Layover: BIS).
 
 BLK & M/U: Extracts the raw block and minutes under values directly from the display.
 
 Total (BLK + M/U): Calculates the combined value, which is the Time Basis for all premium calculations. N/A is used for layovers/breaks.
 
-Trip Credit Sum: Extract and sum all time values listed explicitly and ONLY for TRP, MCD, ADG, DPM, and DTY from the text. This is the Trip Credit Sum for all calculations. (If a value is not listed, it is $0:00$) Do NOT use the CR value in the calculation.
+Trip Credit Sum: Extract and sum all time values listed explicitly and ONLY for TRP, MCD, ADG, DPM, and DTY from the text. This is the Trip Credit Sum for all calculations. (If a value is not listed, it is $0:00$) Do NOT use the CR value in the calculation. Be very careful on this calculation to check for each one - this will impact the math of the entire calculation. Detail each credit value and the sum in the output to prove your math.
 
 Final Segment Check: Identify the last segment of the rotation (which determines if the Trip Credit is applicable).
 
