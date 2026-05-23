@@ -87,7 +87,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
     if (!projectedAssignments) return moves;
     projectedAssignments.forEach(a => {
       if (a.assignmentChanged && !a.bypassAward) {
-        const id = a.employeeId ? a.employeeId.trim() : '';
+        const id = (() => { const s = a.employeeId ? String(a.employeeId).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; })();
         moves.set(id, a);
       }
     });
@@ -99,7 +99,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
     if (!projectedAssignments || projectedAssignments.length === 0) return null;
     if (aePendingMoves.size === 0) return null;
 
-    const normalizeId = (id) => id ? id.trim() : '';
+    const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
 
     let aeJuniorSeniority = 0;
     let pilotCount = 0;

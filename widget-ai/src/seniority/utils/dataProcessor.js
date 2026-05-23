@@ -24,9 +24,11 @@ const parseDate = (dateStr) => {
 
 export const cleanId = (id) => {
   if (!id) return '';
-  const trimmed = id.trim();
-  if (/^0\d{6}$/.test(trimmed)) return trimmed.slice(1);
-  return trimmed;
+  const str = String(id).trim();
+  // Strip a leading zero from legacy 7-digit IDs (e.g. 0001167 → 001167)
+  const stripped = /^0\d{6}$/.test(str) ? str.slice(1) : str;
+  // Always return exactly 6 digits, zero-padded
+  return stripped.padStart(6, '0');
 };
 
 export const parseAECSV = (csvText) => {

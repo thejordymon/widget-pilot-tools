@@ -358,7 +358,7 @@ class DataService {
     mapDbPilotToAppPilot(dbRecord) {
         return {
             seniorityNumber: dbRecord.seniority_number,
-            employeeId: dbRecord.employee_id,
+            employeeId: cleanId(dbRecord.employee_id),
             name: dbRecord.name,
             base: dbRecord.base,
             fleet: dbRecord.fleet,
@@ -373,7 +373,7 @@ class DataService {
         return {
             rank: dbRecord.rank,
             seniorityNumber: dbRecord.seniority_number,
-            employeeId: dbRecord.employee_id,
+            employeeId: cleanId(dbRecord.employee_id),
             base: dbRecord.base,
             fleet: dbRecord.fleet,
             seat: dbRecord.seat || 'B'
@@ -387,7 +387,7 @@ class DataService {
             fleet: dbRecord.fleet,
             seat: dbRecord.seat || 'B',
             seniorityNumber: dbRecord.seniority_number,
-            employeeId: dbRecord.employee_id,
+            employeeId: cleanId(dbRecord.employee_id),
             isLineHolder: dbRecord.is_line_holder,
             hasVacation: dbRecord.has_vacation
         };
@@ -401,7 +401,7 @@ class DataService {
             base: dbRecord.base,
             fleet: dbRecord.fleet,
             seat: dbRecord.seat,
-            employeeId: dbRecord.employee_id,
+            employeeId: cleanId(dbRecord.employee_id),
             name: dbRecord.name,
             seniorityNumber: dbRecord.seniority_number,
             convOutOfSeq: dbRecord.conv_out_of_seq,

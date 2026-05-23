@@ -30,10 +30,15 @@ export default function SeniorityAnalyzer() {
   const pendingQuery = useRef(null);
 
   // When data finishes loading, auto-run any pending search
+  const normalizeEmpId = (val) => {
+    const trimmed = (val || '').trim();
+    return /^\d+$/.test(trimmed) ? trimmed.padStart(6, '0') : trimmed;
+  };
+
   useEffect(() => {
     if (!isLoading && waitingForData && pendingQuery.current) {
       setWaitingForData(false);
-      const query = pendingQuery.current;
+      const query = normalizeEmpId(pendingQuery.current);
       pendingQuery.current = null;
       const found = pilots.find(p => p.employeeId === query);
       if (found) {
@@ -139,7 +144,7 @@ export default function SeniorityAnalyzer() {
       return;
     }
 
-    const query = searchQuery.trim();
+    const query = normalizeEmpId(searchQuery);
     const found = pilots.find(p => p.employeeId === query);
 
     if (found) {

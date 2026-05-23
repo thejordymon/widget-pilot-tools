@@ -88,7 +88,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       const moves = new Map();
       if (!projectedAssignments) return moves;
 
-      const normalizeId = (id) => id ? id.trim() : '';
+      const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
 
       projectedAssignments.forEach(assignment => {
           // Filter out bypass for the impact to categories
@@ -105,7 +105,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   const latestAward = useMemo(() => {
       if (!projectedAssignments || projectedAssignments.length === 0) return null;
       
-      const normalizeId = (id) => id ? id.trim() : '';
+      const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
       const myId = normalizeId(pilot.employeeId);
 
       // Filter to only include actual changes or bypassed awards for this pilot
@@ -141,7 +141,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   // Map each pilot to their retirement date
   const retirementDates = useMemo(() => {
       const dates = new Map();
-      const normalizeId = (id) => id ? id.trim() : '';
+      const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
 
       if (projectedAssignments) {
           projectedAssignments.forEach(a => {
@@ -170,7 +170,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   const categoryChanges = useMemo(() => {
       if (!allPilots || allPilots.length === 0) return null;
 
-      const normalizeId = (id) => id ? id.trim() : '';
+      const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
 
       // 1. Map each pilot to their projected category
       const projectedCategories = new Map(); // employeeId -> category
@@ -265,7 +265,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
 
       // Determine target category:
       // If selected pilot has a pending move, use that. Otherwise current category.
-      const normalizeId = (id) => id ? id.trim() : '';
+      const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
       const myId = normalizeId(pilot.employeeId);
       const myPendingMove = pendingMoves.get(myId);
       
