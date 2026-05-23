@@ -313,13 +313,19 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
               {/* Projected Category Rank */}
               <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
                 <div className="text-xs font-bold text-slate-600 uppercase mb-2">Projected Category Rank</div>
-                <div className="text-3xl font-bold text-slate-900">
-                  {aeImpact.projectedRank !== null ? `#${aeImpact.projectedRank}` : 'N/A'}
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-bold text-slate-900">
+                    {aeImpact.projectedRank !== null ? `#${aeImpact.projectedRank}` : 'N/A'}
+                  </span>
+                  {aeImpact.projectedRank && aeImpact.projectedTotal ? (
+                    <span className="text-xs font-semibold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-full">
+                      {((aeImpact.projectedRank / aeImpact.projectedTotal) * 100).toFixed(1)}%
+                    </span>
+                  ) : null}
                 </div>
                 {aeImpact.projectedRank && aeImpact.projectedTotal ? (
                   <p className="text-xs text-slate-500 mt-1">
                     of {aeImpact.projectedTotal} pilots in {aeImpact.targetCategory}
-                    {' '}({((aeImpact.projectedRank / aeImpact.projectedTotal) * 100).toFixed(1)}%)
                   </p>
                 ) : null}
               </div>
