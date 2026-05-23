@@ -5,7 +5,10 @@ import { getReservePercentage } from '../utils/reserveData';
 import { ArrowRight, Info } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 
-const PilotStats = ({ pilot, allPilots }) => {
+const fmtMonthYear = (date) =>
+  date ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : null;
+
+const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
   // Calculate standings
   const categoryPilots = useMemo(() => {
     return allPilots.filter(p => p.base === pilot.base && p.fleet === pilot.fleet && p.seat === pilot.seat)
@@ -37,6 +40,112 @@ const PilotStats = ({ pilot, allPilots }) => {
     ).length;
   }, [allPilots, pilot.seniorityNumber]);
 
+
+  // AE Impact for Overview card
+  const aeImpact = useMemo(() => {
+    if (!projectedAssignments || projectedAssignments.length === 0 || !allPilots || allPilots.length === 0) return null;
+
+    const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
+    const cleanCat = (cat) => {
+      if (!cat) return 'Unknown';
+      const u = cat.toUpperCase().replace(/\s+/g, '');
+      if (u === 'NBCNEWB' || /^\d{2}[A-Z]{3}\d/.test(u)) return 'New Hire';
+      if (u.startsWith('NBC')) return 'Leave of Absence';
+      return cat;
+    };
+
+    const myId = normalizeId(pilot.employeeId);
+
+    // Build pending moves map
+    const pendingMoves = new Map();
+    projectedAssignments.forEach(a => {
+      if (a.assignmentChanged && !a.bypassAward) pendingMoves.set(normalizeId(a.employeeId), a);
+    });
+    if (pendingMoves.size === 0) return null;
+
+    // Build retirement dates map
+    const retirementDates = new Map();
+    projectedAssignments.forEach(a => {
+      if (a.retirementDate) {
+        const rDate = new Date(a.retirementDate).getTime();
+        if (!isNaN(rDate)) retirementDates.set(normalizeId(a.employeeId), rDate);
+      }
+    });
+    allPilots.forEach(p => {
+      const id = normalizeId(p.employeeId);
+      if (!retirementDates.has(id) && p.retireDate) retirementDates.set(id, p.retireDate.getTime());
+    });
+
+    // Most recent AE award date across all assignments
+    let mostRecentAwardMs = 0;
+    projectedAssignments.forEach(a => {
+      if (a.awardDate) { const t = new Date(a.awardDate).getTime(); if (!isNaN(t) && t > mostRecentAwardMs) mostRecentAwardMs = t; }
+    });
+    const mostRecentAwardDate = mostRecentAwardMs > 0 ? new Date(mostRecentAwardMs) : null;
+
+    // Target category — pilot's current (or pending) category
+    const myPendingMove = pendingMoves.get(myId);
+    const targetCategory = cleanCat(myPendingMove ? myPendingMove.newCategory : pilot.category);
+
+    // Max conversion date for pilots moving into this category
+    let maxConversionMs = null;
+    pendingMoves.forEach(move => {
+      if (cleanCat(move.newCategory) === targetCategory && move.conversionDate) {
+        const t = new Date(move.conversionDate).getTime();
+        if (!isNaN(t) && (maxConversionMs === null || t > maxConversionMs)) maxConversionMs = t;
+      }
+    });
+    const maxConversionDate = maxConversionMs ? new Date(maxConversionMs) : null;
+
+    // Count incoming/outgoing senior pilots relative to me
+    let incomingSenior = 0, outgoingSenior = 0, retirementsSenior = 0;
+    pendingMoves.forEach((move, pId) => {
+      const oldCat = cleanCat(move.currentCategory);
+      const newCat = cleanCat(move.newCategory);
+      const p = allPilots.find(ap => normalizeId(ap.employeeId) === pId);
+      if (!p) return;
+      if (newCat === targetCategory && oldCat !== targetCategory && p.seniorityNumber < pilot.seniorityNumber) incomingSenior++;
+      if (oldCat === targetCategory && newCat !== targetCategory && p.seniorityNumber < pilot.seniorityNumber) outgoingSenior++;
+    });
+
+    // Build projected "after" list for rank calculation
+    const currentPilotsInCat = allPilots.filter(p => cleanCat(p.category) === targetCategory);
+    const leavingIds = new Set();
+    const enteringPilots = [];
+    pendingMoves.forEach((move, pId) => {
+      const oldCat = cleanCat(move.currentCategory);
+      const newCat = cleanCat(move.newCategory);
+      if (oldCat === targetCategory && newCat !== targetCategory) leavingIds.add(pId);
+      if (newCat === targetCategory && oldCat !== targetCategory) {
+        const p = allPilots.find(ap => normalizeId(ap.employeeId) === pId);
+        if (p) enteringPilots.push(p);
+      }
+    });
+
+    let afterList = currentPilotsInCat.filter(p => !leavingIds.has(normalizeId(p.employeeId)));
+    afterList = [...afterList, ...enteringPilots];
+
+    if (maxConversionMs) {
+      afterList = afterList.filter(p => {
+        const rDate = retirementDates.get(normalizeId(p.employeeId));
+        if (rDate && rDate <= maxConversionMs) { if (p.seniorityNumber < pilot.seniorityNumber) retirementsSenior++; return false; }
+        return true;
+      });
+    }
+
+    afterList.sort((a, b) => a.seniorityNumber - b.seniorityNumber);
+    const projectedRank = afterList.findIndex(p => normalizeId(p.employeeId) === myId) + 1 || null;
+    const projectedTotal = afterList.length;
+
+    const currentSorted = [...currentPilotsInCat].sort((a, b) => a.seniorityNumber - b.seniorityNumber);
+    const currentRank = currentSorted.findIndex(p => normalizeId(p.employeeId) === myId) + 1 || null;
+
+    const netSeniorityChange = (currentRank && projectedRank)
+      ? currentRank - projectedRank
+      : outgoingSenior + retirementsSenior - incomingSenior;
+
+    return { netSeniorityChange, projectedRank: projectedRank || null, projectedTotal, maxConversionDate, mostRecentAwardDate, targetCategory };
+  }, [projectedAssignments, allPilots, pilot]);
 
   // --- Distribution & Reserve Logic ---
   const distribution = useMemo(() => 
@@ -171,6 +280,52 @@ const PilotStats = ({ pilot, allPilots }) => {
           <div className="text-xs text-slate-500">Projected spots gained from senior retirements</div>
         </div>
       </div>
+
+      {/* AE Impact Summary Card */}
+      {aeImpact && (
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div className="p-6">
+            <h3 className="text-lg font-bold text-slate-800 mb-1">AE Impact Summary</h3>
+            <p className="text-xs text-slate-500 mb-5">
+              As of the most recent AE activity
+              {aeImpact.mostRecentAwardDate ? ` (${fmtMonthYear(aeImpact.mostRecentAwardDate)})` : ''}
+              {aeImpact.maxConversionDate
+                ? `, estimated category impact for ${fmtMonthYear(aeImpact.maxConversionDate)}.`
+                : '.'}
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              {/* Net Seniority Change */}
+              <div className={`rounded-lg p-4 border ${aeImpact.netSeniorityChange >= 0 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}`}>
+                <div className={`text-xs font-bold uppercase mb-2 ${aeImpact.netSeniorityChange >= 0 ? 'text-green-700' : 'text-red-700'}`}>
+                  Net Seniority Change
+                </div>
+                <div className={`text-3xl font-bold ${aeImpact.netSeniorityChange >= 0 ? 'text-green-900' : 'text-red-900'}`}>
+                  {aeImpact.netSeniorityChange > 0 ? '+' : ''}{aeImpact.netSeniorityChange}
+                </div>
+                <p className={`text-xs mt-1 ${aeImpact.netSeniorityChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {aeImpact.netSeniorityChange > 0
+                    ? 'Gained relative seniority in category'
+                    : aeImpact.netSeniorityChange < 0
+                      ? 'Lost relative seniority in category'
+                      : 'No change in relative seniority'}
+                </p>
+              </div>
+              {/* Projected Category Rank */}
+              <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+                <div className="text-xs font-bold text-slate-600 uppercase mb-2">Projected Category Rank</div>
+                <div className="text-3xl font-bold text-slate-900">
+                  {aeImpact.projectedRank !== null ? `#${aeImpact.projectedRank}` : 'N/A'}
+                </div>
+                {aeImpact.projectedRank && aeImpact.projectedTotal ? (
+                  <p className="text-xs text-slate-500 mt-1">
+                    of {aeImpact.projectedTotal} pilots in {aeImpact.targetCategory}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Distribution Chart Section */}
       <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">

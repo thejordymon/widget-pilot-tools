@@ -349,6 +349,7 @@ export default function SeniorityAnalyzer() {
                   pilot={selectedPilot}
                   allPilots={pilots}
                   projectionData={projectedPilots.length > 0 ? projectedPilots : undefined}
+                  projectedAssignments={projectedAssignments.length > 0 ? projectedAssignments : undefined}
                 />
                 <RetirementAnalysis pilot={selectedPilot} allPilots={pilots} />
               </div>
