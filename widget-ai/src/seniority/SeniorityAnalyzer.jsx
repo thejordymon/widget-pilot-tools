@@ -22,6 +22,8 @@ export default function SeniorityAnalyzer() {
   const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [normalizingIds, setNormalizingIds] = useState(false);
   const [normalizeResult, setNormalizeResult] = useState(null);
+  const [normalizingPilots, setNormalizingPilots] = useState(false);
+  const [normalizePilotsResult, setNormalizePilotsResult] = useState(null);
   const [view, setView] = useState(ViewState.LANDING);
   const [activeTab, setActiveTab] = useState(DashboardTab.OVERVIEW);
   const [searchQuery, setSearchQuery] = useState('');
@@ -291,6 +293,63 @@ export default function SeniorityAnalyzer() {
                     ) : (
                       <><AlertTriangle size={16} className="mt-0.5 shrink-0" />
                       <span>Error: {normalizeResult.message}</span></>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-8 border-t border-slate-200 pt-8">
+                <h3 className="text-lg font-bold text-slate-800 mb-1">Fix Pilots Table IDs <span className="ml-2 text-xs font-medium bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">Targeted</span></h3>
+                <p className="text-sm text-slate-500 mb-4">
+                  Scans every row in the <strong>pilots</strong> table, pads short employee IDs to 6 digits using the row's internal ID (more reliable than the general fix above), then reads each row back to verify the change actually saved. Use this if the general normalize above didn't fully fix the pilots table.
+                </p>
+                <button
+                  onClick={async () => {
+                    setNormalizingPilots(true);
+                    setNormalizePilotsResult(null);
+                    try {
+                      const result = await dataService.normalizePilotsTable();
+                      setNormalizePilotsResult({ success: true, ...result });
+                    } catch (err) {
+                      setNormalizePilotsResult({ success: false, message: err.message });
+                    } finally {
+                      setNormalizingPilots(false);
+                    }
+                  }}
+                  disabled={normalizingPilots}
+                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+                >
+                  {normalizingPilots ? (
+                    <><Loader2 size={16} className="animate-spin" /> Scanning & fixing pilots…</>
+                  ) : (
+                    <><ShieldCheck size={16} /> Fix Pilots Table IDs</>
+                  )}
+                </button>
+
+                {normalizePilotsResult && (
+                  <div className={`mt-4 p-4 rounded-lg border text-sm ${
+                    normalizePilotsResult.success
+                      ? 'bg-green-50 border-green-200 text-green-800'
+                      : 'bg-red-50 border-red-200 text-red-800'
+                  }`}>
+                    {normalizePilotsResult.success ? (
+                      <div className="flex items-start gap-2">
+                        <ShieldCheck size={16} className="mt-0.5 shrink-0" />
+                        <div>
+                          <p>Fixed <strong>{normalizePilotsResult.rowsFixed}</strong> row{normalizePilotsResult.rowsFixed !== 1 ? 's' : ''}, verified <strong>{normalizePilotsResult.rowsVerified}</strong> in the pilots table.</p>
+                          {normalizePilotsResult.sampleFixed?.length > 0 && (
+                            <p className="mt-1 text-xs text-green-700">Sample: {normalizePilotsResult.sampleFixed.join(', ')}</p>
+                          )}
+                          {normalizePilotsResult.rowsFixed === 0 && (
+                            <p className="mt-1 text-xs text-green-700">No short IDs found — pilots table is already fully normalized, or the IDs may be stored as integers (requires a Supabase column type change to TEXT).</p>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                        <span>Error: {normalizePilotsResult.message}</span>
+                      </div>
                     )}
                   </div>
                 )}
