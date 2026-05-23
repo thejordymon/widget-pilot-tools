@@ -314,6 +314,48 @@ class DataService {
         }
     }
 
+    async normalizeEmployeeIds() {
+        if (!isSupabaseConfigured()) throw new Error('Supabase not configured');
+
+        const TABLES = ['pilots', 'projections', 'bid_data', 'ae_awards'];
+        let totalFixed = 0;
+
+        for (const table of TABLES) {
+            const { data, error } = await supabase
+                .from(table)
+                .select('employee_id');
+
+            if (error) {
+                console.error(`[normalizeEmployeeIds] Error fetching ${table}:`, error);
+                continue;
+            }
+
+            const shortIds = Array.from(new Set(
+                (data || [])
+                    .map(r => r.employee_id)
+                    .filter(id => id && String(id).trim().length < 6 && /^\d+$/.test(String(id).trim()))
+            ));
+
+            for (const shortId of shortIds) {
+                const paddedId = String(shortId).trim().padStart(6, '0');
+                const { error: updateError, count } = await supabase
+                    .from(table)
+                    .update({ employee_id: paddedId })
+                    .eq('employee_id', shortId)
+                    .select('employee_id', { count: 'exact', head: true });
+
+                if (updateError) {
+                    console.error(`[normalizeEmployeeIds] Error updating ${table} id ${shortId}:`, updateError);
+                } else {
+                    totalFixed += count || 1;
+                    console.log(`[normalizeEmployeeIds] ${table}: ${shortId} → ${paddedId}`);
+                }
+            }
+        }
+
+        return { tablesUpdated: TABLES.length, rowsFixed: totalFixed };
+    }
+
     parseAwardDate(dateStr) {
         const match = dateStr.match(/^(\d{1,2})([A-Za-z]{3})(\d{2,4})$/);
         if (!match) return null;

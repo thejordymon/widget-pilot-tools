@@ -11,7 +11,7 @@ import UpgradeAnalyzer from './components/UpgradeAnalyzer';
 import RetirementAnalysis from './components/RetirementAnalysis';
 import AEAnalysis from './components/AEAnalysis';
 import AEAwards from './components/AEAwards';
-import { Search, Settings, ArrowLeft, LayoutDashboard, ArrowRightLeft, FileBarChart, Loader2 } from 'lucide-react';
+import { Search, Settings, ArrowLeft, LayoutDashboard, ArrowRightLeft, FileBarChart, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
 
 export default function SeniorityAnalyzer() {
   const [pilots, setPilots] = useState([]);
@@ -20,6 +20,8 @@ export default function SeniorityAnalyzer() {
   const [aeData, setAeData] = useState([]);
   const [projectedAssignments, setProjectedAssignments] = useState([]);
   const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const [normalizingIds, setNormalizingIds] = useState(false);
+  const [normalizeResult, setNormalizeResult] = useState(null);
   const [view, setView] = useState(ViewState.LANDING);
   const [activeTab, setActiveTab] = useState(DashboardTab.OVERVIEW);
   const [searchQuery, setSearchQuery] = useState('');
@@ -248,6 +250,51 @@ export default function SeniorityAnalyzer() {
                 <p className="text-slate-600">Upload new monthly CSV files to update the central database.</p>
               </div>
               <FileUpload onDataLoaded={handleDataUpdate} />
+
+              <div className="mt-10 border-t border-slate-200 pt-8">
+                <h3 className="text-lg font-bold text-slate-800 mb-1">Normalize Employee IDs</h3>
+                <p className="text-sm text-slate-500 mb-4">
+                  One-time fix: pads all employee IDs shorter than 6 digits (e.g. <code className="bg-slate-100 px-1 rounded">88347</code> → <code className="bg-slate-100 px-1 rounded">088347</code>) across the pilots, projections, bid data, and AE awards tables. Run this once to fix any mismatches that prevent AE awards from appearing correctly.
+                </p>
+                <button
+                  onClick={async () => {
+                    setNormalizingIds(true);
+                    setNormalizeResult(null);
+                    try {
+                      const result = await dataService.normalizeEmployeeIds();
+                      setNormalizeResult({ success: true, ...result });
+                    } catch (err) {
+                      setNormalizeResult({ success: false, message: err.message });
+                    } finally {
+                      setNormalizingIds(false);
+                    }
+                  }}
+                  disabled={normalizingIds}
+                  className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 disabled:bg-amber-300 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors"
+                >
+                  {normalizingIds ? (
+                    <><Loader2 size={16} className="animate-spin" /> Running…</>
+                  ) : (
+                    <><ShieldCheck size={16} /> Normalize Employee IDs</>
+                  )}
+                </button>
+
+                {normalizeResult && (
+                  <div className={`mt-4 flex items-start gap-2 p-4 rounded-lg border text-sm ${
+                    normalizeResult.success
+                      ? 'bg-green-50 border-green-200 text-green-800'
+                      : 'bg-red-50 border-red-200 text-red-800'
+                  }`}>
+                    {normalizeResult.success ? (
+                      <><ShieldCheck size={16} className="mt-0.5 shrink-0" />
+                      <span>Done. Checked {normalizeResult.tablesUpdated} tables and updated <strong>{normalizeResult.rowsFixed}</strong> row{normalizeResult.rowsFixed !== 1 ? 's' : ''}.</span></>
+                    ) : (
+                      <><AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                      <span>Error: {normalizeResult.message}</span></>
+                    )}
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <PasscodeGate onUnlock={() => setAdminUnlocked(true)} />
