@@ -289,9 +289,9 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
             <p className="text-xs text-slate-500 mb-5">
               As of the most recent AE activity
               {aeImpact.mostRecentAwardDate ? ` (${fmtMonthYear(aeImpact.mostRecentAwardDate)})` : ''}
-              {aeImpact.maxConversionDate
-                ? `, estimated category impact for ${fmtMonthYear(aeImpact.maxConversionDate)}.`
-                : '.'}
+              {aeImpact.maxConversionDate ? (
+                <>, estimated category impact for <strong className="text-slate-700">{fmtMonthYear(aeImpact.maxConversionDate)}</strong>.</>
+              ) : '.'}
             </p>
             <div className="grid grid-cols-2 gap-4">
               {/* Net Seniority Change */}
