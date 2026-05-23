@@ -166,19 +166,9 @@ const PilotStats = ({ pilot, allPilots }) => {
 
         {/* Card 3: Progression Opportunity */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 min-w-0">
-          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">12 Month Movement Outlook</h3>
-          <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
-            <div className="min-w-0">
-              <div className="text-3xl font-bold text-slate-800">{retirementsAhead}</div>
-              <div className="text-xs text-slate-500">Senior pilots retiring in the next 12 months</div>
-            </div>
-            <div className="h-10 w-10 shrink-0 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold">
-              +{retirementsAhead}
-            </div>
-          </div>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Based on mandatory retirements of more senior pilots over the next 12 months, you are projected to move up at least {retirementsAhead} spots on the global seniority list.
-          </p>
+          <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-2">12 Month Movement</h3>
+          <div className="text-3xl font-bold text-slate-800 mb-1">+{retirementsAhead}</div>
+          <div className="text-xs text-slate-500">Projected spots gained from senior retirements</div>
         </div>
       </div>
 
