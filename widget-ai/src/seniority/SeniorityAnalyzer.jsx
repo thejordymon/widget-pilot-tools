@@ -174,6 +174,13 @@ export default function SeniorityAnalyzer() {
         <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 text-red-700 rounded shadow-sm max-w-2xl mx-auto animate-fade-in">
           <p className="font-medium">Error</p>
           <p className="text-sm">{error}</p>
+          <button
+            onClick={() => { setError(null); setView(ViewState.LANDING); setSearchQuery(''); }}
+            className="mt-3 flex items-center gap-1 text-sm font-medium text-red-600 hover:text-red-800 transition-colors"
+          >
+            <ArrowLeft size={14} />
+            Back to search
+          </button>
         </div>
       )}
 
