@@ -319,10 +319,12 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
                 {aeImpact.projectedRank && aeImpact.projectedTotal ? (
                   <p className="text-xs text-slate-500 mt-1">
                     of {aeImpact.projectedTotal} pilots in {aeImpact.targetCategory}
+                    {' '}({((aeImpact.projectedRank / aeImpact.projectedTotal) * 100).toFixed(1)}%)
                   </p>
                 ) : null}
               </div>
             </div>
+            <p className="text-xs text-slate-400 mt-4 text-right">See AE Analysis tab for more detail.</p>
           </div>
         </div>
       )}
