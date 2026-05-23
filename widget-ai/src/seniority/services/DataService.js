@@ -318,42 +318,54 @@ class DataService {
         if (!isSupabaseConfigured()) throw new Error('Supabase not configured');
 
         const TABLES = ['pilots', 'projections', 'bid_data', 'ae_awards'];
-        let totalFixed = 0;
+        let idsFixed = 0;
+        const failures = [];
 
         for (const table of TABLES) {
-            const { data, error } = await supabase
-                .from(table)
-                .select('employee_id');
-
-            if (error) {
-                console.error(`[normalizeEmployeeIds] Error fetching ${table}:`, error);
+            let allData;
+            try {
+                allData = await this.fetchAllRows(table, null, null, 'employee_id');
+            } catch (err) {
+                console.error(`[normalizeEmployeeIds] Failed to fetch ${table}:`, err);
+                failures.push(`fetch ${table}: ${err.message}`);
                 continue;
             }
 
             const shortIds = Array.from(new Set(
-                (data || [])
+                (allData || [])
                     .map(r => r.employee_id)
-                    .filter(id => id && String(id).trim().length < 6 && /^\d+$/.test(String(id).trim()))
+                    .filter(id => {
+                        const s = String(id ?? '').trim();
+                        return s.length > 0 && s.length < 6 && /^\d+$/.test(s);
+                    })
             ));
+
+            console.log(`[normalizeEmployeeIds] ${table}: found ${shortIds.length} short ID(s) to pad`);
 
             for (const shortId of shortIds) {
                 const paddedId = String(shortId).trim().padStart(6, '0');
-                const { error: updateError, count } = await supabase
+                const { error: updateError } = await supabase
                     .from(table)
                     .update({ employee_id: paddedId })
-                    .eq('employee_id', shortId)
-                    .select('employee_id', { count: 'exact', head: true });
+                    .eq('employee_id', shortId);
 
                 if (updateError) {
-                    console.error(`[normalizeEmployeeIds] Error updating ${table} id ${shortId}:`, updateError);
+                    console.error(`[normalizeEmployeeIds] Failed to update ${table} ${shortId}:`, updateError);
+                    failures.push(`update ${table} ${shortId}: ${updateError.message}`);
                 } else {
-                    totalFixed += count || 1;
+                    idsFixed++;
                     console.log(`[normalizeEmployeeIds] ${table}: ${shortId} → ${paddedId}`);
                 }
             }
         }
 
-        return { tablesUpdated: TABLES.length, rowsFixed: totalFixed };
+        if (failures.length > 0) {
+            throw new Error(
+                `Completed with errors (${idsFixed} ID(s) fixed). Failures:\n${failures.join('\n')}`
+            );
+        }
+
+        return { tablesUpdated: TABLES.length, idsFixed };
     }
 
     parseAwardDate(dateStr) {

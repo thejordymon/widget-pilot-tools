@@ -287,7 +287,7 @@ export default function SeniorityAnalyzer() {
                   }`}>
                     {normalizeResult.success ? (
                       <><ShieldCheck size={16} className="mt-0.5 shrink-0" />
-                      <span>Done. Checked {normalizeResult.tablesUpdated} tables and updated <strong>{normalizeResult.rowsFixed}</strong> row{normalizeResult.rowsFixed !== 1 ? 's' : ''}.</span></>
+                      <span>Done. Checked {normalizeResult.tablesUpdated} tables and padded <strong>{normalizeResult.idsFixed}</strong> employee ID{normalizeResult.idsFixed !== 1 ? 's' : ''} to 6 digits.</span></>
                     ) : (
                       <><AlertTriangle size={16} className="mt-0.5 shrink-0" />
                       <span>Error: {normalizeResult.message}</span></>
