@@ -274,6 +274,7 @@ Reroute Pay on Timecard:
 - Reroute pay should appear on the timecard with a ADJ-RRPY code
 - 23.L.8/9 pay will now appear under Rotation Pay items on the timecard with ADJ-L8 or ADJ-L9 code
 - 23.L.8/9 pay will no longer be visible in the reroute section towards the bottom (near GS, IA, QS pay)
+- This only captures Reroute Pay, not the full rotation pay or additional pay items that may likely also change due to the reroute.
 
 You will not assume any information that is not present in the user input text. You may reference the provided documents for more information on reroute pay and definitions. Always clarify if input data is unclear.`;
 
