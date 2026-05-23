@@ -11,7 +11,7 @@ import UpgradeAnalyzer from './components/UpgradeAnalyzer';
 import RetirementAnalysis from './components/RetirementAnalysis';
 import AEAnalysis from './components/AEAnalysis';
 import AEAwards from './components/AEAwards';
-import { Search, Settings, ArrowLeft, LayoutDashboard, ArrowRightLeft, FileBarChart, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Search, Settings, ArrowLeft, LayoutDashboard, ArrowRightLeft, FileBarChart, Loader2 } from 'lucide-react';
 
 export default function SeniorityAnalyzer() {
   const [pilots, setPilots] = useState([]);
@@ -20,10 +20,6 @@ export default function SeniorityAnalyzer() {
   const [aeData, setAeData] = useState([]);
   const [projectedAssignments, setProjectedAssignments] = useState([]);
   const [adminUnlocked, setAdminUnlocked] = useState(false);
-  const [normalizingIds, setNormalizingIds] = useState(false);
-  const [normalizeResult, setNormalizeResult] = useState(null);
-  const [normalizingPilots, setNormalizingPilots] = useState(false);
-  const [normalizePilotsResult, setNormalizePilotsResult] = useState(null);
   const [view, setView] = useState(ViewState.LANDING);
   const [activeTab, setActiveTab] = useState(DashboardTab.OVERVIEW);
   const [searchQuery, setSearchQuery] = useState('');
@@ -252,108 +248,6 @@ export default function SeniorityAnalyzer() {
                 <p className="text-slate-600">Upload new monthly CSV files to update the central database.</p>
               </div>
               <FileUpload onDataLoaded={handleDataUpdate} />
-
-              <div className="mt-10 border-t border-slate-200 pt-8">
-                <h3 className="text-lg font-bold text-slate-800 mb-1">Normalize Employee IDs</h3>
-                <p className="text-sm text-slate-500 mb-4">
-                  One-time fix: pads all employee IDs shorter than 6 digits (e.g. <code className="bg-slate-100 px-1 rounded">88347</code> → <code className="bg-slate-100 px-1 rounded">088347</code>) across the pilots, projections, bid data, and AE awards tables. Run this once to fix any mismatches that prevent AE awards from appearing correctly.
-                </p>
-                <button
-                  onClick={async () => {
-                    setNormalizingIds(true);
-                    setNormalizeResult(null);
-                    try {
-                      const result = await dataService.normalizeEmployeeIds();
-                      setNormalizeResult({ success: true, ...result });
-                    } catch (err) {
-                      setNormalizeResult({ success: false, message: err.message });
-                    } finally {
-                      setNormalizingIds(false);
-                    }
-                  }}
-                  disabled={normalizingIds}
-                  className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 disabled:bg-amber-300 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors"
-                >
-                  {normalizingIds ? (
-                    <><Loader2 size={16} className="animate-spin" /> Running…</>
-                  ) : (
-                    <><ShieldCheck size={16} /> Normalize Employee IDs</>
-                  )}
-                </button>
-
-                {normalizeResult && (
-                  <div className={`mt-4 flex items-start gap-2 p-4 rounded-lg border text-sm ${
-                    normalizeResult.success
-                      ? 'bg-green-50 border-green-200 text-green-800'
-                      : 'bg-red-50 border-red-200 text-red-800'
-                  }`}>
-                    {normalizeResult.success ? (
-                      <><ShieldCheck size={16} className="mt-0.5 shrink-0" />
-                      <span>Done. Checked {normalizeResult.tablesUpdated} tables and padded <strong>{normalizeResult.idsFixed}</strong> employee ID{normalizeResult.idsFixed !== 1 ? 's' : ''} to 6 digits.</span></>
-                    ) : (
-                      <><AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                      <span>Error: {normalizeResult.message}</span></>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-8 border-t border-slate-200 pt-8">
-                <h3 className="text-lg font-bold text-slate-800 mb-1">Fix Pilots Table IDs <span className="ml-2 text-xs font-medium bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">Targeted</span></h3>
-                <p className="text-sm text-slate-500 mb-4">
-                  Scans every row in the <strong>pilots</strong> table, pads short employee IDs to 6 digits using the row's internal ID (more reliable than the general fix above), then reads each row back to verify the change actually saved. Use this if the general normalize above didn't fully fix the pilots table.
-                </p>
-                <button
-                  onClick={async () => {
-                    setNormalizingPilots(true);
-                    setNormalizePilotsResult(null);
-                    try {
-                      const result = await dataService.normalizePilotsTable();
-                      setNormalizePilotsResult({ success: true, ...result });
-                    } catch (err) {
-                      setNormalizePilotsResult({ success: false, message: err.message });
-                    } finally {
-                      setNormalizingPilots(false);
-                    }
-                  }}
-                  disabled={normalizingPilots}
-                  className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition-colors"
-                >
-                  {normalizingPilots ? (
-                    <><Loader2 size={16} className="animate-spin" /> Scanning & fixing pilots…</>
-                  ) : (
-                    <><ShieldCheck size={16} /> Fix Pilots Table IDs</>
-                  )}
-                </button>
-
-                {normalizePilotsResult && (
-                  <div className={`mt-4 p-4 rounded-lg border text-sm ${
-                    normalizePilotsResult.success
-                      ? 'bg-green-50 border-green-200 text-green-800'
-                      : 'bg-red-50 border-red-200 text-red-800'
-                  }`}>
-                    {normalizePilotsResult.success ? (
-                      <div className="flex items-start gap-2">
-                        <ShieldCheck size={16} className="mt-0.5 shrink-0" />
-                        <div>
-                          <p>Fixed <strong>{normalizePilotsResult.rowsFixed}</strong> row{normalizePilotsResult.rowsFixed !== 1 ? 's' : ''}, verified <strong>{normalizePilotsResult.rowsVerified}</strong> in the pilots table.</p>
-                          {normalizePilotsResult.sampleFixed?.length > 0 && (
-                            <p className="mt-1 text-xs text-green-700">Sample: {normalizePilotsResult.sampleFixed.join(', ')}</p>
-                          )}
-                          {normalizePilotsResult.rowsFixed === 0 && (
-                            <p className="mt-1 text-xs text-green-700">No short IDs found — pilots table is already fully normalized, or the IDs may be stored as integers (requires a Supabase column type change to TEXT).</p>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-start gap-2">
-                        <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                        <span>Error: {normalizePilotsResult.message}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
             </>
           ) : (
             <PasscodeGate onUnlock={() => setAdminUnlocked(true)} />
@@ -388,14 +282,6 @@ export default function SeniorityAnalyzer() {
                 className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium transition-colors text-sm"
               >
                 Search
-              </button>
-              <button
-                type="button"
-                onClick={() => setView(ViewState.SETTINGS)}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-500 px-3 py-2 rounded-lg transition-colors"
-                title="Database Management"
-              >
-                <Settings size={16} />
               </button>
             </form>
           </div>
