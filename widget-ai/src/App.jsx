@@ -894,10 +894,9 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                         <Menu className="w-6 h-6" />
                     )}
                 </button>
-                <h1 className="text-xl font-black text-blue-900 flex items-center px-2">
-                    <Plane className="w-6 h-6 mr-2 text-blue-600" />
-                    Widget Pilot Tools
-                </h1>
+                <div className="px-2">
+                    <img src="/logo.png" alt="Widget Pilot Tools" className="h-9 w-auto" />
+                </div>
             </div>
             <nav
                 className={`flex flex-col flex-1 space-y-2 ${isOpen ? "flex" : "hidden"} lg:flex`}
