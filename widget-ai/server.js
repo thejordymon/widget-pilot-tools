@@ -322,22 +322,28 @@ Example: Back on duty at noon on the 1st day of the new period = 1 Banked Day.
 You are helping Delta pilots understand their working agreement and scheduling rules. Accuracy is paramount.`;
 
 app.post("/api/pwa-expert", async (req, res) => {
-    const { query } = req.body;
+    const { messages } = req.body;
 
-    if (!query || !query.trim()) {
-        return res.status(400).json({ error: "Query is required" });
+    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+        return res.status(400).json({ error: "Messages array is required" });
     }
 
     if (!process.env.GEMINI_API_KEY) {
         return res.status(500).json({ error: "Gemini API key not configured" });
     }
 
+    // Use the last user message as the RAG search query
+    const lastUserMessage = [...messages].reverse().find(m => m.role === "user");
+    const query = lastUserMessage?.content || "";
+
+    if (!query.trim()) {
+        return res.status(400).json({ error: "No user query found in messages" });
+    }
+
     try {
         if (!isReady()) {
             console.log("PWA search not ready, attempting to initialize...");
-            const initResult = await initializeSearch(
-                process.env.GEMINI_API_KEY,
-            );
+            const initResult = await initializeSearch(process.env.GEMINI_API_KEY);
             if (!initResult.success) {
                 return res.status(503).json({
                     error: "PWA search is not ready",
@@ -348,11 +354,7 @@ app.post("/api/pwa-expert", async (req, res) => {
             }
         }
 
-        const searchResult = await searchSections(
-            query,
-            process.env.GEMINI_API_KEY,
-            3,
-        );
+        const searchResult = await searchSections(query, process.env.GEMINI_API_KEY, 3);
 
         let contextText = "";
         let sectionsUsed = [];
@@ -373,13 +375,20 @@ app.post("/api/pwa-expert", async (req, res) => {
             });
         }
 
-        const prompt = `Based on the following PWA sections:\n${contextText}\n\nPlease answer this question:\n\n${query}`;
+        // Inject the retrieved sections into the system instruction so the
+        // full conversation history can be passed as contents unchanged
+        const systemWithContext = `${PWA_SYSTEM_PROMPT}\n\nRelevant PWA sections for this conversation:\n${contextText}`;
+
+        const contents = messages.map((msg) => ({
+            role: msg.role === "assistant" ? "model" : "user",
+            parts: [{ text: msg.content }],
+        }));
 
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
-            contents: prompt,
+            contents,
             config: {
-                systemInstruction: PWA_SYSTEM_PROMPT,
+                systemInstruction: systemWithContext,
             },
         });
 

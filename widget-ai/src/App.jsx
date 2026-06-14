@@ -2255,15 +2255,20 @@ const ContractExpert = () => {
             content: input,
         };
 
-        setMessages((prev) => [...prev, userMsg]);
+        const updatedMessages = [...messages, userMsg];
+        setMessages(updatedMessages);
         setInput("");
         setIsLoading(true);
 
         try {
+            const apiMessages = updatedMessages
+                .filter((m) => m.id !== "welcome")
+                .map((m) => ({ role: m.role, content: m.content }));
+
             const res = await fetch("/api/pwa-expert", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ query: userMsg.content }),
+                body: JSON.stringify({ messages: apiMessages }),
             });
 
             if (!res.ok) {
@@ -2299,11 +2304,33 @@ const ContractExpert = () => {
         }
     };
 
+    const handleClearChat = () => {
+        setMessages([
+            {
+                id: "welcome",
+                role: "assistant",
+                content:
+                    "Hello! I'm your PWA Expert. I can answer questions about the Pilot Working Agreement, scheduling rules, reserve, and more. What's your question?",
+            },
+        ]);
+        setInput("");
+    };
+
     return (
         <div className="flex flex-col h-[600px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
             <div className="bg-slate-800 p-4 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-blue-400" />
                 <h3 className="text-white font-medium">PWA Expert</h3>
+                <div className="ml-auto flex items-center gap-3">
+                    {messages.length > 1 && (
+                        <button
+                            onClick={handleClearChat}
+                            className="text-xs text-slate-300 hover:text-white px-2 py-1 border border-slate-600 rounded hover:bg-slate-700 transition-colors"
+                        >
+                            Clear Chat
+                        </button>
+                    )}
+                </div>
             </div>
 
             {documentLoaded === false && (
