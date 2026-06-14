@@ -666,7 +666,7 @@ const App = () => {
             />
             <main className="flex-1 p-4 sm:p-8 overflow-y-auto">
                 <div className="max-w-7xl mx-auto">
-                    {currentPage === "SeniorityAnalyzer" ? (
+                    {["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert"].includes(currentPage) ? (
                         <CurrentComponent />
                     ) : (
                         <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
@@ -2300,14 +2300,10 @@ const ContractExpert = () => {
     };
 
     return (
-        <div className="flex flex-col h-[500px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+        <div className="flex flex-col h-[600px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
             <div className="bg-slate-800 p-4 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-blue-400" />
                 <h3 className="text-white font-medium">PWA Expert</h3>
-                <div className="ml-auto text-xs text-slate-400 flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3" />
-                    <span>Powered by AI</span>
-                </div>
             </div>
 
             {documentLoaded === false && (
@@ -2483,13 +2479,10 @@ const RerouteCalculator = () => {
     };
 
     return (
-        <div className="flex flex-col h-[500px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+        <div className="flex flex-col h-[600px] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
             <div className="bg-slate-800 p-4 flex items-center gap-2">
                 <ArrowRight className="w-5 h-5 text-orange-400" />
                 <h3 className="text-white font-medium">Reroute Calculator</h3>
-                <div className="ml-2 text-[10px] text-slate-500 font-medium uppercase tracking-wider">
-                    Calculate L4 & L8 Reroute Pay Due
-                </div>
                 <div className="ml-auto flex items-center gap-3">
                     {messages.length > 1 && (
                         <button
@@ -2499,10 +2492,6 @@ const RerouteCalculator = () => {
                             Clear Chat
                         </button>
                     )}
-                    <div className="text-xs text-slate-400 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" />
-                        <span>Powered by AI</span>
-                    </div>
                 </div>
             </div>
 
