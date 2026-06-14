@@ -2310,7 +2310,7 @@ const ContractExpert = () => {
                 id: "welcome",
                 role: "assistant",
                 content:
-                    "Hello! I'm your PWA Expert. I can answer questions about the Pilot Working Agreement, scheduling rules, reserve, and more. What's your question?",
+                    "Hello! I'm your PWA Expert. I can answer questions about the Pilot Working Agreement and the Scheduling Reference Handbook — scheduling rules, reserve, reroute, flight/duty limits, vacation, and more. What's your question?",
             },
         ]);
         setInput("");
