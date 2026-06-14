@@ -576,7 +576,7 @@ const HomePage = ({ setCurrentPage }) => {
                     Widget Pilot Tools
                 </h1>
                 <p className="text-lg text-gray-600">
-                    AI Powered Tools for Widgets
+                    Tools for Widgets
                 </p>
             </div>
 
