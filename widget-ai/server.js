@@ -27,7 +27,11 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: "64kb" }));
+// Apply 64kb JSON limit globally, but skip admin upload routes which use their own per-route parser
+app.use((req, res, next) => {
+    if (req.path.startsWith("/api/admin/upload/")) return next();
+    express.json({ limit: "64kb" })(req, res, next);
+});
 
 // --- Rate limiters ---
 
@@ -80,12 +84,23 @@ function verifyAdminToken(token) {
     if (!token) return false;
     const secret = getTokenSecret();
     if (!secret) return false;
-    const parts = token.split(".");
-    if (parts.length !== 2) return false;
-    const [payload, sig] = parts;
-    const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-    if (!crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expected, "hex"))) return false;
-    return Date.now() < parseInt(payload, 10);
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 2) return false;
+        const [payload, sig] = parts;
+        // Validate sig is a valid 64-char hex string (SHA-256 output)
+        if (!/^[0-9a-f]{64}$/i.test(sig)) return false;
+        const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+        const sigBuf = Buffer.from(sig, "hex");
+        const expBuf = Buffer.from(expected, "hex");
+        if (sigBuf.length !== expBuf.length) return false;
+        if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+        const expiry = parseInt(payload, 10);
+        if (!Number.isFinite(expiry)) return false;
+        return Date.now() < expiry;
+    } catch {
+        return false;
+    }
 }
 
 function requireAdminToken(req, res, next) {
