@@ -1,36 +1,33 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, ShieldCheck, AlertCircle } from 'lucide-react';
-
-const SESSION_KEY = 'wpt_admin_unlocked';
+import { hasAdminToken, verifyPasscodeWithServer } from '../services/adminAuth';
 
 const PasscodeGate = ({ onUnlock }) => {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [isShaking, setIsShaking] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+    if (hasAdminToken()) {
       onUnlock();
     }
   }, [onUnlock]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const expected = import.meta.env.VITE_ADMIN_PASSCODE;
-
-    if (!expected) {
-      setError('Admin passcode is not configured.');
-      return;
-    }
-
-    if (code === expected) {
-      sessionStorage.setItem(SESSION_KEY, 'true');
+    setIsLoading(true);
+    setError('');
+    try {
+      await verifyPasscodeWithServer(code);
       onUnlock();
-    } else {
-      setError('Incorrect passcode.');
+    } catch (err) {
+      setError(err.message || 'Incorrect passcode.');
       setCode('');
       setIsShaking(true);
       setTimeout(() => setIsShaking(false), 500);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -52,6 +49,7 @@ const PasscodeGate = ({ onUnlock }) => {
           onChange={(e) => { setCode(e.target.value); setError(''); }}
           className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-center text-lg tracking-widest focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
           autoFocus
+          disabled={isLoading}
         />
         {error && (
           <div className="flex items-center justify-center gap-1 text-red-600 text-sm">
@@ -61,15 +59,17 @@ const PasscodeGate = ({ onUnlock }) => {
         )}
         <button
           type="submit"
-          disabled={!code}
+          disabled={!code || isLoading}
           className={`w-full py-3 rounded-lg font-medium text-white shadow-md transition-all flex items-center justify-center gap-2 ${
-            code
+            code && !isLoading
               ? 'bg-blue-600 hover:bg-blue-700 hover:shadow-lg'
               : 'bg-slate-300 cursor-not-allowed'
           }`}
         >
-          <ShieldCheck size={18} />
-          Unlock
+          {isLoading
+            ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+            : <><ShieldCheck size={18} />Unlock</>
+          }
         </button>
       </form>
 

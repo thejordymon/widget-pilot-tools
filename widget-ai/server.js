@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
+import crypto from "crypto";
 import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import path from "path";
@@ -13,6 +14,13 @@ import {
 } from "./pwaSearchService.js";
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
+import {
+    parseCSV,
+    parseProjectionCSV,
+    parseBidDataCSV,
+    parseAECSV,
+    cleanId,
+} from "./src/seniority/utils/dataProcessor.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,6 +48,82 @@ const feedbackLimiter = rateLimit({
     legacyHeaders: false,
     message: { error: "Too many feedback submissions. Please try again later." },
 });
+
+// Admin auth: 5 attempts per 15 minutes per IP
+const adminAuthLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many login attempts. Please wait before trying again." },
+});
+
+// --- Admin token helpers (HMAC-SHA256, 24-hour expiry) ---
+const ADMIN_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+function getTokenSecret() {
+    const secret = process.env.ADMIN_PASSCODE;
+    if (!secret) return null;
+    return crypto.createHash("sha256").update("wpt-admin-token:" + secret).digest();
+}
+
+function issueAdminToken() {
+    const secret = getTokenSecret();
+    if (!secret) return null;
+    const expiresAt = Date.now() + ADMIN_TOKEN_TTL_MS;
+    const payload = String(expiresAt);
+    const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+    return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(token) {
+    if (!token) return false;
+    const secret = getTokenSecret();
+    if (!secret) return false;
+    const parts = token.split(".");
+    if (parts.length !== 2) return false;
+    const [payload, sig] = parts;
+    const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+    if (!crypto.timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(expected, "hex"))) return false;
+    return Date.now() < parseInt(payload, 10);
+}
+
+function requireAdminToken(req, res, next) {
+    const authHeader = req.headers["authorization"] || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
+    if (!verifyAdminToken(token)) {
+        return res.status(401).json({ error: "Unauthorized. Valid admin token required." });
+    }
+    next();
+}
+
+// Supabase admin client (service-role, server-only)
+function getSupabaseAdmin() {
+    const url = process.env.SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) return null;
+    return createClient(url, key);
+}
+
+function parseAwardDateServer(dateStr) {
+    if (!dateStr) return null;
+    const str = String(dateStr).trim();
+    const dmy = str.match(/^(\d{1,2})([A-Za-z]{3})(\d{2,4})$/);
+    if (dmy) {
+        const day = parseInt(dmy[1], 10);
+        const monthStr = dmy[2].toUpperCase();
+        let year = parseInt(dmy[3], 10);
+        if (year < 100) year += 2000;
+        const months = { JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11 };
+        if (months[monthStr] === undefined) return null;
+        return new Date(Date.UTC(year, months[monthStr], day));
+    }
+    const mdy = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (mdy) return new Date(Date.UTC(parseInt(mdy[3],10), parseInt(mdy[1],10)-1, parseInt(mdy[2],10)));
+    const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (iso) return new Date(str);
+    return null;
+}
 
 const distPath = path.join(__dirname, "dist");
 if (fs.existsSync(distPath)) {
@@ -742,6 +826,218 @@ app.post("/api/feedback", feedbackLimiter, async (req, res) => {
     }
 
     res.json({ success: true });
+});
+
+// =====================================================================
+// Admin API Routes
+// =====================================================================
+
+// POST /api/admin/auth — verify passcode, return signed token
+app.post("/api/admin/auth", adminAuthLimiter, (req, res) => {
+    const { passcode } = req.body;
+    const expected = process.env.ADMIN_PASSCODE;
+
+    if (!expected) {
+        return res.status(500).json({ error: "Admin passcode not configured on server." });
+    }
+    if (!passcode || typeof passcode !== "string") {
+        return res.status(400).json({ error: "Passcode is required." });
+    }
+
+    const passcodeBuffer = Buffer.from(passcode);
+    const expectedBuffer = Buffer.from(expected);
+    const match =
+        passcodeBuffer.length === expectedBuffer.length &&
+        crypto.timingSafeEqual(passcodeBuffer, expectedBuffer);
+
+    if (!match) {
+        return res.status(401).json({ error: "Incorrect passcode." });
+    }
+
+    const token = issueAdminToken();
+    res.json({ token });
+});
+
+// Large body limit only for admin upload routes
+const uploadBodyParser = express.json({ limit: "20mb" });
+
+// POST /api/admin/upload/pilots
+app.post("/api/admin/upload/pilots", uploadBodyParser, requireAdminToken, async (req, res) => {
+    const { csvText } = req.body;
+    if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
+
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return res.status(503).json({ error: "Database not configured." });
+
+    try {
+        const pilots = parseCSV(csvText);
+        if (pilots.length === 0) return res.status(400).json({ error: "No pilot records parsed from CSV." });
+
+        const snapshotDate = new Date().toISOString();
+        const payload = pilots.map(p => ({
+            employee_id: p.employeeId,
+            seniority_number: p.seniorityNumber,
+            name: p.name,
+            base: p.base,
+            fleet: p.fleet,
+            seat: p.seat,
+            hire_date: p.hireDate,
+            retire_date: p.retireDate,
+            snapshot_date: snapshotDate,
+        }));
+
+        const BATCH = 1000;
+        for (let i = 0; i < payload.length; i += BATCH) {
+            const { error } = await supabase.from("pilots").insert(payload.slice(i, i + BATCH));
+            if (error) throw new Error(error.message);
+        }
+        res.json({ success: true, count: payload.length });
+    } catch (err) {
+        console.error("[admin/upload/pilots]", err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// POST /api/admin/upload/projections
+app.post("/api/admin/upload/projections", uploadBodyParser, requireAdminToken, async (req, res) => {
+    const { csvText } = req.body;
+    if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
+
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return res.status(503).json({ error: "Database not configured." });
+
+    try {
+        const projections = parseProjectionCSV(csvText);
+        if (projections.length === 0) return res.status(400).json({ error: "No projection records parsed from CSV." });
+
+        const snapshotDate = new Date().toISOString();
+        const payload = projections.map(p => ({
+            employee_id: p.employeeId,
+            seniority_number: p.seniorityNumber,
+            rank: p.rank,
+            base: p.base,
+            fleet: p.fleet,
+            seat: p.seat,
+            snapshot_date: snapshotDate,
+        }));
+
+        const BATCH = 1000;
+        for (let i = 0; i < payload.length; i += BATCH) {
+            const { error } = await supabase.from("projections").insert(payload.slice(i, i + BATCH));
+            if (error) throw new Error(error.message);
+        }
+        res.json({ success: true, count: payload.length });
+    } catch (err) {
+        console.error("[admin/upload/projections]", err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// POST /api/admin/upload/bid-data
+app.post("/api/admin/upload/bid-data", uploadBodyParser, requireAdminToken, async (req, res) => {
+    const { csvText } = req.body;
+    if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
+
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return res.status(503).json({ error: "Database not configured." });
+
+    try {
+        const bids = parseBidDataCSV(csvText);
+        if (bids.length === 0) return res.status(400).json({ error: "No bid records parsed from CSV." });
+
+        const snapshotDate = new Date().toISOString();
+        const periods = Array.from(new Set(bids.map(b => b.period)));
+        for (const period of periods) {
+            const { error } = await supabase.from("bid_data").delete().eq("period", period);
+            if (error) throw new Error(`Delete failed for period ${period}: ${error.message}`);
+        }
+
+        const payload = bids.map(b => ({
+            employee_id: b.employeeId,
+            seniority_number: b.seniorityNumber,
+            period: b.period,
+            base: b.base,
+            fleet: b.fleet,
+            seat: b.seat,
+            is_line_holder: b.isLineHolder,
+            has_vacation: b.hasVacation,
+            snapshot_date: snapshotDate,
+        }));
+
+        const BATCH = 1000;
+        for (let i = 0; i < payload.length; i += BATCH) {
+            const { error } = await supabase.from("bid_data").insert(payload.slice(i, i + BATCH));
+            if (error) throw new Error(error.message);
+        }
+        res.json({ success: true, count: payload.length });
+    } catch (err) {
+        console.error("[admin/upload/bid-data]", err);
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// POST /api/admin/upload/ae-awards
+app.post("/api/admin/upload/ae-awards", uploadBodyParser, requireAdminToken, async (req, res) => {
+    const { csvText } = req.body;
+    if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
+
+    const supabase = getSupabaseAdmin();
+    if (!supabase) return res.status(503).json({ error: "Database not configured." });
+
+    try {
+        const aeData = parseAECSV(csvText);
+        if (aeData.length === 0) {
+            return res.status(400).json({
+                error: 'No AE award records could be parsed. Verify the CSV has "Award Date" and "Awd Type" header columns.',
+            });
+        }
+
+        const awardDates = Array.from(new Set(aeData.map(d => d.awardDate)));
+        for (const date of awardDates) {
+            const parsed = parseAwardDateServer(date);
+            if (!parsed) continue;
+            const isoDate = parsed.toISOString().split("T")[0];
+            const { error } = await supabase.from("ae_awards").delete().eq("award_date", isoDate);
+            if (error) throw new Error(`Delete failed for ${isoDate}: ${error.message}`);
+        }
+
+        const payload = aeData.map(d => {
+            const pDate = parseAwardDateServer(d.awardDate);
+            return {
+                award_date: pDate ? pDate.toISOString().split("T")[0] : null,
+                award_type: d.awardType,
+                category: d.category,
+                base: d.base,
+                fleet: d.fleet,
+                seat: d.seat,
+                employee_id: d.employeeId,
+                name: d.name,
+                seniority_number: d.seniorityNumber,
+                conv_out_of_seq: d.convOutOfSeq,
+                previous_category: d.previousCategory,
+                bypass_award: d.bypassAward,
+                training_month: d.trainingMonth,
+                conversion_date: d.conversionDate ? d.conversionDate.toISOString().split("T")[0] : null,
+                outside_flying_hours: d.outsideFlyingHours,
+            };
+        }).filter(d => d.award_date !== null);
+
+        if (payload.length === 0) {
+            return res.status(400).json({
+                error: `Parsed ${aeData.length} record(s) but none had a recognizable award date. Dates found: ${awardDates.join(", ")}`,
+            });
+        }
+
+        const BATCH = 1000;
+        for (let i = 0; i < payload.length; i += BATCH) {
+            const { error } = await supabase.from("ae_awards").insert(payload.slice(i, i + BATCH));
+            if (error) throw new Error(error.message);
+        }
+        res.json({ success: true, count: payload.length });
+    } catch (err) {
+        console.error("[admin/upload/ae-awards]", err);
+        res.status(500).json({ error: err.message });
+    }
 });
 
 if (fs.existsSync(distPath)) {

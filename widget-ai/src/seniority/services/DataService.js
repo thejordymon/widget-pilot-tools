@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 import { parseCSV, parseProjectionCSV, parseBidDataCSV, parseAECSV, cleanId } from '../utils/dataProcessor';
 import { DEFAULT_SENIORITY_LIST, DEFAULT_PROJECTION_LIST } from '../utils/defaultData';
 import { PROJECTION_LIST_CSV } from '../seniority_data/data';
+import { adminUpload } from './adminAuth';
 
 const FALLBACK_FILES = {
     pilots: 'seniority_data/February%202026%20Seniority%20List(Seniority).csv',
@@ -75,31 +76,8 @@ class DataService {
     }
 
     async uploadPilots(csvText) {
-        const pilots = parseCSV(csvText);
-
-        if (isSupabaseConfigured()) {
-            const snapshotDate = new Date().toISOString();
-            const dbPayload = pilots.map(p => ({
-                employee_id: p.employeeId,
-                seniority_number: p.seniorityNumber,
-                name: p.name,
-                base: p.base,
-                fleet: p.fleet,
-                seat: p.seat,
-                hire_date: p.hireDate,
-                retire_date: p.retireDate,
-                snapshot_date: snapshotDate
-            }));
-
-            const BATCH_SIZE = 1000;
-            for (let i = 0; i < dbPayload.length; i += BATCH_SIZE) {
-                const batch = dbPayload.slice(i, i + BATCH_SIZE);
-                const { error } = await supabase.from('pilots').insert(batch);
-                if (error) console.error("Error inserting pilots batch:", error);
-            }
-        } else {
-            console.log("Supabase not configured. Data parsed locally but not persisted.");
-        }
+        const result = await adminUpload('/api/admin/upload/pilots', csvText);
+        console.log(`[Admin] Pilots upload complete: ${result.count} records written.`);
     }
 
     async fetchLatestProjections() {
@@ -124,23 +102,8 @@ class DataService {
     }
 
     async uploadProjections(csvText) {
-        const projections = parseProjectionCSV(csvText);
-        if (isSupabaseConfigured()) {
-            const snapshotDate = new Date().toISOString();
-            const dbPayload = projections.map(p => ({
-                employee_id: p.employeeId,
-                seniority_number: p.seniorityNumber,
-                rank: p.rank,
-                base: p.base,
-                fleet: p.fleet,
-                seat: p.seat,
-                snapshot_date: snapshotDate
-            }));
-            const BATCH_SIZE = 1000;
-            for (let i = 0; i < dbPayload.length; i += BATCH_SIZE) {
-                await supabase.from('projections').insert(dbPayload.slice(i, i + BATCH_SIZE));
-            }
-        }
+        const result = await adminUpload('/api/admin/upload/projections', csvText);
+        console.log(`[Admin] Projections upload complete: ${result.count} records written.`);
     }
 
     async fetchLatestBidData() {
@@ -156,40 +119,8 @@ class DataService {
     }
 
     async uploadBidData(csvText) {
-        const bids = parseBidDataCSV(csvText);
-        if (bids.length === 0) return;
-
-        if (isSupabaseConfigured()) {
-            const snapshotDate = new Date().toISOString();
-            const periods = Array.from(new Set(bids.map(b => b.period)));
-
-            for (const period of periods) {
-                const { error } = await supabase
-                    .from('bid_data')
-                    .delete()
-                    .eq('period', period);
-                if (error) {
-                    console.error(`Error deleting existing bid data for period ${period}:`, error);
-                }
-            }
-
-            const dbPayload = bids.map(b => ({
-                employee_id: b.employeeId,
-                seniority_number: b.seniorityNumber,
-                period: b.period,
-                base: b.base,
-                fleet: b.fleet,
-                seat: b.seat,
-                is_line_holder: b.isLineHolder,
-                has_vacation: b.hasVacation,
-                snapshot_date: snapshotDate
-            }));
-
-            const BATCH_SIZE = 1000;
-            for (let i = 0; i < dbPayload.length; i += BATCH_SIZE) {
-                await supabase.from('bid_data').insert(dbPayload.slice(i, i + BATCH_SIZE));
-            }
-        }
+        const result = await adminUpload('/api/admin/upload/bid-data', csvText);
+        console.log(`[Admin] Bid data upload complete: ${result.count} records written.`);
     }
 
     async fetchProjectedAssignments() {
@@ -261,77 +192,9 @@ class DataService {
     }
 
     async uploadAEData(csvText) {
-        const aeData = parseAECSV(csvText);
-        if (aeData.length === 0) {
-            throw new Error(
-                'No AE award records could be parsed from this file. ' +
-                'Please verify the CSV contains the expected header row with "Award Date" and "Awd Type" columns.'
-            );
-        }
-
-        if (isSupabaseConfigured()) {
-            const awardDates = Array.from(new Set(aeData.map(d => d.awardDate)));
-            const unparsableDates = [];
-
-            for (const date of awardDates) {
-                const parsedDate = this.parseAwardDate(date);
-                if (!parsedDate) {
-                    unparsableDates.push(date);
-                    console.error(`Could not parse award date: ${date}`);
-                    continue;
-                }
-                const isoDate = parsedDate.toISOString().split('T')[0];
-                const { error: deleteError } = await supabase
-                    .from('ae_awards')
-                    .delete()
-                    .eq('award_date', isoDate);
-                if (deleteError) {
-                    console.error("Error deleting existing AE data:", deleteError);
-                    throw new Error(`Database error while clearing old AE data: ${deleteError.message}`);
-                }
-            }
-
-            const dbPayload = aeData.map(d => {
-                const pDate = this.parseAwardDate(d.awardDate);
-                return {
-                    award_date: pDate ? pDate.toISOString().split('T')[0] : null,
-                    award_type: d.awardType,
-                    category: d.category,
-                    base: d.base,
-                    fleet: d.fleet,
-                    seat: d.seat,
-                    employee_id: d.employeeId,
-                    name: d.name,
-                    seniority_number: d.seniorityNumber,
-                    conv_out_of_seq: d.convOutOfSeq,
-                    previous_category: d.previousCategory,
-                    bypass_award: d.bypassAward,
-                    training_month: d.trainingMonth,
-                    conversion_date: d.conversionDate ? d.conversionDate.toISOString().split('T')[0] : null,
-                    outside_flying_hours: d.outsideFlyingHours
-                };
-            }).filter(d => d.award_date !== null);
-
-            if (dbPayload.length === 0) {
-                throw new Error(
-                    `Parsed ${aeData.length} record(s) but none had a recognizable award date. ` +
-                    `Dates found: ${[...new Set(aeData.map(d => d.awardDate))].join(', ')}. ` +
-                    `Expected format: DDMMMYY (e.g. 16JUL26).`
-                );
-            }
-
-            const BATCH_SIZE = 1000;
-            for (let i = 0; i < dbPayload.length; i += BATCH_SIZE) {
-                const batch = dbPayload.slice(i, i + BATCH_SIZE);
-                const { error } = await supabase.from('ae_awards').insert(batch);
-                if (error) {
-                    throw new Error(`Database error while inserting AE records: ${error.message}`);
-                }
-            }
-
-            return dbPayload.length;
-        }
-        return 0;
+        const result = await adminUpload('/api/admin/upload/ae-awards', csvText);
+        console.log(`[Admin] AE upload complete: ${result.count} records written.`);
+        return result.count;
     }
 
     parseAwardDate(dateStr) {

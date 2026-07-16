@@ -2,8 +2,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ViewState, DashboardTab } from './types';
 import { dataService } from './services/DataService';
-import { isSupabaseConfigured } from './services/supabase';
-import { parseAECSV } from './utils/dataProcessor';
 import FileUpload from './components/FileUpload';
 import PasscodeGate from './components/PasscodeGate';
 import PilotStats from './components/PilotStats';
@@ -100,15 +98,9 @@ export default function SeniorityAnalyzer() {
       let newProjAssignments = [];
 
       if (aeCsvText && aeCsvText.trim().length > 0) {
-          if (isSupabaseConfigured()) {
-              const rowCount = await dataService.uploadAEData(aeCsvText);
-              console.log(`[Admin] AE upload complete: ${rowCount} records written.`);
-              newAeData = await dataService.fetchLatestAEData();
-              newProjAssignments = await dataService.fetchProjectedAssignments();
-          } else {
-              console.log("Parsing AE Data locally...");
-              newAeData = parseAECSV(aeCsvText);
-          }
+          await dataService.uploadAEData(aeCsvText);
+          newAeData = await dataService.fetchLatestAEData();
+          newProjAssignments = await dataService.fetchProjectedAssignments();
       } else {
           newAeData = await dataService.fetchLatestAEData();
           newProjAssignments = await dataService.fetchProjectedAssignments();
