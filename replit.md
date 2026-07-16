@@ -160,7 +160,7 @@ The Seniority Analyzer tool allows pilots to look up seniority data, upgrade pro
 - Falls back to bundled CSV data when Supabase is unavailable
 - Dependencies: `@supabase/supabase-js`, `recharts`
 - Wired into `App.jsx` with TrendingUp icon in sidebar
-- **Admin passcode gate**: The database upload/management screen (Settings view) is gated behind a server-side passcode check. `PasscodeGate.jsx` calls `POST /api/admin/auth` with the passcode; the server verifies it against the `ADMIN_PASSCODE` secret (server-only, never sent to the browser) using constant-time comparison and returns a signed HMAC-SHA256 token (24-hr TTL). The token is stored in `sessionStorage` via `widget-ai/src/seniority/services/adminAuth.js`. All data upload calls (`/api/admin/upload/{pilots,projections,bid-data,ae-awards}`) require a valid `Authorization: Bearer <token>` header verified server-side. The old `VITE_ADMIN_PASSCODE` client-side secret is no longer used.
+- **Admin passcode gate**: The database upload/management screen (Settings view) is gated behind a server-side passcode check. `PasscodeGate.jsx` calls `POST /api/admin/auth` with the passcode; the server verifies it against the `ADMIN_PASSCODE` secret (server-only, never sent to the browser) using constant-time comparison and returns a signed HMAC-SHA256 token (24-hr TTL). The token is stored in `sessionStorage` via `widget-ai/src/seniority/services/adminAuth.js`. All data upload calls (`/api/admin/upload/{pilots,projections,bid-data,ae-awards}`) require a valid `Authorization: Bearer <token>` header verified server-side.
 
 ### Notes for Development
 - Time Card Summarizer is fully functional
