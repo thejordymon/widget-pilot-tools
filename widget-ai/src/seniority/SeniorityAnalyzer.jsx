@@ -101,7 +101,8 @@ export default function SeniorityAnalyzer() {
 
       if (aeCsvText && aeCsvText.trim().length > 0) {
           if (isSupabaseConfigured()) {
-              await dataService.uploadAEData(aeCsvText);
+              const rowCount = await dataService.uploadAEData(aeCsvText);
+              console.log(`[Admin] AE upload complete: ${rowCount} records written.`);
               newAeData = await dataService.fetchLatestAEData();
               newProjAssignments = await dataService.fetchProjectedAssignments();
           } else {
@@ -128,7 +129,7 @@ export default function SeniorityAnalyzer() {
       setError(null);
     } catch (e) {
       console.error(e);
-      setError("Failed to process or upload data.");
+      setError(e.message || "Failed to process or upload data.");
     } finally {
         setIsLoading(false);
     }

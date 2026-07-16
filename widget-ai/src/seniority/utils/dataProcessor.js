@@ -37,7 +37,10 @@ export const parseAECSV = (csvText) => {
   let startIdx = -1;
 
   for (let i = 0; i < lines.length; i++) {
-     if (lines[i].toLowerCase().includes('award date') && lines[i].toLowerCase().includes('awd type')) {
+     const lower = lines[i].toLowerCase();
+     const hasAwardDate = lower.includes('award date') || lower.includes('award_date');
+     const hasAwardType = lower.includes('awd type') || lower.includes('award type') || lower.includes('awd_type') || lower.includes('award_type');
+     if (hasAwardDate && hasAwardType) {
        startIdx = i + 1;
        break;
      }

@@ -262,14 +262,21 @@ class DataService {
 
     async uploadAEData(csvText) {
         const aeData = parseAECSV(csvText);
-        if (aeData.length === 0) return;
+        if (aeData.length === 0) {
+            throw new Error(
+                'No AE award records could be parsed from this file. ' +
+                'Please verify the CSV contains the expected header row with "Award Date" and "Awd Type" columns.'
+            );
+        }
 
         if (isSupabaseConfigured()) {
             const awardDates = Array.from(new Set(aeData.map(d => d.awardDate)));
+            const unparsableDates = [];
 
             for (const date of awardDates) {
                 const parsedDate = this.parseAwardDate(date);
                 if (!parsedDate) {
+                    unparsableDates.push(date);
                     console.error(`Could not parse award date: ${date}`);
                     continue;
                 }
@@ -280,7 +287,7 @@ class DataService {
                     .eq('award_date', isoDate);
                 if (deleteError) {
                     console.error("Error deleting existing AE data:", deleteError);
-                    throw deleteError;
+                    throw new Error(`Database error while clearing old AE data: ${deleteError.message}`);
                 }
             }
 
@@ -305,13 +312,26 @@ class DataService {
                 };
             }).filter(d => d.award_date !== null);
 
+            if (dbPayload.length === 0) {
+                throw new Error(
+                    `Parsed ${aeData.length} record(s) but none had a recognizable award date. ` +
+                    `Dates found: ${[...new Set(aeData.map(d => d.awardDate))].join(', ')}. ` +
+                    `Expected format: DDMMMYY (e.g. 16JUL26).`
+                );
+            }
+
             const BATCH_SIZE = 1000;
             for (let i = 0; i < dbPayload.length; i += BATCH_SIZE) {
                 const batch = dbPayload.slice(i, i + BATCH_SIZE);
                 const { error } = await supabase.from('ae_awards').insert(batch);
-                if (error) console.error("Error inserting AE batch:", error);
+                if (error) {
+                    throw new Error(`Database error while inserting AE records: ${error.message}`);
+                }
             }
+
+            return dbPayload.length;
         }
+        return 0;
     }
 
     parseAwardDate(dateStr) {
