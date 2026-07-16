@@ -335,17 +335,40 @@ class DataService {
     }
 
     parseAwardDate(dateStr) {
-        const match = dateStr.match(/^(\d{1,2})([A-Za-z]{3})(\d{2,4})$/);
-        if (!match) return null;
-        const day = parseInt(match[1], 10);
-        const monthStr = match[2].toUpperCase();
-        let year = parseInt(match[3], 10);
-        if (year < 100) year += 2000;
-        const months = {
-            JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
-            JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
-        };
-        return new Date(Date.UTC(year, months[monthStr], day));
+        if (!dateStr) return null;
+        const str = String(dateStr).trim();
+
+        // Format: DDMMMYY or DDMMMYYYY  (e.g. 16JUL26 or 16JUL2026)
+        const dmy = str.match(/^(\d{1,2})([A-Za-z]{3})(\d{2,4})$/);
+        if (dmy) {
+            const day = parseInt(dmy[1], 10);
+            const monthStr = dmy[2].toUpperCase();
+            let year = parseInt(dmy[3], 10);
+            if (year < 100) year += 2000;
+            const months = {
+                JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+                JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
+            };
+            if (months[monthStr] === undefined) return null;
+            return new Date(Date.UTC(year, months[monthStr], day));
+        }
+
+        // Format: M/D/YYYY or MM/DD/YYYY  (e.g. 7/15/2026)
+        const mdy = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if (mdy) {
+            const month = parseInt(mdy[1], 10) - 1;
+            const day = parseInt(mdy[2], 10);
+            const year = parseInt(mdy[3], 10);
+            return new Date(Date.UTC(year, month, day));
+        }
+
+        // Format: YYYY-MM-DD  (ISO)
+        const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (iso) {
+            return new Date(str);
+        }
+
+        return null;
     }
 
     async fetchLocalPilots() {

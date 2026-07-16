@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import rateLimit from "express-rate-limit";
 import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import path from "path";
@@ -18,7 +19,27 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "64kb" }));
+
+// --- Rate limiters ---
+
+// AI endpoints: 30 requests per 15 minutes per IP
+const aiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many requests. Please wait a few minutes and try again." },
+});
+
+// Feedback endpoint: 5 submissions per hour per IP
+const feedbackLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many feedback submissions. Please try again later." },
+});
 
 const distPath = path.join(__dirname, "dist");
 if (fs.existsSync(distPath)) {
@@ -325,11 +346,20 @@ Example: Back on duty at noon on the 1st day of the new period = 1 Banked Day.
 
 You are helping Delta pilots understand their working agreement and scheduling rules. Accuracy is paramount.`;
 
-app.post("/api/pwa-expert", async (req, res) => {
+app.post("/api/pwa-expert", aiLimiter, async (req, res) => {
     const { messages } = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
         return res.status(400).json({ error: "Messages array is required" });
+    }
+
+    if (messages.length > 40) {
+        return res.status(400).json({ error: "Conversation history too long." });
+    }
+
+    const totalLen = messages.reduce((sum, m) => sum + (typeof m.content === "string" ? m.content.length : 0), 0);
+    if (totalLen > 32000) {
+        return res.status(400).json({ error: "Message content exceeds allowed length." });
     }
 
     if (!process.env.GEMINI_API_KEY) {
@@ -412,11 +442,20 @@ app.post("/api/pwa-expert", async (req, res) => {
     }
 });
 
-app.post("/api/reroute-calculator", async (req, res) => {
+app.post("/api/reroute-calculator", aiLimiter, async (req, res) => {
     const { messages } = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
         return res.status(400).json({ error: "Messages array is required" });
+    }
+
+    if (messages.length > 40) {
+        return res.status(400).json({ error: "Conversation history too long." });
+    }
+
+    const totalLen = messages.reduce((sum, m) => sum + (typeof m.content === "string" ? m.content.length : 0), 0);
+    if (totalLen > 32000) {
+        return res.status(400).json({ error: "Message content exceeds allowed length." });
     }
 
     if (!process.env.GEMINI_API_KEY) {
@@ -485,11 +524,15 @@ Rules for Flight Log:
 - Convert all currency strings to clean numbers.
 - Keep "HH:MM" format for durations. If a duration is missing, use "0:00".`;
 
-app.post("/api/pas-normalize", async (req, res) => {
+app.post("/api/pas-normalize", aiLimiter, async (req, res) => {
     const { rawText } = req.body;
 
     if (!rawText || !rawText.trim()) {
         return res.status(400).json({ error: "Raw text is required" });
+    }
+
+    if (rawText.length > 50000) {
+        return res.status(400).json({ error: "Input text exceeds allowed length." });
     }
 
     if (!process.env.GEMINI_API_KEY) {
@@ -597,8 +640,12 @@ app.post("/api/pas-normalize", async (req, res) => {
 
 const VALID_CATEGORIES = ["Bug", "Suggestion", "General"];
 
-app.post("/api/feedback", async (req, res) => {
+app.post("/api/feedback", feedbackLimiter, async (req, res) => {
     const { category, message, name, contact } = req.body;
+
+    if (message && message.length > 5000) {
+        return res.status(400).json({ error: "Message is too long." });
+    }
 
     if (!message || !message.trim()) {
         return res.status(400).json({ error: "Message is required" });
