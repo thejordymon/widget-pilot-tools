@@ -1,0 +1,1 @@
+- [Pilot snapshot query scale](pilot-snapshot-query-scale.md) — retained history can overwhelm browser pagination; bound concurrency and prefer database-side latest-per-ID.

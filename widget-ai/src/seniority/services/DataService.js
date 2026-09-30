@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { parseCSV, parseProjectionCSV, parseBidDataCSV, parseAECSV, cleanId } from '../utils/dataProcessor';
+import { parseCSV, parseProjectionCSV, parseBidDataCSV, parseAECSV, cleanId, selectLatestPilotSnapshotRows } from '../utils/dataProcessor';
 import { DEFAULT_SENIORITY_LIST, DEFAULT_PROJECTION_LIST } from '../utils/defaultData';
 import { PROJECTION_LIST_CSV } from '../seniority_data/data';
 import { adminUpload } from './adminAuth';
@@ -11,7 +11,7 @@ const FALLBACK_FILES = {
 
 class DataService {
 
-    async fetchAllRows(tableName, matchColumn, matchValue, selectColumns = '*', orderByColumn, secondaryOrderByColumn) {
+    async fetchAllRows(tableName, matchColumn, matchValue, selectColumns = '*') {
         let allRows = [];
         let from = 0;
         const step = 1000;
@@ -24,13 +24,6 @@ class DataService {
                 .from(tableName)
                 .select(selectColumns)
                 .range(from, from + step - 1);
-
-            if (orderByColumn) {
-                query = query.order(orderByColumn, { ascending: false });
-            }
-            if (secondaryOrderByColumn) {
-                query = query.order(secondaryOrderByColumn, { ascending: true });
-            }
 
             if (matchColumn && matchValue) {
                 query = query.eq(matchColumn, matchValue);
@@ -59,26 +52,55 @@ class DataService {
         return allRows;
     }
 
+    async fetchPilotSnapshots() {
+        const pageSize = 1000;
+        const concurrentPages = 8;
+        const fetchPage = (from, includeCount = false) => supabase
+            .from('pilots')
+            .select('*', includeCount ? { count: 'exact' } : undefined)
+            .order('snapshot_date', { ascending: false, nullsFirst: false })
+            .order('employee_id', { ascending: true })
+            .order('id', { ascending: true })
+            .range(from, from + pageSize - 1);
+
+        console.log('[DataService] Fetching all rows for pilots...');
+        const { data: firstPage, count, error: firstError } = await fetchPage(0, true);
+        if (firstError) throw firstError;
+        if (count === null) throw new Error('Could not count pilot snapshots.');
+
+        const rows = firstPage || [];
+        for (let from = pageSize; from < count; from += pageSize * concurrentPages) {
+            const offsets = Array.from(
+                { length: Math.min(concurrentPages, Math.ceil((count - from) / pageSize)) },
+                (_, index) => from + index * pageSize
+            );
+            const pages = await Promise.all(offsets.map(offset => fetchPage(offset)));
+            for (const page of pages) {
+                if (page.error) throw page.error;
+                rows.push(...(page.data || []));
+            }
+        }
+        console.log(`[DataService] Completed fetch for pilots. Total rows: ${rows.length}`);
+        return rows;
+    }
+
     async fetchLatestPilots() {
+        if (this.pendingPilotLoad) return this.pendingPilotLoad;
+        const load = this.loadLatestPilots();
+        this.pendingPilotLoad = load;
+        try {
+            return await load;
+        } finally {
+            if (this.pendingPilotLoad === load) this.pendingPilotLoad = null;
+        }
+    }
+
+    async loadLatestPilots() {
         if (isSupabaseConfigured()) {
             try {
-                const rows = await this.fetchAllRows(
-                    'pilots',
-                    undefined,
-                    undefined,
-                    '*',
-                    'snapshot_date',
-                    'employee_id'
-                );
+                const rows = await this.fetchPilotSnapshots();
                 if (rows.length > 0) {
-                    const latestPilotByEmployeeId = new Map();
-                    for (const row of rows) {
-                        const employeeId = cleanId(row.employee_id);
-                        if (employeeId && !latestPilotByEmployeeId.has(employeeId)) {
-                            latestPilotByEmployeeId.set(employeeId, row);
-                        }
-                    }
-                    return Array.from(latestPilotByEmployeeId.values()).map(this.mapDbPilotToAppPilot);
+                    return selectLatestPilotSnapshotRows(rows).map(this.mapDbPilotToAppPilot);
                 }
             } catch (err) {
                 console.warn("Database fetch failed, falling back to local.", err);
@@ -89,6 +111,7 @@ class DataService {
 
     async uploadPilots(csvText) {
         const result = await adminUpload('/api/admin/upload/pilots', csvText);
+        this.pendingPilotLoad = null;
         console.log(`[Admin] Pilots upload complete: ${result.count} records written.`);
     }
 
