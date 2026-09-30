@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { parseCSV, parseProjectionCSV, parseBidDataCSV, parseAECSV, cleanId, selectLatestPilotSnapshotRows } from '../utils/dataProcessor';
+import { parseCSV, parseProjectionCSV, parseBidDataCSV, parseAECSV, cleanId, selectLatestPilotSnapshotRows, excludeRetiredPilotRows } from '../utils/dataProcessor';
 import { DEFAULT_SENIORITY_LIST, DEFAULT_PROJECTION_LIST } from '../utils/defaultData';
 import { PROJECTION_LIST_CSV } from '../seniority_data/data';
 import { adminUpload } from './adminAuth';
@@ -84,6 +84,36 @@ class DataService {
         return rows;
     }
 
+    async fetchLatestPilotRows() {
+        const pageSize = 1000;
+        const concurrentPages = 4;
+        const fetchPage = (from, includeCount = false) => supabase
+            .from('v_latest_pilots')
+            .select('*', includeCount ? { count: 'exact' } : undefined)
+            .order('id', { ascending: true })
+            .range(from, from + pageSize - 1);
+
+        const started = performance.now();
+        const { data: firstPage, count, error: firstError } = await fetchPage(0, true);
+        if (firstError) throw firstError;
+        if (count === null) throw new Error('Could not count latest pilots.');
+
+        const rows = firstPage || [];
+        for (let from = pageSize; from < count; from += pageSize * concurrentPages) {
+            const offsets = Array.from(
+                { length: Math.min(concurrentPages, Math.ceil((count - from) / pageSize)) },
+                (_, index) => from + index * pageSize
+            );
+            const pages = await Promise.all(offsets.map(offset => fetchPage(offset)));
+            for (const page of pages) {
+                if (page.error) throw page.error;
+                rows.push(...(page.data || []));
+            }
+        }
+        console.log(`[DataService] Loaded ${rows.length} latest pilots in ${Math.round(performance.now() - started)}ms.`);
+        return rows;
+    }
+
     async fetchLatestPilots() {
         if (this.pendingPilotLoad) return this.pendingPilotLoad;
         const load = this.loadLatestPilots();
@@ -98,9 +128,17 @@ class DataService {
     async loadLatestPilots() {
         if (isSupabaseConfigured()) {
             try {
-                const rows = await this.fetchPilotSnapshots();
+                let rows;
+                try {
+                    rows = await this.fetchLatestPilotRows();
+                } catch (error) {
+                    // Older installations may not have applied the view yet.
+                    if (error.code !== 'PGRST205' && error.code !== '42P01') throw error;
+                    console.warn('[DataService] Latest-pilots view missing; using historical snapshot pagination.');
+                    rows = excludeRetiredPilotRows(selectLatestPilotSnapshotRows(await this.fetchPilotSnapshots()));
+                }
                 if (rows.length > 0) {
-                    return selectLatestPilotSnapshotRows(rows).map(this.mapDbPilotToAppPilot);
+                    return rows.map(this.mapDbPilotToAppPilot);
                 }
             } catch (err) {
                 console.warn("Database fetch failed, falling back to local.", err);

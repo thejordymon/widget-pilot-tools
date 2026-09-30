@@ -42,6 +42,11 @@ export const selectLatestPilotSnapshotRows = (newestFirstRows) => {
   return Array.from(latestRowByEmployeeId.values());
 };
 
+// Apply after latest-row selection, not before: an older unretired row must
+// never replace a newer row whose retirement date has passed.
+export const excludeRetiredPilotRows = (rows, today = new Date().toISOString().slice(0, 10)) =>
+  rows.filter(row => !row.retire_date || String(row.retire_date).slice(0, 10) >= today);
+
 export const parseAECSV = (csvText) => {
   const lines = csvText.trim().split('\n');
   const aeData = [];
