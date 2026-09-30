@@ -31,6 +31,17 @@ export const cleanId = (id) => {
   return stripped.padStart(6, '0');
 };
 
+export const selectLatestPilotSnapshotRows = (newestFirstRows) => {
+  const latestRowByEmployeeId = new Map();
+  for (const row of newestFirstRows) {
+    const employeeId = cleanId(row.employee_id);
+    if (employeeId && !latestRowByEmployeeId.has(employeeId)) {
+      latestRowByEmployeeId.set(employeeId, row);
+    }
+  }
+  return Array.from(latestRowByEmployeeId.values());
+};
+
 export const parseAECSV = (csvText) => {
   const lines = csvText.trim().split('\n');
   const aeData = [];

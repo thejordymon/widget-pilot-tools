@@ -11,7 +11,7 @@ const FALLBACK_FILES = {
 
 class DataService {
 
-    async fetchAllRows(tableName, matchColumn, matchValue, selectColumns = '*') {
+    async fetchAllRows(tableName, matchColumn, matchValue, selectColumns = '*', orderByColumn, secondaryOrderByColumn) {
         let allRows = [];
         let from = 0;
         const step = 1000;
@@ -24,6 +24,13 @@ class DataService {
                 .from(tableName)
                 .select(selectColumns)
                 .range(from, from + step - 1);
+
+            if (orderByColumn) {
+                query = query.order(orderByColumn, { ascending: false });
+            }
+            if (secondaryOrderByColumn) {
+                query = query.order(secondaryOrderByColumn, { ascending: true });
+            }
 
             if (matchColumn && matchValue) {
                 query = query.eq(matchColumn, matchValue);
@@ -55,18 +62,23 @@ class DataService {
     async fetchLatestPilots() {
         if (isSupabaseConfigured()) {
             try {
-                const { data: latest } = await supabase
-                    .from('pilots')
-                    .select('snapshot_date')
-                    .order('snapshot_date', { ascending: false })
-                    .limit(1)
-                    .single();
-
-                if (latest) {
-                    const data = await this.fetchAllRows('pilots', 'snapshot_date', latest.snapshot_date);
-                    if (data) {
-                        return data.map(this.mapDbPilotToAppPilot);
+                const rows = await this.fetchAllRows(
+                    'pilots',
+                    undefined,
+                    undefined,
+                    '*',
+                    'snapshot_date',
+                    'employee_id'
+                );
+                if (rows.length > 0) {
+                    const latestPilotByEmployeeId = new Map();
+                    for (const row of rows) {
+                        const employeeId = cleanId(row.employee_id);
+                        if (employeeId && !latestPilotByEmployeeId.has(employeeId)) {
+                            latestPilotByEmployeeId.set(employeeId, row);
+                        }
                     }
+                    return Array.from(latestPilotByEmployeeId.values()).map(this.mapDbPilotToAppPilot);
                 }
             } catch (err) {
                 console.warn("Database fetch failed, falling back to local.", err);
