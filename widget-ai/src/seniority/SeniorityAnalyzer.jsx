@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ViewState, DashboardTab } from './types';
 import { dataService } from './services/DataService';
+import { trackEvent } from '../utils/analytics';
 import FileUpload from './components/FileUpload';
 import PasscodeGate from './components/PasscodeGate';
 import PilotStats from './components/PilotStats';
@@ -33,12 +34,18 @@ export default function SeniorityAnalyzer() {
     return /^\d+$/.test(trimmed) ? trimmed.padStart(6, '0') : trimmed;
   };
 
+  const selectTab = (tab) => {
+    if (activeTab !== tab) trackEvent('seniority_tab_opened', { tab: tab.toLowerCase() });
+    setActiveTab(tab);
+  };
+
   useEffect(() => {
     if (!isLoading && waitingForData && pendingQuery.current) {
       setWaitingForData(false);
       const query = normalizeEmpId(pendingQuery.current);
       pendingQuery.current = null;
       const found = pilots.find(p => p.employeeId === query);
+      trackEvent('seniority_lookup', { result: found ? 'found' : 'not_found' });
       if (found) {
         setSelectedPilot(found);
         setError(null);
@@ -117,6 +124,15 @@ export default function SeniorityAnalyzer() {
       const newBids = await dataService.fetchLatestBidData();
       setBidData(newBids);
 
+      const uploaded = {
+        pilots: Boolean(csvText?.trim()),
+        projections: Boolean(projectionCsvText?.trim()),
+        bid_data: Boolean(bidCsvText?.trim()),
+        ae_awards: Boolean(aeCsvText?.trim())
+      };
+      if (Object.values(uploaded).some(Boolean)) {
+        trackEvent('seniority_upload_completed', uploaded);
+      }
       setView(ViewState.LANDING);
       setError(null);
     } catch (e) {
@@ -139,6 +155,7 @@ export default function SeniorityAnalyzer() {
 
     const query = normalizeEmpId(searchQuery);
     const found = pilots.find(p => p.employeeId === query);
+    trackEvent('seniority_lookup', { result: found ? 'found' : 'not_found' });
 
     if (found) {
       setSelectedPilot(found);
@@ -289,7 +306,7 @@ export default function SeniorityAnalyzer() {
           {/* Tabs */}
           <div className="flex space-x-1 bg-slate-200/50 p-1 rounded-xl mb-6 overflow-x-auto">
             <button
-              onClick={() => setActiveTab(DashboardTab.OVERVIEW)}
+              onClick={() => selectTab(DashboardTab.OVERVIEW)}
               className={`flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
                 activeTab === DashboardTab.OVERVIEW
                   ? 'bg-white text-blue-700 shadow-sm'
@@ -300,7 +317,7 @@ export default function SeniorityAnalyzer() {
               Overview
             </button>
             <button
-              onClick={() => setActiveTab(DashboardTab.CATEGORY_CHANGE)}
+              onClick={() => selectTab(DashboardTab.CATEGORY_CHANGE)}
               className={`flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
                 activeTab === DashboardTab.CATEGORY_CHANGE
                   ? 'bg-white text-blue-700 shadow-sm'
@@ -311,7 +328,7 @@ export default function SeniorityAnalyzer() {
               Category Change
             </button>
             <button
-              onClick={() => setActiveTab(DashboardTab.AE_ANALYSIS)}
+              onClick={() => selectTab(DashboardTab.AE_ANALYSIS)}
               className={`flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
                 activeTab === DashboardTab.AE_ANALYSIS
                   ? 'bg-white text-blue-700 shadow-sm'
@@ -322,7 +339,7 @@ export default function SeniorityAnalyzer() {
               AE Analysis
             </button>
             <button
-              onClick={() => setActiveTab(DashboardTab.AE_AWARDS)}
+              onClick={() => selectTab(DashboardTab.AE_AWARDS)}
               className={`flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
                 activeTab === DashboardTab.AE_AWARDS
                   ? 'bg-white text-blue-700 shadow-sm'

@@ -33,6 +33,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import PASAnalyzer from "./pas/PASAnalyzer";
 import SeniorityAnalyzer from "./seniority/SeniorityAnalyzer";
+import { trackEvent } from "./utils/analytics";
 
 // --- TIME CARD DATA ---
 const defaultTimeCardText = `*************SAMPLE TIME CARD****************
@@ -597,7 +598,10 @@ const ToolCard = ({ tool, onNavigate }) => {
     const Icon = tool.icon;
     return (
         <div
-            onClick={() => onNavigate(tool.id)}
+            onClick={() => {
+                trackEvent("tool_opened", { tool: tool.id, location: "home_card" });
+                onNavigate(tool.id);
+            }}
             className={`${tool.color} border-2 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-200 cursor-pointer`}
         >
             <Icon className="w-10 h-10 text-blue-600 mb-3" />
@@ -719,6 +723,7 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
                 throw new Error((data.error || "Submission failed") + detail);
             }
             setStatus("success");
+            trackEvent("feedback_submitted", { category });
             setTimeout(() => {
                 onClose();
             }, 2000);
@@ -908,6 +913,9 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                     <button
                         key={tool.id}
                         onClick={() => {
+                            if (tool.id !== "Home" && tool.id !== currentPage) {
+                                trackEvent("tool_opened", { tool: tool.id, location: "sidebar" });
+                            }
                             setCurrentPage(tool.id);
                             setIsOpen(false);
                         }}
@@ -2284,6 +2292,7 @@ const ContractExpert = () => {
             };
             setMessages((prev) => [...prev, botMsg]);
             setDocumentLoaded(result.documentLoaded);
+            trackEvent("pwa_answered");
         } catch (error) {
             console.error(error);
             const errorMsg = {
@@ -2473,6 +2482,7 @@ const RerouteCalculator = () => {
                 content: result.answer,
             };
             setMessages((prev) => [...prev, botMsg]);
+            trackEvent("reroute_answered");
         } catch (error) {
             console.error(error);
             const errorMsg = {

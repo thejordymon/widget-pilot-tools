@@ -1,1 +1,2 @@
 - [Pilot snapshot query scale](pilot-snapshot-query-scale.md) — retained history can overwhelm browser pagination; bound concurrency and prefer database-side latest-per-ID.
+- [Calculator analytics signals](calculator-analytics-signals.md) — do not count render-time sample or default calculations as completed user analyses.

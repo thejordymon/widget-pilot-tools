@@ -19,6 +19,7 @@ import DataTable from './DataTable';
 import PayAnalyticsView from './PayAnalyticsView';
 import { readFileAsText, downloadCSV } from './csvUtils';
 import { normalizeStatement } from './normalizationService';
+import { trackEvent } from '../utils/analytics';
 
 const PASAnalyzer = ({ onBack }) => {
   const [files, setFiles] = useState([]);
@@ -50,6 +51,7 @@ const PASAnalyzer = ({ onBack }) => {
       }
       setNormalizedData(results);
       setView('preview');
+      if (results.length > 0) trackEvent('pas_analysis_completed', { file_count: results.length });
     } catch (error) {
       console.error("Processing error", error);
       alert("Error parsing statements. Please check file format.");
@@ -94,6 +96,7 @@ const PASAnalyzer = ({ onBack }) => {
     if (flights.length > 0) {
       const headers = Object.keys(flights[0]);
       downloadCSV(flights, headers, 'consolidated_flight_log.csv');
+      trackEvent('pas_flight_log_downloaded');
     }
   };
 
