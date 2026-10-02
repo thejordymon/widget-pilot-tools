@@ -1,0 +1,30 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "N0d_Tj82wYO1GPckU48cI"
+uri = "file://.local/outputs/pilot-tool-opens.chart.html"
+type = "text"
+title = "Seniority Analyzer leads with 15 opens"
+description = "Tool opening events during the last seven days."
+logical_id = "c5c12653-3d4e-4797-a630-80645b3bce11"
+content_hash = "sha256:c7ccb3a86f6d1259e05cd783973f1c6c0c1e46f1c56474c8b2a21a14fd8a9878"
+size = 3162
+mtime_ms = 1790966922564
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:2849b05c-5e55-4755-b6d0-b36cb0b3dcce/c5c12653-3d4e-4797-a630-80645b3bce11/7c513b1c-62f9-4d3e-b047-a3e3ec5390a8"
+storage_version_token = "1790966923302909"
+content_type = "text/html;profile=replit-chart"
+
+[[outputs]]
+id = "zbUa0AnUSMGhMmUIEO8Zz"
+uri = "file://.local/outputs/pilot-visit-funnel.chart.html"
+type = "text"
+title = "20 of 59 visits reached a tracked action"
+description = "Ordered visit-to-action progression within 30 minutes."
+logical_id = "446546bf-c233-4b33-871e-f4aa945444ab"
+content_hash = "sha256:3f6921e679b8c769fa51bb05c981a3189ad9b05b5431d76a40b98a9e63665b70"
+size = 2989
+mtime_ms = 1790966924820
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:2849b05c-5e55-4755-b6d0-b36cb0b3dcce/446546bf-c233-4b33-871e-f4aa945444ab/7317d059-62ec-44e9-a596-bcaef105377b"
+storage_version_token = "1790966925108409"
+content_type = "text/html;profile=replit-chart"
