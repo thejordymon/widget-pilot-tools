@@ -583,6 +583,35 @@ const HomePage = ({ setCurrentPage }) => {
 
     return (
         <div className="space-y-8">
+            <button
+                type="button"
+                onClick={() => {
+                    trackEvent("tool_opened", {
+                        tool: "WidgetAccept",
+                        location: "home_banner",
+                    });
+                    setCurrentPage("WidgetAccept");
+                }}
+                className="group flex w-full flex-col gap-3 rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-blue-50 p-5 text-left shadow-sm transition hover:border-teal-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-200 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5"
+                aria-label="New tool alert: WidgetAccept, auto accept for Quick Slips. Check it out."
+            >
+                <span className="flex items-start gap-3">
+                    <PhoneCall className="mt-1 h-5 w-5 shrink-0 text-teal-700" aria-hidden="true" />
+                    <span>
+                        <span className="block text-xs font-bold uppercase tracking-[0.14em] text-teal-800">
+                            New tool alert
+                        </span>
+                        <span className="mt-1 block text-base font-bold text-slate-900 sm:text-lg">
+                            WidgetAccept — Auto Accept for Quick Slips
+                        </span>
+                    </span>
+                </span>
+                <span className="inline-flex items-center gap-2 pl-8 text-sm font-bold text-blue-800 sm:pl-0">
+                    Check it out
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                </span>
+            </button>
+
             <div className="text-center mb-8">
                 <h1 className="text-4xl font-bold text-gray-900 mb-3">
                     Widget Pilot Tools
