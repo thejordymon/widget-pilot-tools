@@ -79,11 +79,24 @@ export function Friendly() {
                         <h1 className="max-w-3xl text-[2.35rem] font-bold leading-[1.08] tracking-[-0.045em] text-[#183b3c] sm:text-5xl">
                             Auto Accept for Quick Slips
                         </h1>
-                        <p className="mt-5 max-w-2xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">
-                            WidgetAccept answers ARCOS
-                            Quick Slip callouts on a private phone number and
-                            takes care of the acceptance steps. You choose when
-                            coverage is on.
+                        <p className="mb-3 mt-5 text-xs font-bold uppercase tracking-[0.13em] text-[#638078]">
+                            Why I built it
+                        </p>
+                        <p className="max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">
+                            Did you know that about 40% of Quick Slips are
+                            covered between 10 p.m. and 6 a.m.? Have you ever woken
+                            up to 15 missed ARCOS calls, even though you were
+                            ready to fly and only missed them because you were
+                            asleep? Sometimes, the trip doesn’t even report
+                            until the afternoon.
+                        </p>
+                        <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">
+                            That’s the problem I wanted to solve, so I built
+                            WidgetAccept. With coverage on, it answers ARCOS
+                            Quick Slip callouts on a private WidgetAccept
+                            number and accepts on your behalf. It can’t
+                            guarantee you’ll be awarded the trip, but you
+                            don’t have to stay awake just to answer the call.
                         </p>
                         <p className="mt-3 text-sm leading-6 text-[#71817c]">
                             It’s its own subscription. Widget Pilot Tools still
