@@ -83,7 +83,7 @@ export function Friendly() {
                             Why I built it
                         </p>
                         <p className="max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">Did you know that ~40% of Quick Slips are covered between 10 p.m. and 6 a.m.? Have you ever woken up to 15 missed ARCOS calls that you would have accepted but you were asleep? Often, the trip doesn’t even report until the afternoon!</p>
-                        <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">That’s why I built WidgetAccept. It answers the ARCOS Quick Slip call and accepts it on your behalf. It can’t guarantee you’ll be awarded the trip, but you don’t have to wake up every 20 minutes during the night just to respond to the callout.</p>
+                        <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8 font-semibold">That’s why I built WidgetAccept. It answers the ARCOS Quick Slip call and accepts it on your behalf. It can’t guarantee you’ll be awarded the trip, but you don’t have to wake up every 20 minutes during the night just to respond to the callout.</p>
                         <p className="mt-3 text-sm leading-6 text-[#71817c]">
                             It’s its own subscription. Widget Pilot Tools still
                             works anonymously, with no WidgetAccept account.
