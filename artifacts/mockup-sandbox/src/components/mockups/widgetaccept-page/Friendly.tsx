@@ -6,7 +6,6 @@ import {
     Clock3,
     ExternalLink,
     Info,
-    ShieldCheck,
 } from "lucide-react";
 
 const OFFER_URL = "https://widgetaccept.com/offers/widgetpilot-tools";
@@ -84,10 +83,6 @@ export function Friendly() {
                                 <p className="mt-4 max-w-2xl text-sm leading-6 text-[#526765]">The link below will take you to WidgetAccept to create your account. The offer will apply automatically.</p>
                             </div>
                             <div className="rounded-2xl border border-[#cfe2da] bg-white p-5">
-                                <div className="flex items-center gap-2 text-sm font-bold text-[#244d47]">
-                                    <ShieldCheck className="h-4 w-4 text-[#087d70]" aria-hidden="true" />
-                                    The important bits, up front
-                                </div>
                                 <ul className="mt-4 space-y-2.5 text-sm leading-5 text-[#526765]">
                                     <li className="flex gap-2">
                                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#087d70]" aria-hidden="true" />
