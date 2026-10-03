@@ -573,6 +573,15 @@ const HomePage = ({ setCurrentPage }) => {
             color: "bg-teal-50 border-teal-200",
         },
     ];
+    const premiumTools = [
+        {
+            id: "WidgetAccept",
+            name: "WidgetAccept",
+            icon: PhoneCall,
+            description: "Auto accept for Quick Slip callouts.",
+            color: "bg-blue-50 border-blue-200",
+        },
+    ];
 
     return (
         <div className="space-y-8">
@@ -595,38 +604,19 @@ const HomePage = ({ setCurrentPage }) => {
                 ))}
             </div>
 
-            <section aria-labelledby="optional-service-title" className="mt-10 border-t border-slate-200 pt-8">
-                <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Optional service</p>
-                        <h2 id="optional-service-title" className="mt-1 text-xl font-bold text-slate-900">A separate tool for Quick Slip coverage</h2>
-                    </div>
-                    <p className="text-sm text-slate-500">Not part of the free tools above</p>
+            <section aria-labelledby="premium-tools-title" className="mt-10 border-t border-gray-200 pt-8">
+                <h2 id="premium-tools-title" className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-400">
+                    Premium Tools
+                </h2>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    {premiumTools.map((tool) => (
+                        <ToolCard
+                            key={tool.id}
+                            tool={tool}
+                            onNavigate={setCurrentPage}
+                        />
+                    ))}
                 </div>
-                <a
-                    href="/widgetaccept"
-                    onClick={(event) => {
-                        event.preventDefault();
-                        setCurrentPage("WidgetAccept");
-                    }}
-                    className="group flex flex-col gap-5 rounded-2xl border-2 border-blue-200 bg-blue-50/70 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 sm:flex-row sm:items-center sm:justify-between sm:p-6"
-                >
-                    <div className="flex items-start gap-4">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm">
-                            <PhoneCall className="h-6 w-6" aria-hidden="true" />
-                        </div>
-                        <div>
-                            <div className="mb-2 flex flex-wrap items-center gap-2">
-                                <h3 className="text-lg font-bold text-slate-900">WidgetAccept</h3>
-                                <span className="rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-800">Separate subscription</span>
-                            </div>
-                            <p className="text-sm text-slate-700">Auto accept for Quick Slip callouts.</p>
-                        </div>
-                    </div>
-                    <span className="inline-flex items-center gap-2 self-start rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition group-hover:bg-blue-800 sm:self-auto">
-                        Learn about WidgetAccept <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                </a>
             </section>
         </div>
     );
@@ -1123,7 +1113,7 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                 {optionalTools.length > 0 && (
                     <div className="mt-3 border-t border-slate-200 pt-3">
                         <div className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-blue-700">
-                            Optional service
+                            Premium Tools
                         </div>
                         {optionalTools.map((tool) => (
                             <button
@@ -1141,7 +1131,6 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                             >
                                 <tool.icon className="mr-3 h-5 w-5" aria-hidden="true" />
                                 <span className="truncate">{tool.name}</span>
-                                <span className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold ${currentPage === tool.id ? "bg-white/20 text-white" : "bg-white text-blue-800"}`}>Separate</span>
                             </button>
                         ))}
                     </div>
