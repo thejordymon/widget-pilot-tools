@@ -20,6 +20,10 @@ import {
     TrendingUp,
     MessageSquare,
     ChevronDown,
+    PhoneCall,
+    ShieldCheck,
+    ArrowUpRight,
+    Check,
 } from "lucide-react";
 import {
     calculateBackOnDuty,
@@ -590,6 +594,40 @@ const HomePage = ({ setCurrentPage }) => {
                     />
                 ))}
             </div>
+
+            <section aria-labelledby="optional-service-title" className="mt-10 border-t border-slate-200 pt-8">
+                <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Optional service</p>
+                        <h2 id="optional-service-title" className="mt-1 text-xl font-bold text-slate-900">A separate tool for Quick Slip coverage</h2>
+                    </div>
+                    <p className="text-sm text-slate-500">Not part of the free tools above</p>
+                </div>
+                <a
+                    href="/widgetaccept"
+                    onClick={(event) => {
+                        event.preventDefault();
+                        setCurrentPage("WidgetAccept");
+                    }}
+                    className="group flex flex-col gap-5 rounded-2xl border-2 border-blue-200 bg-blue-50/70 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+                >
+                    <div className="flex items-start gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm">
+                            <PhoneCall className="h-6 w-6" aria-hidden="true" />
+                        </div>
+                        <div>
+                            <div className="mb-2 flex flex-wrap items-center gap-2">
+                                <h3 className="text-lg font-bold text-slate-900">WidgetAccept</h3>
+                                <span className="rounded-full border border-blue-200 bg-white px-2.5 py-1 text-xs font-semibold text-blue-800">Separate subscription</span>
+                            </div>
+                            <p className="text-sm text-slate-700">Auto accept for Quick Slip callouts.</p>
+                        </div>
+                    </div>
+                    <span className="inline-flex items-center gap-2 self-start rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition group-hover:bg-blue-800 sm:self-auto">
+                        Learn about WidgetAccept <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                </a>
+            </section>
         </div>
     );
 };
@@ -613,8 +651,158 @@ const ToolCard = ({ tool, onNavigate }) => {
     );
 };
 
+const WIDGETACCEPT_OFFER_URL = "https://widgetaccept.com/offers/widgetpilot-tools";
+const pageFromPath = () =>
+    window.location.pathname === "/widgetaccept" ? "WidgetAccept" : "Home";
+
+const WidgetAcceptPage = () => {
+    const steps = [
+        "Create your WidgetAccept account and start the trial if eligible.",
+        "Activate your plan and claim your private WidgetAccept number.",
+        "Add that number to ARCOS following WidgetAccept's setup guide, then turn coverage on when you want it.",
+    ];
+    const faqs = [
+        {
+            question: "Is this included with Widget Pilot Tools?",
+            answer: "No. WidgetAccept is a separate optional subscription. The existing tools remain available without a WidgetAccept account.",
+        },
+        {
+            question: "Does it accept every ARCOS call?",
+            answer: "No. It handles Quick Slip callouts only, not all coverage types.",
+        },
+        {
+            question: "Do I need a discount code?",
+            answer: "No. Use the offer link; WidgetAccept confirms the approved price and applies it automatically when you subscribe.",
+        },
+        {
+            question: "Can I get another free trial if I had one before?",
+            answer: "The existing introductory-trial checks apply. Eligibility is confirmed by WidgetAccept; using this referral link does not bypass them.",
+        },
+        {
+            question: "What happens when the offer closes?",
+            answer: "New discounted enrollment stops. Existing enrolled subscriptions keep their $30/month rate while they continue. WidgetAccept shows current availability before checkout.",
+        },
+        {
+            question: "Can I cancel?",
+            answer: "Yes, from WidgetAccept's Stripe billing portal. WidgetAccept shows the effective cancellation date. A later new subscription is subject to offers then available.",
+        },
+    ];
+
+    return (
+        <article className="mx-auto max-w-5xl space-y-8">
+            <header className="overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+                <div className="grid gap-8 p-6 sm:p-9 md:grid-cols-[1fr_auto] md:items-center md:p-12">
+                    <div>
+                        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-blue-800">
+                            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                            Separate, optional subscription
+                        </div>
+                        <h1 className="max-w-2xl text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl md:text-5xl">
+                            Sleep through the Quick Slip call.
+                        </h1>
+                        <p className="mt-5 max-w-2xl text-base leading-7 text-slate-700 sm:text-lg">
+                            WidgetAccept answers ARCOS Quick Slip callouts on a private phone number and handles the acceptance steps for you. It is a separate subscription service; using Widget Pilot Tools does not require a WidgetAccept account.
+                        </p>
+                    </div>
+                    <div className="hidden h-36 w-36 items-center justify-center rounded-[2rem] border border-blue-100 bg-white/80 text-blue-700 shadow-sm md:flex">
+                        <PhoneCall className="h-16 w-16" strokeWidth={1.4} aria-hidden="true" />
+                    </div>
+                </div>
+            </header>
+
+            <section aria-labelledby="how-it-works" className="grid gap-6 md:grid-cols-[0.85fr_1.15fr]">
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-700">A few simple steps</p>
+                    <h2 id="how-it-works" className="mt-2 text-2xl font-bold text-slate-900">How it works</h2>
+                    <ol className="mt-6 space-y-5">
+                        {steps.map((step, index) => (
+                            <li key={step} className="flex gap-4">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-800">{index + 1}</span>
+                                <p className="pt-1 text-sm leading-6 text-slate-700">{step}</p>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+                <aside className="flex flex-col justify-between rounded-2xl border border-amber-200 bg-amber-50/80 p-6 sm:p-8" aria-label="Service scope">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-800">Know the scope</p>
+                        <h2 className="mt-2 text-2xl font-bold text-slate-900">Quick Slip callouts only.</h2>
+                        <p className="mt-4 text-sm leading-6 text-slate-700">Other callout types are not accepted. WidgetAccept does not guarantee that you will be awarded a trip.</p>
+                    </div>
+                    <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200/80 bg-white/70 p-4 text-sm leading-6 text-slate-700">
+                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+                        You decide when to turn coverage on.
+                    </div>
+                </aside>
+            </section>
+
+            <section aria-labelledby="community-offer" className="overflow-hidden rounded-2xl border-2 border-blue-200 bg-blue-50/70">
+                <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-800">Widget Pilot Tools community rate</p>
+                        <h2 id="community-offer" className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">$30<span className="text-lg font-semibold text-slate-600">/month</span></h2>
+                        <p className="mt-1 text-sm font-semibold text-blue-800">40% below WidgetAccept's standard $50/month rate.</p>
+                        <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-700">Eligible customers receive a 7-day free trial. After the trial, the subscription renews at $30/month unless canceled. A payment method is required.</p>
+                    </div>
+                    <div className="w-full rounded-xl border border-blue-200 bg-white p-5 lg:max-w-xs">
+                        <p className="text-sm font-bold text-slate-900">Keep the rate while you continue</p>
+                        <p className="mt-2 text-sm leading-6 text-slate-600">Keep the $30/month rate for as long as your subscription continues, even after new enrollment closes.</p>
+                    </div>
+                </div>
+                <div className="border-t border-blue-200 bg-white/65 px-6 py-5 sm:px-8">
+                    <ul className="grid gap-x-8 gap-y-3 text-sm leading-6 text-slate-700 md:grid-cols-2">
+                        <li>Enrollment is temporary, with no announced end date.</li>
+                        <li>This is not a lifetime discount per person, and a new subscription after the previous one ends is not guaranteed the same rate.</li>
+                        <li>Existing active subscribers are not automatically repriced by this link.</li>
+                        <li>Cancel through WidgetAccept's Stripe billing portal. Cancel before the trial ends to avoid the first subscription charge.</li>
+                    </ul>
+                    <div className="mt-6">
+                        <a
+                            href={WIDGETACCEPT_OFFER_URL}
+                            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 text-center text-base font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-blue-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300 sm:w-auto"
+                        >
+                            Get the $30/month community offer
+                            <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+                        </a>
+                        <p className="mt-3 max-w-xl text-xs leading-5 text-slate-600">You'll continue to WidgetAccept to create an account and confirm the current offer before checkout.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section aria-labelledby="widgetaccept-faq" className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-700">Good to know</p>
+                <h2 id="widgetaccept-faq" className="mt-2 text-2xl font-bold text-slate-900">Questions, answered.</h2>
+                <div className="mt-5 divide-y divide-slate-200">
+                    {faqs.map(({ question, answer }) => (
+                        <details key={question} className="group py-4">
+                            <summary className="cursor-pointer list-none pr-8 text-sm font-semibold text-slate-900 transition-colors hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
+                                <span className="flex items-center justify-between gap-4">{question}<ChevronDown className="h-4 w-4 shrink-0 text-blue-600 transition-transform group-open:rotate-180" aria-hidden="true" /></span>
+                            </summary>
+                            <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">{answer}</p>
+                        </details>
+                    ))}
+                </div>
+            </section>
+        </article>
+    );
+};
+
 const App = () => {
-    const [currentPage, setCurrentPage] = useState("Home");
+    const [currentPage, setCurrentPageState] = useState(pageFromPath);
+
+    const setCurrentPage = (page) => {
+        const targetPath = page === "WidgetAccept" ? "/widgetaccept" : "/";
+        if (window.location.pathname !== targetPath) {
+            window.history.pushState({ page }, "", targetPath);
+        }
+        setCurrentPageState(page);
+    };
+
+    useEffect(() => {
+        const syncPageWithPath = () => setCurrentPageState(pageFromPath());
+        window.addEventListener("popstate", syncPageWithPath);
+        return () => window.removeEventListener("popstate", syncPageWithPath);
+    }, []);
 
     const tools = [
         { id: "Home", name: "Home", icon: Home },
@@ -636,30 +824,35 @@ const App = () => {
             name: "Seniority Analyzer",
             icon: TrendingUp,
         },
+        { id: "WidgetAccept", name: "WidgetAccept", icon: PhoneCall, separate: true },
     ];
 
-    const CurrentComponent = useMemo(() => {
+    const renderCurrentPage = () => {
         switch (currentPage) {
             case "Home":
-                return () => <HomePage setCurrentPage={setCurrentPage} />;
+                return <HomePage setCurrentPage={setCurrentPage} />;
+            case "WidgetAccept":
+                return <WidgetAcceptPage />;
             case "TimeCardSummarizer":
-                return TimeCardSummarizer;
+                return <TimeCardSummarizer />;
             case "PaybackDayCalculator":
-                return PaybackDayCalculator;
+                return <PaybackDayCalculator />;
             case "ContractExpert":
-                return ContractExpert;
+                return <ContractExpert />;
             case "RerouteCalculator":
-                return RerouteCalculator;
+                return <RerouteCalculator />;
             case "PASAnalyzerPro":
-                return () => (
+                return (
                     <PASAnalyzer onBack={() => setCurrentPage("Home")} />
                 );
             case "SeniorityAnalyzer":
-                return SeniorityAnalyzer;
+                return <SeniorityAnalyzer />;
             default:
-                return () => <HomePage setCurrentPage={setCurrentPage} />;
+                return <HomePage setCurrentPage={setCurrentPage} />;
         }
-    }, [currentPage, setCurrentPage]);
+    };
+
+    const currentPageContent = renderCurrentPage();
 
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-sans">
@@ -670,11 +863,11 @@ const App = () => {
             />
             <main className="flex-1 p-4 sm:p-8 overflow-y-auto">
                 <div className="max-w-7xl mx-auto">
-                    {["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert"].includes(currentPage) ? (
-                        <CurrentComponent />
+                    {["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert", "WidgetAccept"].includes(currentPage) ? (
+                        currentPageContent
                     ) : (
                         <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
-                            <CurrentComponent />
+                            {currentPageContent}
                         </div>
                     )}
                 </div>
@@ -882,6 +1075,8 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
 const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
+    const pilotTools = tools.filter((tool) => !tool.separate);
+    const optionalTools = tools.filter((tool) => tool.separate);
     return (
         <div className="lg:w-72 lg:flex lg:flex-col bg-white shadow-xl border-r border-gray-200 p-4 relative z-20">
             <FeedbackPanel
@@ -909,7 +1104,7 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                 <div className="text-sm font-semibold text-gray-400 uppercase mb-3 px-4 pt-2">
                     Pilot Tools
                 </div>
-                {tools.map((tool) => (
+                {pilotTools.map((tool) => (
                     <button
                         key={tool.id}
                         onClick={() => {
@@ -925,6 +1120,32 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                         <span className="truncate">{tool.name}</span>
                     </button>
                 ))}
+                {optionalTools.length > 0 && (
+                    <div className="mt-3 border-t border-slate-200 pt-3">
+                        <div className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-blue-700">
+                            Optional service
+                        </div>
+                        {optionalTools.map((tool) => (
+                            <button
+                                key={tool.id}
+                                onClick={() => {
+                                    setCurrentPage(tool.id);
+                                    setIsOpen(false);
+                                }}
+                                aria-current={currentPage === tool.id ? "page" : undefined}
+                                className={`flex w-full items-center rounded-xl border px-4 py-3 text-left transition duration-200 ease-in-out ${
+                                    currentPage === tool.id
+                                        ? "border-blue-600 bg-blue-600 font-bold text-white shadow-md shadow-blue-200"
+                                        : "border-blue-100 bg-blue-50/70 text-blue-900 hover:border-blue-200 hover:bg-blue-100"
+                                }`}
+                            >
+                                <tool.icon className="mr-3 h-5 w-5" aria-hidden="true" />
+                                <span className="truncate">{tool.name}</span>
+                                <span className={`ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold ${currentPage === tool.id ? "bg-white/20 text-white" : "bg-white text-blue-800"}`}>Separate</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div className="border-t border-gray-200 pt-3 mt-1">
                     <button
                         onClick={() => {
