@@ -5,5 +5,6 @@ export const modules: ModuleMap = {
   "./components/mockups/widget-home/CategorizedHub.tsx": () => import("../components/mockups/widget-home/CategorizedHub.tsx"),
   "./components/mockups/widget-home/CommandCenter.tsx": () => import("../components/mockups/widget-home/CommandCenter.tsx"),
   "./components/mockups/widget-home/MinimalDock.tsx": () => import("../components/mockups/widget-home/MinimalDock.tsx"),
-  "./components/mockups/widgetaccept-page/Current.tsx": () => import("../components/mockups/widgetaccept-page/Current.tsx")
+  "./components/mockups/widgetaccept-page/Current.tsx": () => import("../components/mockups/widgetaccept-page/Current.tsx"),
+  "./components/mockups/widgetaccept-page/Friendly.tsx": () => import("../components/mockups/widgetaccept-page/Friendly.tsx")
 };
