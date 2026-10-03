@@ -77,7 +77,7 @@ export function Friendly() {
                             A separate, optional service
                         </div>
                         <h1 className="max-w-3xl text-[2.35rem] font-bold leading-[1.08] tracking-[-0.045em] text-[#183b3c] sm:text-5xl">
-                            Quick Slip calls, handled for you.
+                            Auto Accept for Quick Slips
                         </h1>
                         <p className="mt-5 max-w-2xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">
                             WidgetAccept answers ARCOS
