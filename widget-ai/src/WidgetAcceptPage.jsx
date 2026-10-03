@@ -1,28 +1,9 @@
 import {
     ArrowRight,
     Check,
-    ChevronDown,
-    Clock3,
-    ExternalLink,
-    Info,
 } from "lucide-react";
 
 const OFFER_URL = "https://widgetaccept.com/offers/widgetpilot-tools";
-
-const terms = [
-    {
-        title: "Who can try it?",
-        text: "Eligible customers get a 7-day free trial. A payment method is required. WidgetAccept’s existing trial eligibility checks still apply, and this offer link can’t bypass them.",
-    },
-    {
-        title: "How long is the community rate around?",
-        text: "Enrollment is temporary, but there’s no announced end date. WidgetAccept shows current availability before checkout. If you enroll, your $30/month rate continues while that subscription stays active, even if new enrollment closes. This isn’t a lifetime discount per person; a later new subscription isn’t guaranteed the same rate. Existing active subscribers aren’t automatically repriced.",
-    },
-    {
-        title: "How do I cancel?",
-        text: "Cancel in WidgetAccept’s Stripe billing portal. Cancel before the 7-day trial ends to avoid the first charge. The portal shows your effective cancellation date.",
-    },
-];
 
 export default function WidgetAcceptPage() {
     return (
@@ -106,48 +87,32 @@ export default function WidgetAcceptPage() {
                         </div>
                     </div>
 
-                    <div>
-                        <section className="bg-[#fbfcfa] px-6 py-8 sm:px-10 lg:px-10 lg:py-10" aria-labelledby="scope-heading">
-                            <div className="flex items-start gap-3">
-                                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#edf3ed] text-[#607963]">
-                                    <Info className="h-5 w-5" aria-hidden="true" />
-                                </span>
-                                <div>
-                                    <h2 id="scope-heading" className="text-lg font-bold text-[#294844]">Just so it’s clear</h2>
-                                    <p className="mt-2 text-sm leading-6 text-[#61736e]">
-                                        WidgetAccept handles ARCOS Quick Slip callouts only—not other callout types. It doesn’t guarantee you’ll be awarded a trip.
-                                    </p>
-                                </div>
-                            </div>
-                            <div className="mt-6 rounded-xl border border-[#e1e9e3] bg-white px-4 py-3 text-sm leading-6 text-[#61736e]">
-                                You decide when to turn coverage on. The service is separate from the existing anonymous tools.
-                            </div>
-                        </section>
-                    </div>
+                    <section className="bg-[#fbfcfa] px-6 py-7 sm:px-10 sm:py-8" aria-labelledby="more-info-heading">
+                        <h2 id="more-info-heading" className="text-lg font-bold text-[#294844]">
+                            Want more info?
+                        </h2>
+                        <p className="mt-2 text-sm leading-6 text-[#61736e]">
+                            Visit WidgetAccept or read the frequently asked questions.
+                        </p>
+                        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                            <a
+                                href="https://widgetaccept.com"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#cfe2da] bg-white px-5 py-2.5 text-sm font-semibold text-[#245b52] transition hover:bg-[#f5f9f7] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#9bd4c5]"
+                            >
+                                WidgetAccept.com
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                            <a
+                                href="https://widgetaccept.com/faq"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#cfe2da] bg-white px-5 py-2.5 text-sm font-semibold text-[#245b52] transition hover:bg-[#f5f9f7] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#9bd4c5]"
+                            >
+                                Frequently asked questions
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                        </div>
+                    </section>
                 </section>
 
-                <section className="wa-fade wa-fade-delay mx-auto mt-8 max-w-4xl px-1 pb-8" aria-labelledby="terms-heading">
-                    <div className="mb-4 flex items-center gap-2">
-                        <Clock3 className="h-4 w-4 text-[#568078]" aria-hidden="true" />
-                        <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#638078]">A few details worth knowing</p>
-                    </div>
-                    <h2 id="terms-heading" className="text-2xl font-bold tracking-tight text-[#183b3c]">Before you decide</h2>
-                    <div className="mt-4 divide-y divide-[#dce8e2] rounded-2xl border border-[#dce8e2] bg-white px-5 sm:px-7">
-                        {terms.map((term) => (
-                            <details key={term.title} className="group py-4">
-                                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-[#294844] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#64a99b]">
-                                    {term.title}
-                                    <ChevronDown className="h-4 w-4 shrink-0 text-[#52877d] transition-transform group-open:rotate-180" aria-hidden="true" />
-                                </summary>
-                                <p className="mt-3 max-w-3xl text-sm leading-6 text-[#61736e]">{term.text}</p>
-                            </details>
-                        ))}
-                    </div>
-                    <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-[#75847f]">
-                        <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        WidgetAccept handles account setup, trial eligibility, billing, and confirmation of the current offer.
-                    </p>
-                </section>
             </article>
         </div>
     );
