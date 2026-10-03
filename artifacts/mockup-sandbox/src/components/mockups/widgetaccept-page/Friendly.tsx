@@ -11,21 +11,6 @@ import {
 
 const OFFER_URL = "https://widgetaccept.com/offers/widgetpilot-tools";
 
-const setupSteps = [
-    {
-        title: "Start your account",
-        text: "Create a WidgetAccept account and start the 7-day trial if you’re eligible.",
-    },
-    {
-        title: "Claim your private number",
-        text: "Activate the plan to get the number WidgetAccept will use for Quick Slip calls.",
-    },
-    {
-        title: "Add it to ARCOS",
-        text: "Follow WidgetAccept’s setup guide, then turn coverage on whenever you want it.",
-    },
-];
-
 const terms = [
     {
         title: "Who can try it?",
@@ -131,24 +116,7 @@ export function Friendly() {
                         </div>
                     </div>
 
-                    <div className="grid gap-0 lg:grid-cols-[1.08fr_.92fr]">
-                        <section className="border-b border-[#e3ece8] px-6 py-8 sm:px-10 lg:border-b-0 lg:border-r lg:px-12 lg:py-10" aria-labelledby="setup-heading">
-                            <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#638078]">Getting started</p>
-                            <h2 id="setup-heading" className="mt-2 text-2xl font-bold tracking-tight text-[#183b3c]">Three simple steps</h2>
-                            <ol className="mt-6 space-y-5">
-                                {setupSteps.map((step, index) => (
-                                    <li key={step.title} className="flex gap-4">
-                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e6f2ed] text-sm font-bold text-[#087d70]">
-                                            {index + 1}
-                                        </span>
-                                        <div>
-                                            <h3 className="text-sm font-bold text-[#294844]">{step.title}</h3>
-                                            <p className="mt-1 text-sm leading-6 text-[#61736e]">{step.text}</p>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        </section>
+                    <div>
                         <section className="bg-[#fbfcfa] px-6 py-8 sm:px-10 lg:px-10 lg:py-10" aria-labelledby="scope-heading">
                             <div className="flex items-start gap-3">
                                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#edf3ed] text-[#607963]">
