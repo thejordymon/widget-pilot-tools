@@ -81,11 +81,7 @@ export function Friendly() {
                                         40% below the standard $50/month
                                     </span>
                                 </div>
-                                <p className="mt-4 max-w-2xl text-sm leading-6 text-[#526765]">
-                                    If eligible, you’ll get 7 days free. A payment
-                                    method is required; after the trial, it renews
-                                    at $30/month unless you cancel.
-                                </p>
+                                <p className="mt-4 max-w-2xl text-sm leading-6 text-[#526765]">The link below will take you to WidgetAccept to create your account. The offer will apply automatically.</p>
                             </div>
                             <div className="rounded-2xl border border-[#cfe2da] bg-white p-5">
                                 <div className="flex items-center gap-2 text-sm font-bold text-[#244d47]">
