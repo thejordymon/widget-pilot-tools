@@ -588,7 +588,7 @@ const HomePage = ({ setCurrentPage }) => {
                     Widget Pilot Tools
                 </h1>
                 <p className="text-lg text-gray-600">
-                    Tools for Widgets
+                    Free Tools for Widgets
                 </p>
             </div>
 
