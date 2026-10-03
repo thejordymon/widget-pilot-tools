@@ -84,9 +84,7 @@ export function Friendly() {
                     <div className="border-y border-[#dcebe5] bg-[#f1f8f5] px-6 py-7 sm:px-10 sm:py-9 lg:px-14">
                         <div className="grid gap-7 lg:grid-cols-[1fr_310px] lg:items-center">
                             <div>
-                                <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#47716a]">
-                                    Community price
-                                </p>
+                                <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#47716a]">Widget Pilot Tools Special Price</p>
                                 <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                     <h2 className="text-4xl font-bold tracking-[-0.05em] text-[#183b3c] sm:text-5xl">
                                         $30
