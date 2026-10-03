@@ -127,11 +127,7 @@ export function Friendly() {
                                 See the $30/month offer
                                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </a>
-                            <p className="max-w-md text-xs leading-5 text-[#687b76]">
-                                No code needed—WidgetAccept approves the price
-                                automatically. You’ll continue there to create an
-                                account and confirm current availability.
-                            </p>
+                            <p className="max-w-md text-xs leading-5 text-[#687b76]">If you have already signed up or used a free trial, you are not eligible for this offer.</p>
                         </div>
                     </div>
 
