@@ -83,8 +83,8 @@ export function Friendly() {
                             Why I built it
                         </p>
                         <p className="max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">
-                            Did you know that about 40% of Quick Slips are
-                            covered between 10 p.m. and 6 a.m.? Have you ever woken
+                            In my Quick Slip data, about 40% are covered
+                            between 10 p.m. and 6 a.m. Have you ever woken
                             up to 15 missed ARCOS calls, even though you were
                             ready to fly and only missed them because you were
                             asleep? Sometimes, the trip doesn’t even report

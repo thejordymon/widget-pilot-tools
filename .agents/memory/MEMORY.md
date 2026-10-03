@@ -1,2 +1,3 @@
 - [Pilot snapshot query scale](pilot-snapshot-query-scale.md) — retained history can overwhelm browser pagination; bound concurrency and prefer database-side latest-per-ID.
 - [Calculator analytics signals](calculator-analytics-signals.md) — do not count render-time sample or default calculations as completed user analyses.
+- [Quick Slip copy terminology](quick-slip-copy-terminology.md) — coverage timing is not call-arrival timing; a trip’s report time is not its announcement time.
