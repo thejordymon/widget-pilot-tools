@@ -82,14 +82,7 @@ export function Friendly() {
                         <p className="mb-3 mt-5 text-xs font-bold uppercase tracking-[0.13em] text-[#638078]">
                             Why I built it
                         </p>
-                        <p className="max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">
-                            In my Quick Slip data, about 40% are covered
-                            between 10 p.m. and 6 a.m. Have you ever woken
-                            up to 15 missed ARCOS calls, even though you were
-                            ready to fly and only missed them because you were
-                            asleep? Sometimes, the trip doesn’t even report
-                            until the afternoon.
-                        </p>
+                        <p className="max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">Did you know that ~40% of Quick Slips are covered between 10 p.m. and 6 a.m.? Have you ever woken up to 15 missed ARCOS calls that you would have accept but you were asleep? Often, the trip doesn’t even report until the afternoon!</p>
                         <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">
                             That’s the problem I wanted to solve, so I built
                             WidgetAccept. With coverage on, it answers ARCOS
