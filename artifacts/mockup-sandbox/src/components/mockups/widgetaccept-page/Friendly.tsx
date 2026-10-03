@@ -6,7 +6,6 @@ import {
     Clock3,
     ExternalLink,
     Info,
-    PhoneCall,
     ShieldCheck,
 } from "lucide-react";
 
@@ -72,10 +71,6 @@ export function Friendly() {
 
                 <section className="wa-fade overflow-hidden rounded-[28px] border border-[#dbe9e3] bg-white shadow-[0_16px_50px_rgba(25,66,58,0.06)]">
                     <div className="px-6 py-8 sm:px-10 sm:py-11 lg:px-14">
-                        <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-[#e7f4ef] px-3.5 py-2 text-xs font-bold text-[#176a5e]">
-                            <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                            A separate, optional service
-                        </div>
                         <h1 className="max-w-3xl text-[2.35rem] font-bold leading-[1.08] tracking-[-0.045em] text-[#183b3c] sm:text-5xl">
                             Auto Accept for Quick Slips
                         </h1>
