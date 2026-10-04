@@ -45,6 +45,35 @@ export default function WidgetAcceptPage() {
                         <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">As a thank-you for being part of Widget Pilot Tools, I am offering WidgetAccept for 40% off its standard $50/month price by using the link below.</p>
                     </div>
 
+                    <section className="border-y border-[#dcebe5] bg-[#fbfcfa] px-6 py-8 sm:px-10 sm:py-9 lg:px-14" aria-labelledby="how-it-works-heading">
+                        <div className="mb-5">
+                            <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#638078]">From call to coverage</p>
+                            <h2 id="how-it-works-heading" className="mt-2 text-2xl font-bold tracking-tight text-[#183b3c]">
+                                How it works
+                            </h2>
+                        </div>
+                        <ol className="grid gap-3 md:grid-cols-3">
+                            <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
+                                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f4ef] font-mono text-sm font-bold text-[#087d70]">1</span>
+                                <h3 className="mt-4 font-bold text-[#294844]">ARCOS calls your personal WidgetAccept number</h3>
+                                <p className="mt-2 text-sm leading-6 text-[#61736e]">The call comes to WidgetAccept instead of waking you.</p>
+                            </li>
+                            <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
+                                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f4ef] font-mono text-sm font-bold text-[#087d70]">2</span>
+                                <h3 className="mt-4 font-bold text-[#294844]">We accept the Quick Slip on your behalf</h3>
+                                <p className="mt-2 text-sm leading-6 text-[#61736e]">WidgetAccept listens and responds affirmatively to the callout.</p>
+                            </li>
+                            <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
+                                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f4ef] font-mono text-sm font-bold text-[#087d70]">3</span>
+                                <h3 className="mt-4 font-bold text-[#294844]">You sleep while it responds</h3>
+                                <p className="mt-2 text-sm leading-6 text-[#61736e]">Wake up rested. WidgetAccept responds to the callout but can’t guarantee a trip award.</p>
+                            </li>
+                        </ol>
+                        <p className="mt-4 rounded-xl border border-[#e1e9e3] bg-white px-4 py-3 text-sm leading-6 text-[#61736e]">
+                            Quick Slip only. Other coverage types are logged and ended. Use your iCrew filters to target trips you actually want to fly.
+                        </p>
+                    </section>
+
                     <div className="border-y border-[#dcebe5] bg-[#f1f8f5] px-6 py-7 sm:px-10 sm:py-9 lg:px-14">
                         <div className="grid gap-7 lg:grid-cols-[1fr_310px] lg:items-center">
                             <div>
