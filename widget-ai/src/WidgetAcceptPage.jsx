@@ -65,7 +65,7 @@ export default function WidgetAcceptPage() {
                             <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
                                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f4ef] font-mono text-sm font-bold text-[#087d70]">3</span>
                                 <h3 className="mt-4 font-bold text-[#294844]">You sleep uninterrupted</h3>
-                                <p className="mt-2 text-sm leading-6 text-[#61736e]">Wake up rested. WidgetAccept responds to the callout but can’t guarantee a trip award.</p>
+                                <p className="mt-2 text-sm leading-6 text-[#61736e]">Wake up rested with the Quick Slip you wanted.</p>
                             </li>
                         </ol>
                         <p className="mt-4 rounded-xl border border-[#e1e9e3] bg-white px-4 py-3 text-sm leading-6 text-[#61736e]">
