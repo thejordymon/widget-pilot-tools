@@ -112,7 +112,7 @@ export default function WidgetAcceptPage() {
                                 href={OFFER_URL}
                                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] px-6 py-3 text-center text-base font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-[#066a60] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#9bd4c5] sm:w-auto"
                             >
-                                See the $30/month offer
+                                Get the $30/month offer
                                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </a>
                             <p className="max-w-md text-xs leading-5 text-[#687b76]">If you have already signed up or used a free trial, you are not eligible for this offer.</p>
