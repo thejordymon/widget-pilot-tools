@@ -66,6 +66,10 @@ export default function WidgetAcceptPage() {
                                 <ul className="mt-4 space-y-2.5 text-sm leading-5 text-[#526765]">
                                     <li className="flex gap-2">
                                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#087d70]" aria-hidden="true" />
+                                        Start with a 7-day free trial, if eligible
+                                    </li>
+                                    <li className="flex gap-2">
+                                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#087d70]" aria-hidden="true" />
                                         Cancel before trial ends to avoid the first charge
                                     </li>
                                     <li className="flex gap-2">
