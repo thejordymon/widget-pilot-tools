@@ -70,7 +70,7 @@ export default function WidgetAcceptPage() {
                             </li>
                         </ol>
                         <p className="mt-4 rounded-xl border border-[#e1e9e3] bg-white px-4 py-3 text-sm leading-6 text-[#61736e]">
-                            Quick Slip only. Other coverage types are logged and ended. Use your iCrew filters to target trips you actually want to fly.
+                            Quick Slip only. Other coverage types are logged and ended. Use your iCrew filters to target trips you actually want and are able to fly.
                         </p>
                     </section>
 
