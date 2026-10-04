@@ -47,7 +47,6 @@ export default function WidgetAcceptPage() {
 
                     <section className="border-y border-[#dcebe5] bg-[#fbfcfa] px-6 py-8 sm:px-10 sm:py-9 lg:px-14" aria-labelledby="how-it-works-heading">
                         <div className="mb-5">
-                            <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#638078]">From call to coverage</p>
                             <h2 id="how-it-works-heading" className="mt-2 text-2xl font-bold tracking-tight text-[#183b3c]">
                                 How it works
                             </h2>
