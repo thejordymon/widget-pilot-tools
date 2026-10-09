@@ -52,7 +52,7 @@ export default function WidgetAcceptPage() {
                             </h2>
                         </div>
                         <p className="mb-3 text-sm leading-6 text-[#61736e]">
-                            Enter you Quick Slip in iCrew with your desired rotation parameters.
+                            Enter your Quick Slip in iCrew with your desired rotation parameters.
                         </p>
                         <ol className="grid gap-3 md:grid-cols-3">
                             <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
