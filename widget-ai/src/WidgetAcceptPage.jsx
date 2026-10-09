@@ -82,13 +82,13 @@ export default function WidgetAcceptPage() {
                                 <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#47716a]">Widget Pilot Tools Special Price</p>
                                 <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                     <h2 className="whitespace-nowrap text-4xl font-bold tracking-[-0.05em] text-[#183b3c] sm:text-5xl">
-                                        $30
+                                        $15
                                         <span className="ml-1 text-xl font-semibold tracking-normal text-[#627570]">
                                             / month
                                         </span>
                                     </h2>
                                     <span className="text-sm font-semibold text-[#087d70]">
-                                        40% below the standard $50/month
+                                        70% below the standard $50/month
                                     </span>
                                 </div>
                                 <p className="mt-4 max-w-2xl text-sm leading-6 text-[#526765]">The link below will take you to WidgetAccept to create your account. The offer will apply automatically.</p>
@@ -97,7 +97,7 @@ export default function WidgetAcceptPage() {
                                 <ul className="mt-4 space-y-2.5 text-sm leading-5 text-[#526765]">
                                     <li className="flex gap-2">
                                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#087d70]" aria-hidden="true" />
-                                        Start with a 7-day free trial, if eligible
+                                        Start with a 30-day free trial, if eligible
                                     </li>
                                     <li className="flex gap-2">
                                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#087d70]" aria-hidden="true" />
@@ -105,7 +105,7 @@ export default function WidgetAcceptPage() {
                                     </li>
                                     <li className="flex gap-2">
                                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#087d70]" aria-hidden="true" />
-                                        Keep $30/month while your subscription continues
+                                        Keep $15/month while your subscription continues
                                     </li>
                                 </ul>
                             </div>
@@ -115,7 +115,7 @@ export default function WidgetAcceptPage() {
                                 href={OFFER_URL}
                                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] px-6 py-3 text-center text-base font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-[#066a60] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#9bd4c5] sm:w-auto"
                             >
-                                Get the $30/month offer
+                                Get the $15/month offer
                                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </a>
                             <p className="max-w-md text-xs leading-5 text-[#687b76]">If you have already signed up or used a free trial, you are not eligible for this offer.</p>
