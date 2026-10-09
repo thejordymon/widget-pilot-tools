@@ -51,6 +51,9 @@ export default function WidgetAcceptPage() {
                                 How Widget Accept works
                             </h2>
                         </div>
+                        <p className="mb-3 text-sm leading-6 text-[#61736e]">
+                            Enter you Quick Slip in iCrew with your desired rotation parameters.
+                        </p>
                         <ol className="grid gap-3 md:grid-cols-3">
                             <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
                                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f4ef] font-mono text-sm font-bold text-[#087d70]">1</span>
