@@ -58,7 +58,7 @@ export default function WidgetAcceptPage() {
                             <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
                                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f4ef] font-mono text-sm font-bold text-[#087d70]">1</span>
                                 <h3 className="mt-4 font-bold text-[#294844]">ARCOS calls your personal WidgetAccept number</h3>
-                                <p className="mt-2 text-sm leading-6 text-[#61736e]">The call comes to us instead of waking you.</p>
+                                <p className="mt-2 text-sm leading-6 text-[#61736e]">The QS call comes to us instead of waking you.</p>
                             </li>
                             <li className="rounded-2xl border border-[#dce9e2] bg-white p-5">
                                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f4ef] font-mono text-sm font-bold text-[#087d70]">2</span>
