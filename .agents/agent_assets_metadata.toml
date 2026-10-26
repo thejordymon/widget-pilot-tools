@@ -28,3 +28,31 @@ mtime_ms = 1790966924820
 storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:2849b05c-5e55-4755-b6d0-b36cb0b3dcce/446546bf-c233-4b33-871e-f4aa945444ab/7317d059-62ec-44e9-a596-bcaef105377b"
 storage_version_token = "1790966925108409"
 content_type = "text/html;profile=replit-chart"
+
+[[outputs]]
+id = "ZaQl4h_nm7j1haJVjlPcH"
+uri = "file://.local/outputs/project-analytics-7d.chart.html"
+type = "text"
+title = "Daily traffic totaled 354 pageviews"
+description = "Daily pageviews for the rolling seven-day period, including partial first and last days."
+logical_id = "93e861f1-5a1d-4718-8708-998d3915d9a6"
+content_hash = "sha256:af53ba6b19a807ac4bc17ea3a0b34c45ba88cd594faef43782621df907848c25"
+size = 3303
+mtime_ms = 1793044962982
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:2849b05c-5e55-4755-b6d0-b36cb0b3dcce/93e861f1-5a1d-4718-8708-998d3915d9a6/d0f452da-9236-4420-9cbe-203b5007b4ad"
+storage_version_token = "1793044963609352"
+content_type = "text/html;profile=replit-chart"
+
+[[outputs]]
+id = "_zmpDkREzX92gnntbo19-"
+uri = "file://.local/outputs/project-analytics-7d-sources.chart.html"
+type = "text"
+title = "Direct was the largest tracked source"
+description = "Visitor counts by referring source in the rolling seven-day period."
+logical_id = "508eee6e-297f-4f89-94f9-d9a7223b197c"
+content_hash = "sha256:1665853d311d1c93c6fce596f8731daa76d3680991d8191b6c7efd432a0e3d6f"
+size = 3380
+mtime_ms = 1793044981694
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:2849b05c-5e55-4755-b6d0-b36cb0b3dcce/508eee6e-297f-4f89-94f9-d9a7223b197c/45a64b81-f552-49c1-81f9-a7e6254e2865"
+storage_version_token = "1793044981995326"
+content_type = "text/html;profile=replit-chart"
