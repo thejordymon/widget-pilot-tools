@@ -4,6 +4,7 @@ import {
     ArrowRight,
     BookOpen,
     Check,
+    ChevronDown,
     Clipboard,
 } from "lucide-react";
 import { REROUTE_SYSTEM_PROMPT } from "./archivedPrompt";
@@ -11,6 +12,7 @@ import { REROUTE_SYSTEM_PROMPT } from "./archivedPrompt";
 const RerouteCalculatorPage = ({ onBack }) => {
     const [copyState, setCopyState] = useState("idle");
     const promptRef = useRef(null);
+    const promptDetailsRef = useRef(null);
 
     const copyPrompt = async () => {
         try {
@@ -20,6 +22,7 @@ const RerouteCalculatorPage = ({ onBack }) => {
             await navigator.clipboard.writeText(REROUTE_SYSTEM_PROMPT);
             setCopyState("copied");
         } catch {
+            if (promptDetailsRef.current) promptDetailsRef.current.open = true;
             setCopyState("manual");
             window.setTimeout(() => {
                 promptRef.current?.focus();
@@ -29,6 +32,7 @@ const RerouteCalculatorPage = ({ onBack }) => {
     };
 
     const selectPrompt = () => {
+        if (promptDetailsRef.current) promptDetailsRef.current.open = true;
         promptRef.current?.focus();
         promptRef.current?.select();
         setCopyState("manual");
@@ -111,7 +115,7 @@ const RerouteCalculatorPage = ({ onBack }) => {
                         <div
                             role="status"
                             aria-live="polite"
-                            className={`mb-4 min-h-6 text-sm font-medium ${copyState === "copied" ? "text-[#28664f]" : copyState === "manual" ? "text-[#885f2e]" : "text-transparent"}`}
+                            className={copyState === "idle" ? "sr-only" : `mb-4 text-sm font-medium ${copyState === "copied" ? "text-[#28664f]" : "text-[#885f2e]"}`}
                         >
                             {copyState === "copied" && "Full prompt copied to clipboard."}
                             {copyState === "manual" && (
@@ -132,18 +136,27 @@ const RerouteCalculatorPage = ({ onBack }) => {
                                 Select full prompt again
                             </button>
                         )}
-                        <textarea
-                            ref={promptRef}
-                            aria-label="Complete archived reroute system prompt"
-                            aria-describedby="prompt-guidance"
-                            readOnly
-                            value={REROUTE_SYSTEM_PROMPT}
-                            onFocus={(event) => event.currentTarget.select()}
-                            className="block min-h-[24rem] w-full resize-y rounded-lg border border-[#dfe5e0] bg-[#f5f7f4] px-4 py-4 font-mono text-[12px] leading-[1.7] text-[#40565d] focus:border-[#9eb5ad] focus:outline-none focus:ring-2 focus:ring-[#b8ccc3] sm:min-h-[30rem] sm:text-[13px]"
-                        />
-                        <p id="prompt-guidance" className="mt-3 text-xs leading-5 text-[#788480]">
-                            Read-only archive. Use the copy button, or focus and select this text to copy it manually.
-                        </p>
+                        <details ref={promptDetailsRef} className="group">
+                            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-[#315d68] transition-colors hover:bg-[#e9efec] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b87e3d] [&::-webkit-details-marker]:hidden">
+                                <span className="group-open:hidden">Show full prompt</span>
+                                <span className="hidden group-open:inline">Hide full prompt</span>
+                                <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" />
+                            </summary>
+                            <div className="mt-4">
+                                <textarea
+                                    ref={promptRef}
+                                    aria-label="Complete archived reroute system prompt"
+                                    aria-describedby="prompt-guidance"
+                                    readOnly
+                                    value={REROUTE_SYSTEM_PROMPT}
+                                    onFocus={(event) => event.currentTarget.select()}
+                                    className="block min-h-[24rem] w-full resize-y rounded-lg border border-[#dfe5e0] bg-[#f5f7f4] px-4 py-4 font-mono text-[12px] leading-[1.7] text-[#40565d] focus:border-[#9eb5ad] focus:outline-none focus:ring-2 focus:ring-[#b8ccc3] sm:min-h-[30rem] sm:text-[13px]"
+                                />
+                                <p id="prompt-guidance" className="mt-3 text-xs leading-5 text-[#788480]">
+                                    Read-only archive. Use the copy button, or focus and select this text to copy it manually.
+                                </p>
+                            </div>
+                        </details>
                     </div>
                 </section>
 
