@@ -8,3 +8,9 @@ The Reroute Calculator must remain deactivated, with a page explaining removal d
 **Why:** The user stated that Delta's IT policy requires removing the functioning calculator.
 
 **How to apply:** Preserve study/reference access without restoring calculation inputs or a working calculation endpoint. Do not reactivate the calculator unless the user explicitly changes this requirement.
+
+PWA Expert is permitted to remain active and unchanged.
+
+**Why:** When asked about PWA Expert's policy status, the user confirmed: "It does not infringe on any policy, so it is ok."
+
+**How to apply:** Do not extend the Reroute Calculator restriction to PWA Expert.

@@ -14,6 +14,8 @@ import {
 } from "./pwaSearchService.js";
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
+import { createAdminUploadRouter } from "./server/adminUploadRouter.js";
+import { configureProxyTrust } from "./server/proxyTrust.js";
 import {
     parseCSV,
     parseProjectionCSV,
@@ -26,6 +28,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+configureProxyTrust(app);
 app.use(cors());
 // Apply 64kb JSON limit globally, but skip admin upload routes which use their own per-route parser
 app.use((req, res, next) => {
@@ -882,11 +885,13 @@ app.post("/api/admin/auth", adminAuthLimiter, (req, res) => {
     res.json({ token });
 });
 
-// Large body limit only for admin upload routes
-const uploadBodyParser = express.json({ limit: "20mb" });
+// All upload routes share admission controls. Reject unauthorized/rate-limited
+// requests before accepting their large JSON bodies or doing any CSV/database work.
+const adminUploads = createAdminUploadRouter({ authenticate: requireAdminToken });
+app.use("/api/admin/upload", adminUploads);
 
 // POST /api/admin/upload/pilots
-app.post("/api/admin/upload/pilots", uploadBodyParser, requireAdminToken, async (req, res) => {
+adminUploads.post("/pilots", async (req, res) => {
     const { csvText } = req.body;
     if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
 
@@ -923,7 +928,7 @@ app.post("/api/admin/upload/pilots", uploadBodyParser, requireAdminToken, async 
 });
 
 // POST /api/admin/upload/projections
-app.post("/api/admin/upload/projections", uploadBodyParser, requireAdminToken, async (req, res) => {
+adminUploads.post("/projections", async (req, res) => {
     const { csvText } = req.body;
     if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
 
@@ -958,7 +963,7 @@ app.post("/api/admin/upload/projections", uploadBodyParser, requireAdminToken, a
 });
 
 // POST /api/admin/upload/bid-data
-app.post("/api/admin/upload/bid-data", uploadBodyParser, requireAdminToken, async (req, res) => {
+adminUploads.post("/bid-data", async (req, res) => {
     const { csvText } = req.body;
     if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
 
@@ -1001,7 +1006,7 @@ app.post("/api/admin/upload/bid-data", uploadBodyParser, requireAdminToken, asyn
 });
 
 // POST /api/admin/upload/ae-awards
-app.post("/api/admin/upload/ae-awards", uploadBodyParser, requireAdminToken, async (req, res) => {
+adminUploads.post("/ae-awards", async (req, res) => {
     const { csvText } = req.body;
     if (!csvText || !csvText.trim()) return res.status(400).json({ error: "csvText is required." });
 
