@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { lazy, Suspense, useCallback, useState, useMemo, useRef, useEffect } from "react";
 import {
     Plane,
     Calculator,
@@ -32,11 +32,14 @@ import {
 } from "./paybackUtils";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import PASAnalyzer from "./pas/PASAnalyzer";
-import SeniorityAnalyzer from "./seniority/SeniorityAnalyzer";
-import WidgetAcceptPage from "./WidgetAcceptPage";
 import { trackEvent } from "./utils/analytics";
-import RerouteCalculatorPage from "./reroute/RerouteCalculatorPage";
+import { applyPageMetadata, pageForPath, pathForPage } from "./utils/navigation";
+import ToolPageBoundary from "./components/ToolPageBoundary";
+
+const PASAnalyzer = lazy(() => import("./pas/PASAnalyzer"));
+const SeniorityAnalyzer = lazy(() => import("./seniority/SeniorityAnalyzer"));
+const WidgetAcceptPage = lazy(() => import("./WidgetAcceptPage"));
+const RerouteCalculatorPage = lazy(() => import("./reroute/RerouteCalculatorPage"));
 
 // --- TIME CARD DATA ---
 const defaultTimeCardText = `*************SAMPLE TIME CARD****************
@@ -653,38 +656,34 @@ const HomePage = ({ setCurrentPage }) => {
 const ToolCard = ({ tool, onNavigate }) => {
     const Icon = tool.icon;
     return (
-        <div
-            onClick={() => {
+        <a
+            href={pathForPage(tool.id)}
+            onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
                 trackEvent("tool_opened", { tool: tool.id, location: "home_card" });
                 onNavigate(tool.id);
             }}
-            className={`${tool.color} border-2 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-200 cursor-pointer`}
+            className={`${tool.color} block border-2 rounded-xl p-6 shadow-lg hover:shadow-xl transition-shadow duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600`}
         >
             <Icon className="w-10 h-10 text-blue-600 mb-3" />
             <h3 className="text-lg font-bold text-gray-900 mb-2">
                 {tool.name}
             </h3>
             <p className="text-sm text-gray-700">{tool.description}</p>
-        </div>
+        </a>
     );
 };
 
 const pageFromPath = () => {
-    if (window.location.pathname === "/widgetaccept") return "WidgetAccept";
-    if (window.location.pathname === "/reroute-calculator") return "RerouteCalculator";
-    return "Home";
+    return pageForPath(window.location.pathname);
 };
 
 const App = () => {
     const [currentPage, setCurrentPageState] = useState(pageFromPath);
 
     const setCurrentPage = (page) => {
-        const targetPath =
-            page === "WidgetAccept"
-                ? "/widgetaccept"
-                : page === "RerouteCalculator"
-                  ? "/reroute-calculator"
-                  : "/";
+        const targetPath = pathForPage(page);
         if (window.location.pathname !== targetPath) {
             window.history.pushState({ page }, "", targetPath);
         }
@@ -696,6 +695,10 @@ const App = () => {
         window.addEventListener("popstate", syncPageWithPath);
         return () => window.removeEventListener("popstate", syncPageWithPath);
     }, []);
+
+    useEffect(() => {
+        applyPageMetadata(currentPage);
+    }, [currentPage]);
 
     const tools = [
         { id: "Home", name: "Home", icon: Home },
@@ -756,6 +759,8 @@ const App = () => {
             />
             <main className={`min-w-0 flex-1 overflow-y-auto ${currentPage === "WidgetAccept" ? "bg-[#f5f9f7]" : "p-4 sm:p-8"}`}>
                 <div className="max-w-7xl mx-auto">
+                    <ToolPageBoundary key={currentPage}>
+                    <Suspense fallback={<p role="status" className="p-6 text-gray-600">Loading tool…</p>}>
                     {["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert", "WidgetAccept"].includes(currentPage) ? (
                         currentPageContent
                     ) : (
@@ -763,13 +768,16 @@ const App = () => {
                             {currentPageContent}
                         </div>
                     )}
+                    </Suspense>
+                    </ToolPageBoundary>
                 </div>
             </main>
         </div>
     );
 };
 
-const FeedbackPanel = ({ isOpen, onClose }) => {
+const FeedbackPanel = ({ isOpen, onClose, fallbackFocusRef }) => {
+    const panelRef = useRef(null);
     const [category, setCategory] = useState("Bug");
     const [message, setMessage] = useState("");
     const [name, setName] = useState("");
@@ -788,9 +796,43 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
 
     useEffect(() => {
         if (!isOpen) {
-            setTimeout(resetForm, 300);
+            const timer = setTimeout(resetForm, 300);
+            return () => clearTimeout(timer);
         }
     }, [isOpen]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const previousFocus = document.activeElement;
+        const panel = panelRef.current;
+        const fallbackFocus = fallbackFocusRef?.current;
+        const focusable = () => Array.from(panel.querySelectorAll("button, input, select, textarea, a[href], [tabindex='0']")).filter((element) => !element.disabled);
+        (focusable()[0] || panel).focus();
+        const handleKeys = (event) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                onClose();
+            } else if (event.key === "Tab") {
+                const items = focusable();
+                const target = event.shiftKey ? items.at(-1) : items[0];
+                const edge = event.shiftKey ? items[0] : items.at(-1);
+                if (document.activeElement === edge || !panel.contains(document.activeElement)) {
+                    event.preventDefault();
+                    (target || panel).focus();
+                }
+            }
+        };
+        document.addEventListener("keydown", handleKeys);
+        return () => {
+            document.removeEventListener("keydown", handleKeys);
+            // On mobile, opening feedback collapses navigation and hides its
+            // opener. Return focus to the still-visible navigation toggle.
+            const openerVisible = previousFocus?.isConnected
+                && previousFocus !== document.body
+                && previousFocus.getClientRects().length > 0;
+            (openerVisible ? previousFocus : fallbackFocus)?.focus();
+        };
+    }, [isOpen, onClose, fallbackFocusRef]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -828,14 +870,23 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
                 onClick={onClose}
             />
             <div
+                ref={panelRef}
+                role="dialog"
+                aria-modal={isOpen ? true : undefined}
+                aria-labelledby="feedback-title"
+                aria-hidden={!isOpen}
+                inert={!isOpen ? true : undefined}
+                tabIndex={-1}
                 className={`fixed top-0 right-0 h-full w-full max-w-md bg-gray-900 text-white shadow-2xl z-40 flex flex-col transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "translate-x-full"}`}
             >
                 <div className="flex items-center justify-between p-5 border-b border-gray-700">
                     <div className="flex items-center gap-2">
                         <MessageSquare className="w-5 h-5 text-blue-400" />
-                        <h2 className="text-lg font-bold">Send Feedback</h2>
+                        <h2 id="feedback-title" className="text-lg font-bold">Send Feedback</h2>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Close feedback"
                         onClick={onClose}
                         className="p-1 rounded-lg hover:bg-gray-700 transition-colors"
                     >
@@ -889,6 +940,7 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
                             </label>
                             <textarea
                                 required
+                                maxLength={5000}
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
                                 rows={6}
@@ -931,7 +983,7 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
                         </div>
 
                         {status === "error" && (
-                            <div className="bg-red-900/40 border border-red-600 rounded-lg p-3 text-sm text-red-300 flex items-start gap-2">
+                            <div role="alert" className="bg-red-900/40 border border-red-600 rounded-lg p-3 text-sm text-red-300 flex items-start gap-2">
                                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
                                 <span>{errorMsg}</span>
                             </div>
@@ -968,16 +1020,23 @@ const FeedbackPanel = ({ isOpen, onClose }) => {
 const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
+    const menuToggleRef = useRef(null);
+    const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
     const pilotTools = tools.filter((tool) => !tool.separate);
     const optionalTools = tools.filter((tool) => tool.separate);
     return (
         <div className="lg:w-72 lg:flex lg:flex-col bg-white shadow-xl border-r border-gray-200 p-4 relative z-20">
             <FeedbackPanel
                 isOpen={feedbackOpen}
-                onClose={() => setFeedbackOpen(false)}
+                onClose={closeFeedback}
+                fallbackFocusRef={menuToggleRef}
             />
             <div className="flex items-center justify-between mb-4">
                 <button
+                    ref={menuToggleRef}
+                    aria-label={isOpen ? "Close navigation" : "Open navigation"}
+                    aria-expanded={isOpen}
+                    aria-controls="tool-navigation"
                     onClick={() => setIsOpen(!isOpen)}
                     className="lg:hidden p-2 text-gray-600 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg"
                 >
@@ -992,6 +1051,7 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                 </div>
             </div>
             <nav
+                id="tool-navigation"
                 className={`flex flex-col flex-1 space-y-2 ${isOpen ? "flex" : "hidden"} lg:flex`}
             >
                 <div className="text-sm font-semibold text-gray-400 uppercase mb-3 px-4 pt-2">

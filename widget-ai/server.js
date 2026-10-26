@@ -16,6 +16,7 @@ import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
 import { createAdminUploadRouter } from "./server/adminUploadRouter.js";
 import { configureProxyTrust } from "./server/proxyTrust.js";
+import { createFeedbackHandler } from "./server/feedback.js";
 import {
     parseCSV,
     parseProjectionCSV,
@@ -635,7 +636,17 @@ Rules for Flight Log:
 - Convert all currency strings to clean numbers.
 - Keep "HH:MM" format for durations. If a duration is missing, use "0:00".`;
 
-app.post("/api/pas-normalize", aiLimiter, async (req, res) => {
+// The current PAS Analyzer parses locally. Retire the unused public AI upload
+// route without changing that local parser or the separately approved PWA Expert.
+app.post("/api/pas-normalize", (_req, res) => {
+    res.status(410).json({
+        error: "This legacy endpoint has been retired. PAS Analyzer processes statements locally in your browser.",
+        code: "PAS_NORMALIZATION_RETIRED",
+    });
+});
+
+// Historical implementation only; do not register it as a public API endpoint.
+export async function archivedPasNormalize(req, res) {
     const { rawText } = req.body;
 
     if (!rawText || !rawText.trim()) {
@@ -724,7 +735,7 @@ app.post("/api/pas-normalize", aiLimiter, async (req, res) => {
             details: error.message,
         });
     }
-});
+}
 
 /*
  * FEEDBACK TABLE SQL — run this in your Supabase SQL Editor to create the required table:
@@ -749,111 +760,47 @@ app.post("/api/pas-normalize", aiLimiter, async (req, res) => {
  *   FEEDBACK_TO_EMAIL      — recipient email address for notifications
  */
 
-const VALID_CATEGORIES = ["Bug", "Suggestion", "General"];
+app.post("/api/feedback", feedbackLimiter, createFeedbackHandler({
+    saveFeedback: async (record) => {
+        const supabase = getSupabaseAdmin();
+        if (!supabase) return false;
+        const { error } = await supabase.from("feedback").insert(record);
+        if (error) throw error;
+        return true;
+    },
+    sendFeedbackEmail: async (record) => {
+        const smtpHost = process.env.SMTP_HOST;
+        const smtpPort = parseInt(process.env.SMTP_PORT || "587", 10);
+        const smtpUser = process.env.SMTP_USER;
+        const smtpPass = process.env.SMTP_PASS;
+        const feedbackToEmail = process.env.FEEDBACK_TO_EMAIL;
+        if (!(smtpHost && smtpUser && smtpPass && feedbackToEmail)) return false;
 
-app.post("/api/feedback", feedbackLimiter, async (req, res) => {
-    const { category, message, name, contact } = req.body;
-
-    if (message && message.length > 5000) {
-        return res.status(400).json({ error: "Message is too long." });
-    }
-
-    if (!message || !message.trim()) {
-        return res.status(400).json({ error: "Message is required" });
-    }
-
-    if (!category || !VALID_CATEGORIES.includes(category)) {
-        return res.status(400).json({
-            error: "Category must be one of: Bug, Suggestion, General",
+        const transporter = nodemailer.createTransport({
+            host: smtpHost,
+            port: smtpPort,
+            secure: smtpPort === 465,
+            auth: { user: smtpUser, pass: smtpPass },
         });
-    }
-
-    const userAgent = req.headers["user-agent"] || null;
-    const failures = [];
-
-    // --- Save to Supabase ---
-    const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseConfigured = !!(supabaseUrl && supabaseServiceKey);
-
-    if (supabaseConfigured) {
-        try {
-            const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-            const { error: dbError } = await supabaseAdmin
-                .from("feedback")
-                .insert({
-                    category,
-                    message: message.trim(),
-                    name: name?.trim() || null,
-                    contact: contact?.trim() || null,
-                    user_agent: userAgent,
-                });
-            if (dbError) {
-                console.error("Supabase insert error:", dbError);
-                failures.push("Database save failed: " + dbError.message);
-            }
-        } catch (err) {
-            console.error("Supabase error:", err);
-            failures.push("Database error: " + err.message);
-        }
-    } else {
-        console.warn("Supabase not configured — skipping database save");
-    }
-
-    // --- Send email notification ---
-    const smtpHost = process.env.SMTP_HOST;
-    const smtpPort = parseInt(process.env.SMTP_PORT || "587", 10);
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
-    const feedbackToEmail = process.env.FEEDBACK_TO_EMAIL;
-    const smtpConfigured = !!(
-        smtpHost &&
-        smtpUser &&
-        smtpPass &&
-        feedbackToEmail
-    );
-
-    if (smtpConfigured) {
-        try {
-            const transporter = nodemailer.createTransport({
-                host: smtpHost,
-                port: smtpPort,
-                secure: smtpPort === 465,
-                auth: { user: smtpUser, pass: smtpPass },
-            });
-            await transporter.sendMail({
-                from: `"Widget Pilot Tools" <${smtpUser}>`,
-                to: feedbackToEmail,
-                subject: `[Feedback] ${category} — Widget Pilot Tools`,
-                text: [
-                    `Category: ${category}`,
-                    `Name: ${name || "Anonymous"}`,
-                    `Contact: ${contact || "N/A"}`,
-                    ``,
-                    `Message:`,
-                    message.trim(),
-                    ``,
-                    `Submitted at: ${new Date().toISOString()}`,
-                    `User-Agent: ${userAgent || "N/A"}`,
-                ].join("\n"),
-            });
-        } catch (err) {
-            console.error("Email send error:", err);
-            failures.push("Email notification failed: " + err.message);
-        }
-    } else {
-        console.warn("SMTP not configured — skipping email notification");
-    }
-
-    // If any configured channel failed, return an error so the UI shows it clearly
-    if (failures.length > 0) {
-        return res
-            .status(500)
-            .json({ error: "Submission failed", details: failures.join("; ") });
-    }
-
-    res.json({ success: true });
-});
+        const receipt = await transporter.sendMail({
+            from: `"Widget Pilot Tools" <${smtpUser}>`,
+            to: feedbackToEmail,
+            subject: `[Feedback] ${record.category} — Widget Pilot Tools`,
+            text: [
+                `Category: ${record.category}`,
+                `Name: ${record.name || "Anonymous"}`,
+                `Contact: ${record.contact || "N/A"}`,
+                ``,
+                `Message:`,
+                record.message,
+                ``,
+                `Submitted at: ${new Date().toISOString()}`,
+                `User-Agent: ${record.user_agent || "N/A"}`,
+            ].join("\n"),
+        });
+        return Array.isArray(receipt.accepted) && receipt.accepted.length > 0;
+    },
+}));
 
 // =====================================================================
 // Admin API Routes
