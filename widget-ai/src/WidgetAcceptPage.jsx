@@ -42,7 +42,7 @@ export default function WidgetAcceptPage() {
                         <p className="max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8">Did you know that ~40% of Quick Slips are covered between 10 p.m. and 6 a.m.? Have you ever woken up to 15 missed ARCOS calls that you would have accepted but you were asleep? Often, the trip doesn’t even report until the afternoon!</p>
                         <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8 font-semibold">That’s why I built WidgetAccept. It answers the ARCOS Quick Slip call and accepts it on your behalf. It can’t guarantee you’ll be awarded the trip, but you don’t have to wake up every 20 minutes during the night just to respond to the callout. Here comes QS#2, #3...#8!</p>
                         <p className="mt-3 text-[#71817c] text-[18px]">Due to the complexity of the problem, I couldn't build it into Widget Pilot Tools directly. It requires user credentials (Don't worry, I don't require any personal info beyond an email) - and yes, it does cost money because it costs me money to run. Keep in mind, its not simply a useful tool - it will make you money. The first extra QS you fly will pay for this tool many times over.</p>
-                        <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8 font-semibold">As a thank-you for being part of Widget Pilot Tools, I am offering WidgetAccept for $15/month, 70% off its standard $50/month price by using the link below.</p>
+                        <p className="mt-4 max-w-3xl text-base leading-7 text-[#526765] sm:text-lg sm:leading-8 font-semibold">As a thank-you for being part of Widget Pilot Tools, I am offering WidgetAccept for $10/month, 80% off its standard $50/month price by using the link below.</p>
                     </div>
 
                     <section className="border-y border-[#dcebe5] bg-[#fbfcfa] px-6 py-8 sm:px-10 sm:py-9 lg:px-14" aria-labelledby="how-it-works-heading">
@@ -82,13 +82,13 @@ export default function WidgetAcceptPage() {
                                 <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#47716a]">Widget Pilot Tools Special Price</p>
                                 <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                                     <h2 className="whitespace-nowrap text-4xl font-bold tracking-[-0.05em] text-[#183b3c] sm:text-5xl">
-                                        $15
+                                        $10
                                         <span className="ml-1 text-xl font-semibold tracking-normal text-[#627570]">
                                             / month
                                         </span>
                                     </h2>
                                     <span className="text-sm font-semibold text-[#087d70]">
-                                        70% below the standard $50/month
+                                        80% below the standard $50/month
                                     </span>
                                 </div>
                                 <p className="mt-4 max-w-2xl text-sm leading-6 text-[#526765]">The link below will take you to WidgetAccept to create your account. The offer will apply automatically.</p>
@@ -105,7 +105,7 @@ export default function WidgetAcceptPage() {
                                     </li>
                                     <li className="flex gap-2">
                                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#087d70]" aria-hidden="true" />
-                                        Keep $15/month while your subscription continues
+                                        Keep $10/month while your subscription continues
                                     </li>
                                 </ul>
                             </div>
@@ -115,7 +115,7 @@ export default function WidgetAcceptPage() {
                                 href={OFFER_URL}
                                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#087d70] px-6 py-3 text-center text-base font-bold text-white transition duration-200 hover:-translate-y-0.5 hover:bg-[#066a60] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#9bd4c5] sm:w-auto"
                             >
-                                Get the $15/month offer
+                                Get the $10/month offer
                                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </a>
                             <p className="max-w-md text-xs leading-5 text-[#687b76]">If you have already signed up or used a free trial, you are not eligible for this offer.</p>
