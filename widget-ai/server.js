@@ -541,7 +541,16 @@ app.post("/api/pwa-expert", aiLimiter, async (req, res) => {
     }
 });
 
-app.post("/api/reroute-calculator", aiLimiter, async (req, res) => {
+// Reject requests from older tabs and direct API callers as well as the retired UI.
+app.post("/api/reroute-calculator", (_req, res) => {
+    return res.status(410).json({
+        error: "The Reroute Calculator has been deactivated due to Delta's IT policy. The prompt remains available for study and reference.",
+        code: "REROUTE_CALCULATOR_DEACTIVATED",
+    });
+});
+
+// Retained for reference only. Do not register this handler without policy approval.
+export async function archivedRerouteCalculator(req, res) {
     const { messages } = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -586,7 +595,7 @@ app.post("/api/reroute-calculator", aiLimiter, async (req, res) => {
             details: error.message,
         });
     }
-});
+}
 
 app.get("/api/health", (req, res) => {
     res.json({
