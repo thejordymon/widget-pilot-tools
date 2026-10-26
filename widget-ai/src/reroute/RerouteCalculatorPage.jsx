@@ -68,7 +68,7 @@ const RerouteCalculatorPage = ({ onBack }) => {
                                     Reroute Calculator
                                 </h1>
                                 <p className="mt-4 max-w-2xl text-base leading-7 text-[#52676a] sm:text-lg">
-                                    This calculator has been removed due to Delta&apos;s IT policy. The chat and calculation service are no longer available here.
+                                    Unfortunately, I am removing this tool due to Delta&apos;s IT Policy which prohibits submitting Delta information to AI tools, which is the brains of this tool. My only aim is to help my fellow pilot (and myself) accurately assess
                                 </p>
                             </div>
                         </div>
