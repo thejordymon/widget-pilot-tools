@@ -2,3 +2,4 @@
 - [Calculator analytics signals](calculator-analytics-signals.md) — do not count render-time sample or default calculations as completed user analyses.
 - [Quick Slip copy terminology](quick-slip-copy-terminology.md) — coverage timing is not call-arrival timing; a trip’s report time is not its announcement time.
 - [Reroute policy restriction](reroute-policy-restriction.md) — Delta IT policy requires deactivating the calculator while retaining the page and prompt for study.
+- [Shared Supabase safety](shared-supabase-safety.md) — preview and live site use the same database; isolate synthetic write tests from both.
