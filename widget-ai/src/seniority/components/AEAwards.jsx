@@ -8,10 +8,20 @@ export default function AEAwards({ initialAeData }) {
   const [aeData, setAeData] = useState(initialAeData || []);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [datesLoading, setDatesLoading] = useState(true);
+  const [datesError, setDatesError] = useState(null);
+  const [dataError, setDataError] = useState(null);
+  const [datesRetry, setDatesRetry] = useState(0);
+  const [dataRetry, setDataRetry] = useState(0);
 
   useEffect(() => {
+    let active = true;
     const fetchDates = async () => {
+      setDatesLoading(true);
+      setDatesError(null);
+      try {
       const dates = await dataService.fetchAEAwardDates();
+      if (!active) return;
       setAwardDates(dates);
       if (dates.length > 0) {
         // If we have initial data and its date is in the list, use it
@@ -20,34 +30,57 @@ export default function AEAwards({ initialAeData }) {
         } else {
           setSelectedDate(dates[0]);
         }
+      } else {
+        setSelectedDate('');
+        setAeData([]);
+      }
+      } catch {
+        if (!active) return;
+        setAwardDates([]);
+        setSelectedDate('');
+        setAeData([]);
+        setDatesError("We couldn't load live AE award dates from Supabase. No backup data is being used.");
+      } finally {
+        if (active) setDatesLoading(false);
       }
     };
     fetchDates();
-  }, [initialAeData]);
+    return () => { active = false; };
+  }, [initialAeData, datesRetry]);
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
-      if (!selectedDate) return;
+      setDataError(null);
+      if (!selectedDate) {
+        setIsLoading(false);
+        return;
+      }
       
       // If the selected date matches the initial data's date, we don't need to fetch
       if (initialAeData && initialAeData.length > 0 && initialAeData[0].awardDate === selectedDate) {
         setAeData(initialAeData);
+        setIsLoading(false);
         return;
       }
 
       setIsLoading(true);
+      setAeData([]);
       try {
         const data = await dataService.fetchAEDataByDate(selectedDate);
-        setAeData(data);
-      } catch (error) {
-        console.error("Failed to fetch AE data for date:", error);
+        if (active) setAeData(data);
+      } catch {
+        if (!active) return;
+        setAeData([]);
+        setDataError("We couldn't load live AE awards for this date from Supabase. No backup data is being used.");
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
     fetchData();
-  }, [selectedDate, initialAeData]);
+    return () => { active = false; };
+  }, [selectedDate, initialAeData, dataRetry]);
 
   const filteredData = useMemo(() => {
     if (!searchQuery) return aeData;
@@ -79,7 +112,7 @@ export default function AEAwards({ initialAeData }) {
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               className="appearance-none w-full sm:w-48 pl-4 pr-10 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm font-medium"
-              disabled={isLoading || awardDates.length === 0}
+              disabled={isLoading || datesLoading || awardDates.length === 0}
             >
               {awardDates.length === 0 && <option value="">No dates available</option>}
               {awardDates.map(date => (
@@ -107,7 +140,17 @@ export default function AEAwards({ initialAeData }) {
       </div>
 
       <div className="overflow-x-auto overflow-y-auto max-h-[600px]">
-        {isLoading ? (
+        {datesError || dataError ? (
+          <div role="alert" className="m-6 rounded-lg border border-red-200 bg-red-50 p-5 text-red-800">
+            <h3 className="font-semibold">Live AE data unavailable</h3>
+            <p className="mt-2 text-sm">{datesError || dataError}</p>
+            <button type="button"
+              onClick={() => datesError ? setDatesRetry(value => value + 1) : setDataRetry(value => value + 1)}
+              className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+              Retry live AE data
+            </button>
+          </div>
+        ) : isLoading || datesLoading ? (
           <div className="flex justify-center items-center p-12">
             <Loader2 className="animate-spin text-blue-600" size={32} />
             <span className="ml-3 text-slate-500 font-medium">Loading award data...</span>

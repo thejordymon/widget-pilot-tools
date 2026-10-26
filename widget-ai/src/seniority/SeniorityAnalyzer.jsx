@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { ViewState, DashboardTab } from './types';
 import { dataService } from './services/DataService';
 import { trackEvent } from '../utils/analytics';
@@ -24,9 +24,11 @@ export default function SeniorityAnalyzer() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPilot, setSelectedPilot] = useState(null);
   const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [waitingForData, setWaitingForData] = useState(false);
   const pendingQuery = useRef(null);
+  const loadRequest = useRef(0);
 
   // When data finishes loading, auto-run any pending search
   const normalizeEmpId = (val) => {
@@ -40,7 +42,7 @@ export default function SeniorityAnalyzer() {
   };
 
   useEffect(() => {
-    if (!isLoading && waitingForData && pendingQuery.current) {
+    if (!isLoading && !loadError && waitingForData && pendingQuery.current) {
       setWaitingForData(false);
       const query = normalizeEmpId(pendingQuery.current);
       pendingQuery.current = null;
@@ -56,11 +58,12 @@ export default function SeniorityAnalyzer() {
         setSelectedPilot(null);
       }
     }
-  }, [isLoading, waitingForData, pilots]);
+  }, [isLoading, loadError, waitingForData, pilots]);
 
-  useEffect(() => {
-    const initializeData = async () => {
+  const loadData = useCallback(async () => {
+      const request = ++loadRequest.current;
       setIsLoading(true);
+      setLoadError(null);
       try {
         const [pilotData, projData, bidData, aeData, projAssignments] = await Promise.all([
             dataService.fetchLatestPilots(),
@@ -70,6 +73,7 @@ export default function SeniorityAnalyzer() {
             dataService.fetchProjectedAssignments()
         ]);
 
+        if (request !== loadRequest.current) return false;
         if (pilotData.length > 0) {
             setPilots(pilotData);
             setProjectedPilots(projData);
@@ -77,16 +81,31 @@ export default function SeniorityAnalyzer() {
             setAeData(aeData);
             setProjectedAssignments(projAssignments);
         }
+        return true;
       } catch (e) {
+        if (request !== loadRequest.current) return false;
         console.error("Error loading data:", e);
-        setError("Failed to load application data. Please verify connection or files.");
+        setPilots([]);
+        setProjectedPilots([]);
+        setBidData([]);
+        setAeData([]);
+        setProjectedAssignments([]);
+        setSelectedPilot(null);
+        setWaitingForData(false);
+        pendingQuery.current = null;
+        setError(null);
+        setView(current => current === ViewState.SETTINGS ? current : ViewState.LANDING);
+        setLoadError("We couldn't load the live seniority data from Supabase. No backup or sample data is being used. Check your connection and retry.");
+        return false;
       } finally {
-        setIsLoading(false);
+        if (request === loadRequest.current) setIsLoading(false);
       }
-    };
-
-    initializeData();
   }, []);
+
+  useEffect(() => {
+    loadData();
+    return () => { loadRequest.current += 1; };
+  }, [loadData]);
 
   const handleDataUpdate = async (csvText, projectionCsvText, bidCsvText, aeCsvText) => {
     setIsLoading(true);
@@ -101,28 +120,11 @@ export default function SeniorityAnalyzer() {
           await dataService.uploadBidData(bidCsvText);
       }
 
-      let newAeData = [];
-      let newProjAssignments = [];
-
       if (aeCsvText && aeCsvText.trim().length > 0) {
           await dataService.uploadAEData(aeCsvText);
-          newAeData = await dataService.fetchLatestAEData();
-          newProjAssignments = await dataService.fetchProjectedAssignments();
-      } else {
-          newAeData = await dataService.fetchLatestAEData();
-          newProjAssignments = await dataService.fetchProjectedAssignments();
       }
-      setAeData(newAeData);
-      setProjectedAssignments(newProjAssignments);
-
-      const newPilots = await dataService.fetchLatestPilots();
-      setPilots(newPilots);
-
-      const newProjections = await dataService.fetchLatestProjections();
-      setProjectedPilots(newProjections);
-
-      const newBids = await dataService.fetchLatestBidData();
-      setBidData(newBids);
+      // Refresh all datasets together, never display a partially refreshed mix.
+      if (!await loadData()) return;
 
       const uploaded = {
         pilots: Boolean(csvText?.trim()),
@@ -145,6 +147,7 @@ export default function SeniorityAnalyzer() {
 
   const handleSearch = (e) => {
     e.preventDefault();
+    if (loadError) return;
     if (!searchQuery) return;
 
     if (isLoading) {
@@ -180,6 +183,16 @@ export default function SeniorityAnalyzer() {
 
   return (
     <div className="font-sans text-slate-900">
+      {loadError && (
+        <div role="alert" className="mb-6 max-w-2xl mx-auto rounded-lg border border-red-200 bg-red-50 p-5 text-red-800">
+          <h2 className="font-semibold">Live data unavailable</h2>
+          <p className="mt-2 text-sm leading-6">{loadError}</p>
+          <button type="button" onClick={loadData} disabled={isLoading}
+            className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50">
+            Retry live data
+          </button>
+        </div>
+      )}
       {error && (
         <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 text-red-700 rounded shadow-sm max-w-2xl mx-auto animate-fade-in">
           <p className="font-medium">Error</p>
@@ -218,7 +231,8 @@ export default function SeniorityAnalyzer() {
               </div>
               <button
                 type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg py-4 rounded-xl font-bold transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                disabled={Boolean(loadError)}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white text-lg py-4 rounded-xl font-bold transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Analyze My Seniority
               </button>

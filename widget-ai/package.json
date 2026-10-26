@@ -9,7 +9,7 @@
     "build": "vite build",
     "start": "node server.js",
     "lint": "eslint .",
-    "test": "node --test server/*.test.js src/utils/*.test.js src/seniority/utils/*.test.js src/pas/*.test.js",
+    "test": "node --test server/*.test.js src/utils/*.test.js src/seniority/utils/*.test.js src/seniority/services/*.test.js src/pas/*.test.js",
     "test:upload-db": "node --test server/atomicUploads.pgtest.js",
     "preview": "vite preview"
   },

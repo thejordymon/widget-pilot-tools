@@ -1,17 +1,22 @@
-import { supabase, isSupabaseConfigured } from './supabase';
-import { parseCSV, parseProjectionCSV, parseBidDataCSV, parseAECSV, cleanId, selectLatestPilotSnapshotRows, excludeRetiredPilotRows } from '../utils/dataProcessor';
-import { DEFAULT_SENIORITY_LIST, DEFAULT_PROJECTION_LIST } from '../utils/defaultData';
-import { PROJECTION_LIST_CSV } from '../seniority_data/data';
-import { adminUpload } from './adminAuth';
+import { supabase, isSupabaseConfigured } from './supabase.js';
+import { cleanId, selectLatestPilotSnapshotRows, excludeRetiredPilotRows } from '../utils/dataProcessor.js';
+import { adminUpload } from './adminAuth.js';
 
-const FALLBACK_FILES = {
-    pilots: 'seniority_data/February%202026%20Seniority%20List(Seniority).csv',
-    bids: 'seniority_data/BidData.csv'
-};
+export class DataService {
+    constructor({ client = supabase, isConfigured = isSupabaseConfigured, upload = adminUpload } = {}) {
+        this.client = client;
+        this.isConfigured = isConfigured;
+        this.upload = upload;
+    }
 
-class DataService {
+    requireLiveDatabase() {
+        if (!this.isConfigured()) {
+            throw new Error('Live Supabase data is unavailable because the database is not configured. No backup data is used.');
+        }
+    }
 
     async fetchAllRows(tableName, matchColumn, matchValue, selectColumns = '*') {
+        this.requireLiveDatabase();
         let allRows = [];
         let from = 0;
         const step = 1000;
@@ -20,7 +25,7 @@ class DataService {
         console.log(`[DataService] Fetching all rows for ${tableName}...`);
 
         while (keepFetching) {
-            let query = supabase
+            let query = this.client
                 .from(tableName)
                 .select(selectColumns)
                 .range(from, from + step - 1);
@@ -53,9 +58,10 @@ class DataService {
     }
 
     async fetchPilotSnapshots() {
+        this.requireLiveDatabase();
         const pageSize = 1000;
         const concurrentPages = 8;
-        const fetchPage = (from, includeCount = false) => supabase
+        const fetchPage = (from, includeCount = false) => this.client
             .from('pilots')
             .select('*', includeCount ? { count: 'exact' } : undefined)
             .order('snapshot_date', { ascending: false, nullsFirst: false })
@@ -85,9 +91,10 @@ class DataService {
     }
 
     async fetchLatestPilotRows() {
+        this.requireLiveDatabase();
         const pageSize = 1000;
         const concurrentPages = 4;
-        const fetchPage = (from, includeCount = false) => supabase
+        const fetchPage = (from, includeCount = false) => this.client
             .from('v_latest_pilots')
             .select('*', includeCount ? { count: 'exact' } : undefined)
             .order('id', { ascending: true })
@@ -126,79 +133,58 @@ class DataService {
     }
 
     async loadLatestPilots() {
-        if (isSupabaseConfigured()) {
-            try {
-                let rows;
-                try {
-                    rows = await this.fetchLatestPilotRows();
-                } catch (error) {
-                    // Older installations may not have applied the view yet.
-                    if (error.code !== 'PGRST205' && error.code !== '42P01') throw error;
-                    console.warn('[DataService] Latest-pilots view missing; using historical snapshot pagination.');
-                    rows = excludeRetiredPilotRows(selectLatestPilotSnapshotRows(await this.fetchPilotSnapshots()));
-                }
-                if (rows.length > 0) {
-                    return rows.map(this.mapDbPilotToAppPilot);
-                }
-            } catch (err) {
-                console.warn("Database fetch failed, falling back to local.", err);
-            }
+        this.requireLiveDatabase();
+        let rows;
+        try {
+            rows = await this.fetchLatestPilotRows();
+        } catch (error) {
+            // Compatibility query against the SAME live database, only if its
+            // latest-pilots view is missing. Never substitute bundled/local data.
+            if (error.code !== 'PGRST205' && error.code !== '42P01') throw error;
+            rows = excludeRetiredPilotRows(selectLatestPilotSnapshotRows(await this.fetchPilotSnapshots()));
         }
-        return this.fetchLocalPilots();
+        if (rows.length === 0) {
+            throw new Error('No live pilot records are available in Supabase. No backup data is used.');
+        }
+        return rows.map(this.mapDbPilotToAppPilot);
     }
 
     async uploadPilots(csvText) {
-        const result = await adminUpload('/api/admin/upload/pilots', csvText);
+        const result = await this.upload('/api/admin/upload/pilots', csvText);
         this.pendingPilotLoad = null;
         console.log(`[Admin] Pilots upload complete: ${result.count} records written.`);
     }
 
     async fetchLatestProjections() {
-        if (isSupabaseConfigured()) {
-            try {
-                const { data: latest } = await supabase
-                    .from('projections')
-                    .select('snapshot_date')
-                    .order('snapshot_date', { ascending: false })
-                    .limit(1)
-                    .single();
-
-                if (latest) {
-                    const data = await this.fetchAllRows('projections', 'snapshot_date', latest.snapshot_date);
-                    if (data) {
-                        return data.map(this.mapDbProjectionToAppProjection);
-                    }
-                }
-            } catch (err) { console.warn(err); }
-        }
-        return this.fetchLocalProjections();
+        this.requireLiveDatabase();
+        const { data: latest, error } = await this.client
+            .from('projections')
+            .select('snapshot_date')
+            .order('snapshot_date', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+        if (error) throw error;
+        if (!latest) return [];
+        const data = await this.fetchAllRows('projections', 'snapshot_date', latest.snapshot_date);
+        return data.map(this.mapDbProjectionToAppProjection);
     }
 
     async uploadProjections(csvText) {
-        const result = await adminUpload('/api/admin/upload/projections', csvText);
+        const result = await this.upload('/api/admin/upload/projections', csvText);
         console.log(`[Admin] Projections upload complete: ${result.count} records written.`);
     }
 
     async fetchLatestBidData() {
-        if (isSupabaseConfigured()) {
-            try {
-                const data = await this.fetchAllRows('bid_data');
-                if (data) {
-                    return data.map(this.mapDbBidToAppBid);
-                }
-            } catch (err) { console.warn(err); }
-        }
-        return this.fetchLocalBidData();
+        const data = await this.fetchAllRows('bid_data');
+        return data.map(this.mapDbBidToAppBid);
     }
 
     async uploadBidData(csvText) {
-        const result = await adminUpload('/api/admin/upload/bid-data', csvText);
+        const result = await this.upload('/api/admin/upload/bid-data', csvText);
         console.log(`[Admin] Bid data upload complete: ${result.count} records written.`);
     }
 
     async fetchProjectedAssignments() {
-        if (!isSupabaseConfigured()) return [];
-        try {
             const data = await this.fetchAllRows('v_projected_pilot_assignments');
             return (data || []).map(d => ({
                 employeeId: cleanId(d.employee_id),
@@ -214,58 +200,35 @@ class DataService {
                 bypassAward: d.bypass,
                 retirementDate: d.retirement_date
             }));
-        } catch (error) {
-            console.error('Error fetching projected assignments:', error);
-            return [];
-        }
     }
 
     async fetchAEAwardDates() {
-        if (!isSupabaseConfigured()) return [];
-        try {
             const data = await this.fetchAllRows('ae_awards', undefined, undefined, 'award_date');
-            if (data) {
-                const dates = Array.from(new Set(data.map(d => d.award_date)));
-                return dates.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
-            }
-        } catch (err) { console.warn(err); }
-        return [];
+            const dates = Array.from(new Set(data.map(d => d.award_date)));
+            return dates.sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
     }
 
     async fetchAEDataByDate(date) {
-        if (!isSupabaseConfigured()) return [];
-        try {
-            const data = await this.fetchAllRows('ae_awards', 'award_date', date);
-            if (data) {
-                return data.map(this.mapDbAEToAppAE);
-            }
-        } catch (err) { console.warn(err); }
-        return [];
+        const data = await this.fetchAllRows('ae_awards', 'award_date', date);
+        return data.map(this.mapDbAEToAppAE);
     }
 
     async fetchLatestAEData() {
-        if (isSupabaseConfigured()) {
-            try {
-                const { data: latest } = await supabase
-                    .from('ae_awards')
-                    .select('award_date')
-                    .order('award_date', { ascending: false })
-                    .limit(1)
-                    .single();
-
-                if (latest) {
-                    const data = await this.fetchAllRows('ae_awards', 'award_date', latest.award_date);
-                    if (data) {
-                        return data.map(this.mapDbAEToAppAE);
-                    }
-                }
-            } catch (err) { console.warn(err); }
-        }
-        return [];
+        this.requireLiveDatabase();
+        const { data: latest, error } = await this.client
+            .from('ae_awards')
+            .select('award_date')
+            .order('award_date', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+        if (error) throw error;
+        if (!latest) return [];
+        const data = await this.fetchAllRows('ae_awards', 'award_date', latest.award_date);
+        return data.map(this.mapDbAEToAppAE);
     }
 
     async uploadAEData(csvText) {
-        const result = await adminUpload('/api/admin/upload/ae-awards', csvText);
+        const result = await this.upload('/api/admin/upload/ae-awards', csvText);
         console.log(`[Admin] AE upload complete: ${result.count} records written.`);
         return result.count;
     }
@@ -305,33 +268,6 @@ class DataService {
         }
 
         return null;
-    }
-
-    async fetchLocalPilots() {
-        try {
-            const response = await fetch(FALLBACK_FILES.pilots);
-            if (!response.ok) throw new Error("Local file not found");
-            const text = await response.text();
-            return parseCSV(text);
-        } catch (e) {
-            console.warn("Using built-in default data string as fallback.");
-            return parseCSV(DEFAULT_SENIORITY_LIST);
-        }
-    }
-
-    async fetchLocalProjections() {
-        return parseProjectionCSV(PROJECTION_LIST_CSV || DEFAULT_PROJECTION_LIST);
-    }
-
-    async fetchLocalBidData() {
-        try {
-            const response = await fetch(FALLBACK_FILES.bids);
-            if (!response.ok) return [];
-            const text = await response.text();
-            return parseBidDataCSV(text);
-        } catch (e) {
-            return [];
-        }
     }
 
     mapDbPilotToAppPilot(dbRecord) {
