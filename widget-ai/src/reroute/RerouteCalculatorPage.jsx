@@ -90,7 +90,7 @@ const RerouteCalculatorPage = ({ onBack }) => {
                             </div>
                             <div>
                                 <h2 id="archive-heading" className="text-lg font-semibold tracking-[-0.02em] text-[#263f49]">
-                                    Archived system prompt
+                                    Archived Reroute Prompt
                                 </h2>
                                 <p className="mt-1 text-sm leading-6 text-[#71807d]">
                                     The original prompt is preserved below, in full, for personal study and reference.
