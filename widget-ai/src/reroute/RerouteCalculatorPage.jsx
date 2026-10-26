@@ -68,7 +68,7 @@ const RerouteCalculatorPage = ({ onBack }) => {
                                     Reroute Calculator
                                 </h1>
                                 <p className="mt-4 max-w-2xl text-base leading-7 text-[#52676a] sm:text-lg">
-                                    Unfortunately, I am removing this tool due to Delta&apos;s IT Policy which prohibits submitting Delta information to AI tools, which is the brains of this tool. My only aim is to help my fellow pilot (and myself) accurately assess
+                                    Unfortunately, I am removing this tool due to Delta&apos;s IT Policy which prohibits submitting Delta information to AI tools, which is the brains of this tool. My only aim is to help my fellow pilot (and myself) accurately navigate the complexity of our reroute rules, so I will still provide the core logic below for your own personal review.
                                 </p>
                             </div>
                         </div>
