@@ -5,7 +5,6 @@ import {
     BookOpen,
     Check,
     Clipboard,
-    TriangleAlert,
 } from "lucide-react";
 import { REROUTE_SYSTEM_PROMPT } from "./archivedPrompt";
 
@@ -148,17 +147,6 @@ const RerouteCalculatorPage = ({ onBack }) => {
                     </div>
                 </section>
 
-                <aside className="mt-6 rounded-xl border border-[#e3d5be] bg-[#f7f1e7] px-5 py-5 sm:px-6">
-                    <div className="flex items-start gap-3">
-                        <TriangleAlert className="mt-0.5 shrink-0 text-[#98703b]" size={19} aria-hidden="true" />
-                        <div>
-                            <h2 className="text-sm font-bold text-[#59482f]">Responsible use</h2>
-                            <p className="mt-1.5 text-sm leading-6 text-[#6f604b]">
-                                This archived prompt is for personal study and reference only. Follow applicable company IT and data-handling policies. Do not submit confidential, company, or personal data to unapproved services. Its availability here does not imply official Delta approval.
-                            </p>
-                        </div>
-                    </div>
-                </aside>
             </div>
         </main>
     );
