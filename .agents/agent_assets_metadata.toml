@@ -56,3 +56,17 @@ mtime_ms = 1793044981694
 storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:2849b05c-5e55-4755-b6d0-b36cb0b3dcce/508eee6e-297f-4f89-94f9-d9a7223b197c/45a64b81-f552-49c1-81f9-a7e6254e2865"
 storage_version_token = "1793044981995326"
 content_type = "text/html;profile=replit-chart"
+
+[[outputs]]
+id = "RROloUZo6EFKfztQS7-as"
+uri = "file://.local/outputs/weekly-tool-opens.chart.html"
+type = "text"
+title = "Time Card led tool opens with 64"
+description = "Tool navigation activity for the last seven days, October 26–November 2, 2026."
+logical_id = "cbf6477c-983d-459c-a407-d13df2330a34"
+content_hash = "sha256:6ee0f96c51f7db3cbca85ce2a05c688d1361a3a7e801736adb8cc72193c87eb5"
+size = 3113
+mtime_ms = 1793651350187
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:2849b05c-5e55-4755-b6d0-b36cb0b3dcce/cbf6477c-983d-459c-a407-d13df2330a34/da4f2921-63c6-4e27-91ee-067bb5f855b2"
+storage_version_token = "1793651350885444"
+content_type = "text/html;profile=replit-chart"
