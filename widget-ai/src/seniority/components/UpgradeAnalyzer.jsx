@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { getSeniorityDistribution, projectUpgrade, estimateHoldingDate, getUniqueValues } from '../utils/dataProcessor';
 import { getReservePercentage } from '../utils/reserveData';
+import { sortBidPeriods } from '../utils/bidPeriods.js';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   Cell, ReferenceLine, ScatterChart, Scatter, ZAxis, Legend 
@@ -225,15 +226,13 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
 
   // Get unique periods and select default
   const availablePeriods = useMemo(() => {
-    const periods = Array.from(new Set(categoryBidData.map(d => d.period)));
-    // Sort logic could go here if periods aren't standard, assuming input is roughly chronological
-    return periods;
+    return sortBidPeriods(categoryBidData.map(d => d.period));
   }, [categoryBidData]);
 
   // Set default period when category changes
   useEffect(() => {
-    if (availablePeriods.length > 0 && !availablePeriods.includes(selectedBidPeriod)) {
-      setSelectedBidPeriod(availablePeriods[0]);
+    if (!availablePeriods.includes(selectedBidPeriod)) {
+      setSelectedBidPeriod(availablePeriods[0] || '');
     }
   }, [availablePeriods, selectedBidPeriod]);
 
@@ -680,8 +679,9 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
                    </p>
                 </div>
                 <div>
-                   <label className="text-xs font-semibold text-slate-500 mr-2">Bid Period:</label>
+                   <label htmlFor="historical-bid-period" className="text-xs font-semibold text-slate-500 mr-2">Bid Period:</label>
                    <select 
+                      id="historical-bid-period"
                       value={selectedBidPeriod}
                       onChange={(e) => setSelectedBidPeriod(e.target.value)}
                       className="text-sm border border-slate-300 rounded px-2 py-1 bg-white outline-none focus:border-blue-500"
