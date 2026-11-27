@@ -9,7 +9,7 @@ The Reroute Calculator must remain deactivated, with a page explaining removal d
 
 **How to apply:** Preserve study/reference access without restoring calculation inputs or a working calculation endpoint. Do not reactivate the calculator unless the user explicitly changes this requirement.
 
-PWA Expert is permitted to remain active and unchanged.
+PWA Expert is permitted to remain active.
 
 **Why:** When asked about PWA Expert's policy status, the user confirmed: "It does not infringe on any policy, so it is ok."
 

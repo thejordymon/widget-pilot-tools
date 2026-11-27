@@ -35,6 +35,7 @@ import remarkGfm from "remark-gfm";
 import { trackEvent } from "./utils/analytics";
 import { applyPageMetadata, pageForPath, pathForPage } from "./utils/navigation";
 import ToolPageBoundary from "./components/ToolPageBoundary";
+import PWASources from "./components/PWASources";
 
 const PASAnalyzer = lazy(() => import("./pas/PASAnalyzer"));
 const SeniorityAnalyzer = lazy(() => import("./seniority/SeniorityAnalyzer"));
@@ -2427,8 +2428,9 @@ const ContractExpert = () => {
         scrollToBottom();
     }, [messages, isLoading]);
 
-    const handleSend = async () => {
-        if (!input.trim() || isLoading) return;
+    const handleSend = async (action) => {
+        const retry = action === "retry";
+        if ((!retry && !input.trim()) || isLoading || (retry && !messages.at(-1)?.isError)) return;
 
         const userMsg = {
             id: Date.now().toString(),
@@ -2436,14 +2438,14 @@ const ContractExpert = () => {
             content: input,
         };
 
-        const updatedMessages = [...messages, userMsg];
+        const updatedMessages = retry ? messages.slice(0, -1) : [...messages, userMsg];
         setMessages(updatedMessages);
-        setInput("");
+        if (!retry) setInput("");
         setIsLoading(true);
 
         try {
             const apiMessages = updatedMessages
-                .filter((m) => m.id !== "welcome")
+                .filter((m) => m.id !== "welcome" && !m.isError)
                 .map((m) => ({ role: m.role, content: m.content }));
 
             const res = await fetch("/api/pwa-expert", {
@@ -2454,7 +2456,11 @@ const ContractExpert = () => {
 
             if (!res.ok) {
                 const errorData = await res.json();
-                throw new Error(errorData.error || "Failed to get response");
+                const error = new Error("PWA service unavailable");
+                error.modelUnavailable = errorData.code === "PWA_MODEL_UNAVAILABLE";
+                error.invalidRequest = res.status === 400;
+                error.rateLimited = res.status === 429;
+                throw error;
             }
 
             const result = await res.json();
@@ -2462,16 +2468,22 @@ const ContractExpert = () => {
                 id: (Date.now() + 1).toString(),
                 role: "assistant",
                 content: result.answer,
+                sources: result.sources || [],
             };
             setMessages((prev) => [...prev, botMsg]);
             setDocumentLoaded(result.documentLoaded);
-            trackEvent("pwa_answered");
+            if (result.status === "answered") trackEvent("pwa_answered");
         } catch (error) {
             console.error(error);
             const errorMsg = {
                 id: (Date.now() + 1).toString(),
                 role: "assistant",
-                content: "Sorry, I encountered an error. Please try again.",
+                content: error.modelUnavailable ?
+                    "Gemini 4 Carbon isn't available for this API project. The site owner needs to check model access. No other model has been substituted." :
+                    error.invalidRequest ? "This conversation is invalid or too long. Clear chat and ask your question again." :
+                    error.rateLimited ? "Too many questions were submitted. Please wait a few minutes before retrying." :
+                    "PWA Expert couldn't reach or verify its sources or AI service. Please try again shortly.",
+                isError: true,
             };
             setMessages((prev) => [...prev, errorMsg]);
         } finally {
@@ -2487,6 +2499,7 @@ const ContractExpert = () => {
     };
 
     const handleClearChat = () => {
+        setDocumentLoaded(null);
         setMessages([
             {
                 id: "welcome",
@@ -2507,6 +2520,7 @@ const ContractExpert = () => {
                     {messages.length > 1 && (
                         <button
                             onClick={handleClearChat}
+                            disabled={isLoading}
                             className="text-xs text-slate-300 hover:text-white px-2 py-1 border border-slate-600 rounded hover:bg-slate-700 transition-colors"
                         >
                             Clear Chat
@@ -2517,8 +2531,7 @@ const ContractExpert = () => {
 
             {documentLoaded === false && (
                 <div className="bg-yellow-50 border-b border-yellow-200 px-4 py-2 text-yellow-700 text-xs">
-                    Note: PWA document not loaded. Responses may not be grounded
-                    in the contract.
+                    Source documents are unavailable. PWA Expert will not answer without source evidence.
                 </div>
             )}
 
@@ -2558,6 +2571,7 @@ const ContractExpert = () => {
                                     {msg.content}
                                 </div>
                             )}
+                            {msg.role === "assistant" && <PWASources sources={msg.sources} />}
                         </div>
                     </div>
                 ))}
@@ -2566,10 +2580,16 @@ const ContractExpert = () => {
                         <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm rounded-bl-none flex items-center gap-2">
                             <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                             <span className="text-xs text-slate-500">
-                                Thinking...
+                                Finding passages and checking the answer. Complex questions can take a few minutes.
                             </span>
                         </div>
                     </div>
+                )}
+                {!isLoading && messages.at(-1)?.isError && (
+                    <button onClick={() => handleSend("retry")}
+                        className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">
+                        Retry last question
+                    </button>
                 )}
                 <div ref={messagesEndRef} />
             </div>
@@ -2582,10 +2602,12 @@ const ContractExpert = () => {
                         onChange={(e) => setInput(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder="Ask about the PWA, scheduling rules, reserve, and more..."
+                        aria-label="Question for PWA Expert"
                         className="w-full pl-4 pr-12 py-3 bg-slate-700 border-none rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:bg-slate-600 transition-all outline-none text-white placeholder:text-slate-400"
                     />
                     <button
                         onClick={handleSend}
+                        aria-label="Send question"
                         disabled={!input.trim() || isLoading}
                         className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:hover:bg-blue-600 transition-colors"
                     >

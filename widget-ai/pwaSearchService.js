@@ -3,6 +3,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { buildPassageIndex, rankPassages } from "./server/pwaRetrieval.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,6 +15,8 @@ let sections = [];
 let embeddings = [];
 let isInitialized = false;
 let initializationError = null;
+let initializing = null;
+let passageIndex = null;
 
 function computeSectionsHash(sections) {
     const hash = crypto.createHash('md5');
@@ -25,6 +28,7 @@ function computeSectionsHash(sections) {
 }
 
 function cosineSimilarity(a, b) {
+    if (a.length !== b.length) throw new Error("Embedding dimensions do not match");
     let dotProduct = 0;
     let normA = 0;
     let normB = 0;
@@ -33,7 +37,7 @@ function cosineSimilarity(a, b) {
         normA += a[i] * a[i];
         normB += b[i] * b[i];
     }
-    return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+    return normA && normB ? dotProduct / (Math.sqrt(normA) * Math.sqrt(normB)) : 0;
 }
 
 async function generateEmbedding(ai, text) {
@@ -78,7 +82,7 @@ async function loadSections() {
     return loadedSections;
 }
 
-async function initializeSearch(apiKey) {
+async function initializeIndex(apiKey) {
     if (isInitialized) return { success: true, sectionsCount: sections.length };
     
     if (!apiKey) {
@@ -93,15 +97,27 @@ async function initializeSearch(apiKey) {
     try {
         console.log("Loading PWA sections...");
         sections = await loadSections();
+        if (!sections.length) throw new Error("No PWA/SRH documents are installed");
+        passageIndex = buildPassageIndex(sections);
         console.log(`Loaded ${sections.length} sections`);
 
         if (fs.existsSync(EMBEDDINGS_CACHE_FILE)) {
             console.log("Loading cached embeddings...");
-            const cache = JSON.parse(fs.readFileSync(EMBEDDINGS_CACHE_FILE, 'utf-8'));
+            let cache;
+            try {
+                cache = JSON.parse(fs.readFileSync(EMBEDDINGS_CACHE_FILE, 'utf-8'));
+            } catch {
+                console.warn("Invalid PWA embeddings cache; rebuilding it.");
+            }
             const currentHash = computeSectionsHash(sections);
-            if (cache.sections && cache.embeddings && cache.sectionsHash === currentHash) {
+            if (cache && cache.sectionsHash === currentHash &&
+                (!cache.embeddingModel || cache.embeddingModel === "gemini-embedding-001") &&
+                Array.isArray(cache.embeddings) && cache.embeddings.length === sections.length &&
+                cache.embeddings.every(vector => Array.isArray(vector) && vector.length > 0 &&
+                    vector.length === cache.embeddings[0].length && vector.every(Number.isFinite))) {
                 embeddings = cache.embeddings;
                 isInitialized = true;
+                initializationError = null;
                 console.log("Embeddings loaded from cache");
                 return { success: true, sectionsCount: sections.length, cached: true };
             } else {
@@ -123,12 +139,14 @@ async function initializeSearch(apiKey) {
         fs.writeFileSync(EMBEDDINGS_CACHE_FILE, JSON.stringify({
             sections: sections.map(s => s.filename),
             sectionsHash: sectionsHash,
+            embeddingModel: "gemini-embedding-001",
             embeddings: embeddings,
             generatedAt: new Date().toISOString()
         }));
         console.log("Embeddings cached to disk");
 
         isInitialized = true;
+        initializationError = null;
         return { success: true, sectionsCount: sections.length, cached: false };
     } catch (error) {
         console.error("Failed to initialize PWA search:", error.message);
@@ -137,17 +155,25 @@ async function initializeSearch(apiKey) {
     }
 }
 
+async function initializeSearch(apiKey) {
+    if (isInitialized) return { success: true, sectionsCount: sections.length };
+    if (!initializing) {
+        initializing = initializeIndex(apiKey).finally(() => { initializing = null; });
+    }
+    return initializing;
+}
+
 function getInitializationError() {
     return initializationError;
 }
 
-async function searchSections(query, apiKey, topK = 3) {
+async function searchSections(query, apiKey, topK = 10) {
     if (!isInitialized) {
         await initializeSearch(apiKey);
     }
 
     if (!isInitialized || sections.length === 0) {
-        return { results: [], error: "Search not initialized" };
+        throw new Error("PWA search not initialized");
     }
 
     const ai = new GoogleGenAI({ apiKey });
@@ -169,9 +195,13 @@ async function searchSections(query, apiKey, topK = 3) {
 
         return { results: topResults };
     } catch (error) {
-        console.error("Search error:", error.message);
-        return { results: [], error: error.message };
+        throw new Error("PWA semantic search unavailable", { cause: error });
     }
+}
+
+async function searchPassages(question, queries, apiKey) {
+    const semantic = await searchSections(queries[0] || question, apiKey, 10);
+    return rankPassages(passageIndex, [question, ...queries], semantic.results);
 }
 
 function getAllSections() {
@@ -189,6 +219,7 @@ function isReady() {
 export {
     initializeSearch,
     searchSections,
+    searchPassages,
     getAllSections,
     getSectionByNumber,
     isReady,

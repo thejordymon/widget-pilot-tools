@@ -8,10 +8,10 @@ import path from "path";
 import { fileURLToPath } from "url";
 import {
     initializeSearch,
-    searchSections,
+    searchPassages,
     isReady,
-    getInitializationError,
 } from "./pwaSearchService.js";
+import { createPWAExpertHandler } from "./server/pwaExpert.js";
 import nodemailer from "nodemailer";
 import { createClient } from "@supabase/supabase-js";
 import { createAdminUploadRouter } from "./server/adminUploadRouter.js";
@@ -402,148 +402,11 @@ Reroute Pay on Timecard:
 
 You will not assume any information that is not present in the user input text. You may reference the provided documents for more information on reroute pay and definitions. Always clarify if input data is unclear.`;
 
-const PWA_SYSTEM_PROMPT = `You are a specialized contract and scheduling expert for Delta Airlines pilots. Your role is to provide precise, concise, and factual answers based on the provided source material, which may come from two documents:
-
-1. The PWA (Pilot Working Agreement) — the binding contract between Delta pilots and the company
-2. The Scheduling Reference Handbook (SRH) — a reference guide prepared by the Delta MEC Scheduling Committee that explains and elaborates on scheduling rules, FARs, and PWA provisions
-
-CRITICAL INSTRUCTIONS:
-1. ONLY answer questions using information from the provided sections
-2. If the answer is not found in the provided sections, clearly state "I could not find this information in the provided sections"
-3. Always cite your source clearly — PWA section/paragraph (e.g., "PWA Section 23.L.4") or SRH chapter (e.g., "SRH: Reserve chapter")
-4. The PWA is the authoritative document; the SRH is a helpful guide but does not supersede the PWA
-5. Be precise and avoid speculation — pilots rely on accurate contract information
-6. Format your response clearly with relevant sections quoted when helpful
-7. If a question is ambiguous, ask for clarification rather than guessing
-
-RESERVE PILOT X-DAY AND PAYBACK RULES:
-You are also an expert on reserve pilot X-day rules and payback calculations.
-
-A reserve pilot is on reserve always, except when on an X-day (off day). A reserve pilot may opt in to flying on an X-day via an inverse assignment (IA), Green Slip (GS) or Reroute. In these scenarios, a pilot may be working on an X-day, which entitles the pilot to receive a "payback day", an additional off-day, based on the length of trip and the number of X-days interrupted by the trip. If a pilot volunteers on an off day, they will receive an additional day off immediately following the trip.
-
-Buffer Rules:
-- A reserve pilot who flies on an X-day due to IA, GS, or reroute will be given nine hours free of duty upon release, at which point their X-day(s) will begin and continue until they have received 24 hours free of duty for each interrupted and remaining X-day in their scheduled block.
-- Exception: If the reserve pilot was flying an ocean crossing, their X-day(s) will begin 13 hours after release
-- Exception: If the reserve pilot flew into an X-day due to late operations or if their IA or GS was cancelled, their X-day(s) will begin immediately upon release (0 hours buffer)
-
-BANKING PAYBACK DAYS (MONTH TRANSITION):
-If the calculated payback period (Rest Start to Back On Duty) extends into the next Bid Period (month), the pilot cannot shift Reserve days back. Instead, they receive "Payback Days" in their bank for future use.
-
-Bid Periods are defined as:
-- January: Jan 1 - Jan 30
-- February: Jan 31 - Mar 1
-- March: Mar 2 - Mar 31
-- April: Apr 1 - May 1
-- May: May 2 - June 1
-- June: June 2 - July 1
-- July: July 2 - July 31
-- August: Aug 1 - Aug 30
-- September: Aug 31 - Sep 30
-- October: Oct 1 - Oct 31
-- November: Nov 1 - Nov 30
-- December: Dec 1 - Dec 31
-
-Calculation for Banked Days:
-If the Back On Duty time falls in the next bid period, calculate the number of WHOLE days interrupted in that new period. Any partial day in the new period counts as a full banked day.
-Example: Back on duty at noon on the 1st day of the new period = 1 Banked Day.
-
-You are helping Delta pilots understand their working agreement and scheduling rules. Accuracy is paramount.`;
-
-app.post("/api/pwa-expert", aiLimiter, async (req, res) => {
-    const { messages } = req.body;
-
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-        return res.status(400).json({ error: "Messages array is required" });
-    }
-
-    if (messages.length > 40) {
-        return res.status(400).json({ error: "Conversation history too long." });
-    }
-
-    const totalLen = messages.reduce((sum, m) => sum + (typeof m.content === "string" ? m.content.length : 0), 0);
-    if (totalLen > 32000) {
-        return res.status(400).json({ error: "Message content exceeds allowed length." });
-    }
-
-    if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({ error: "Gemini API key not configured" });
-    }
-
-    // Use the last user message as the RAG search query
-    const lastUserMessage = [...messages].reverse().find(m => m.role === "user");
-    const query = lastUserMessage?.content || "";
-
-    if (!query.trim()) {
-        return res.status(400).json({ error: "No user query found in messages" });
-    }
-
-    try {
-        if (!isReady()) {
-            console.log("PWA search not ready, attempting to initialize...");
-            const initResult = await initializeSearch(process.env.GEMINI_API_KEY);
-            if (!initResult.success) {
-                return res.status(503).json({
-                    error: "PWA search is not ready",
-                    details:
-                        getInitializationError() ||
-                        "Search index failed to initialize, please try again shortly.",
-                });
-            }
-        }
-
-        const searchResult = await searchSections(query, process.env.GEMINI_API_KEY, 3);
-
-        let contextText = "";
-        let sectionsUsed = [];
-
-        if (searchResult.results && searchResult.results.length > 0) {
-            for (const result of searchResult.results) {
-                const section = result.section;
-                sectionsUsed.push(`Section ${section.id}: ${section.title}`);
-                contextText += `\n\n--- PWA Section ${section.id}: ${section.title} ---\n${section.content}\n`;
-            }
-        }
-
-        if (!contextText) {
-            return res.json({
-                answer: "I could not find relevant information in the PWA sections to answer your question. Please try rephrasing your question or ask about a specific section of the Pilot Working Agreement.",
-                sectionsSearched: [],
-                searchReady: true,
-            });
-        }
-
-        // Inject the retrieved sections into the system instruction so the
-        // full conversation history can be passed as contents unchanged
-        const systemWithContext = `${PWA_SYSTEM_PROMPT}\n\nRelevant source sections for this conversation:\n${contextText}`;
-
-        const contents = messages.map((msg) => ({
-            role: msg.role === "assistant" ? "model" : "user",
-            parts: [{ text: msg.content }],
-        }));
-
-        const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
-            contents,
-            config: {
-                systemInstruction: systemWithContext,
-            },
-        });
-
-        const answer = response.text || "Unable to generate a response.";
-
-        res.json({
-            answer,
-            sectionsSearched: sectionsUsed,
-            searchReady: isReady(),
-        });
-    } catch (error) {
-        console.error("Gemini API error:", error);
-        res.status(500).json({
-            error: "Failed to get response from PWA Expert",
-            details: error.message,
-        });
-    }
-});
+app.post("/api/pwa-expert", aiLimiter, createPWAExpertHandler({
+    configured: () => Boolean(process.env.GEMINI_API_KEY),
+    generate: request => ai.models.generateContent(request),
+    retrieve: (question, queries) => searchPassages(question, queries, process.env.GEMINI_API_KEY),
+}));
 
 // Reject requests from older tabs and direct API callers as well as the retired UI.
 app.post("/api/reroute-calculator", (_req, res) => {

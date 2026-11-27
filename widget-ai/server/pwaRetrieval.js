@@ -1,0 +1,155 @@
+import crypto from "node:crypto";
+
+const STOP = new Set(("a an and are as at be been but by can could did do does for from had has have how i if in is it its me much many my of on or our please should tell that the their them there these they this to was we were what when where which who why will with would you your").split(" "));
+
+export function terms(text) {
+    return (text.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || [])
+        .filter(word => word.length > 1 && !STOP.has(word))
+        .map(word => word.length > 4 && word.endsWith("ies") ? word.slice(0, -3) + "y" :
+            word.length > 4 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word);
+}
+
+function references(text) {
+    return [...text.matchAll(/\b(?:(?:PWA\s+)?Sections?\s+|PWA\s+)(\d+)((?:\.[A-Z0-9]+)*)/gi)];
+}
+
+function matchesReference(passage, reference) {
+    if (passage.document !== "PWA" || passage.sectionNumber !== reference[1]) return false;
+    const parts = reference[2].split(".").filter(Boolean);
+    const headings = passage.heading.toUpperCase().split(" > ");
+    let position = 0;
+    return parts.every(part => {
+        const found = headings.findIndex((heading, i) => i >= position &&
+            (heading.startsWith(part.toUpperCase() + ".") || heading.startsWith(part.toUpperCase() + " ")));
+        if (found === -1) return false;
+        position = found + 1;
+        return true;
+    });
+}
+
+export function sourceMetadata(section) {
+    const srh = /^SRH\s*-/i.test(section.filename);
+    return {
+        document: srh ? "SRH" : "PWA",
+        title: section.filename.replace(/\.md$/i, ""),
+        sectionNumber: srh ? null : section.filename.match(/^(\d+)\s*[-–]/)?.[1] || null,
+    };
+}
+
+// Index the entire document, not just the first 8,000 characters used by the
+// legacy coarse section embeddings. Paragraph/heading context stays with each chunk.
+export function buildPassageIndex(sections, maxChars = 2800) {
+    const passages = [];
+    for (const section of sections) {
+        const metadata = sourceMetadata(section);
+        const headings = [];
+        let text = "", heading = "";
+        const add = () => {
+            if (!text.trim()) return;
+            const content = text.trim();
+            passages.push({
+                id: crypto.createHash("sha256").update(section.filename + ":" + passages.length + ":" + content).digest("hex").slice(0, 16),
+                filename: section.filename, ...metadata, heading, content,
+                order: passages.length,
+            });
+            text = "";
+        };
+        for (const line of section.content.split("\n")) {
+            const match = line.match(/^(#{1,6})\s+(.+)/);
+            if (match) {
+                add();
+                headings.length = match[1].length - 1;
+                headings[match[1].length - 1] = match[2];
+                heading = headings.filter(Boolean).join(" > ");
+            }
+            // Very long source lines are split without dropping any text.
+            for (let start = 0; start < Math.max(line.length, 1); start += maxChars) {
+                const part = line.slice(start, start + maxChars);
+                if (text.length + part.length + 1 > maxChars) add();
+                text += part + "\n";
+            }
+        }
+        add();
+    }
+    const frequencies = new Map();
+    let totalLength = 0;
+    for (const passage of passages) {
+        passage.words = terms(`${passage.title} ${passage.heading} ${passage.content}`);
+        passage.counts = new Map();
+        for (const word of passage.words) passage.counts.set(word, (passage.counts.get(word) || 0) + 1);
+        for (const word of passage.counts.keys()) frequencies.set(word, (frequencies.get(word) || 0) + 1);
+        totalLength += passage.words.length;
+    }
+    return { passages, frequencies, averageLength: totalLength / Math.max(passages.length, 1) };
+}
+
+export function rankPassages(index, queries, semanticSections = [], { limit = 24, maxChars = 60000 } = {}) {
+    const queryTerms = [...new Set(queries.flatMap(terms))].slice(0, 100);
+    const semantic = new Map(semanticSections.map(item => [item.section.filename, item.score]));
+    const allRankings = index.passages.map(passage => {
+        let lexical = 0, matched = 0;
+        for (const word of queryTerms) {
+            const frequency = passage.counts.get(word) || 0;
+            if (!frequency) continue;
+            matched++;
+            const df = index.frequencies.get(word) || 0;
+            const idf = Math.log(1 + (index.passages.length - df + 0.5) / (df + 0.5));
+            lexical += idf * frequency * 2.2 /
+                (frequency + 1.2 * (0.25 + 0.75 * passage.words.length / Math.max(index.averageLength, 1)));
+        }
+        const coverage = matched / Math.max(queryTerms.length, 1);
+        const semanticScore = semantic.get(passage.filename) || 0;
+        // A section-level vector alone is never enough evidence for a passage.
+        return { passage, lexical, score: lexical * (1 + coverage) + (lexical > 0 ? Math.max(0, semanticScore) * 2 : 0) };
+    });
+    const rankings = allRankings.filter(row => row.lexical > 0 &&
+        queryTerms.filter(word => row.passage.counts.has(word)).length >= Math.min(2, queryTerms.length))
+        .sort((a, b) => b.score - a.score);
+
+    // An explicit section number also brings the best passages from that section
+    // into the pool, rather than trusting a possibly ambiguous numeric keyword.
+    const explicit = references(queries.join(" "));
+    const selected = [];
+    const ids = new Set();
+    let chars = 0;
+    const add = row => {
+        const length = row ? row.passage.content.length + row.passage.heading.length + row.passage.title.length + 80 : 0;
+        if (!row || ids.has(row.passage.id) || selected.length >= limit ||
+            chars + length > maxChars) return;
+        ids.add(row.passage.id);
+        selected.push(row);
+        chars += length;
+    };
+    for (const reference of explicit.slice(0, 6)) {
+        allRankings.filter(row => matchesReference(row.passage, reference))
+            .slice(0, 2).forEach(add);
+    }
+    // Preserve a broad set of strong matches before filling remaining slots.
+    const perDocument = new Map();
+    for (const row of rankings) {
+        const count = perDocument.get(row.passage.filename) || 0;
+        if (count < 6) { add(row); perDocument.set(row.passage.filename, count + 1); }
+        if (selected.length >= Math.min(limit, 14)) break;
+    }
+    // Expand explicit cross-references in retrieved text, without recursive fan-out.
+    const crossReferences = references(selected.map(row => row.passage.content).join("\n"));
+    for (const reference of crossReferences.slice(0, 12)) {
+        allRankings.filter(row => matchesReference(row.passage, reference)).slice(0, 2).forEach(add);
+    }
+    // Include immediate context where a proviso/exception follows a matching rule.
+    for (const row of [...selected]) {
+        for (const offset of [-1, 1]) {
+            const neighbor = index.passages[row.passage.order + offset];
+            if (neighbor?.filename === row.passage.filename) {
+                add({ passage: neighbor, lexical: 0, score: row.score * 0.8 });
+            }
+        }
+    }
+    return selected.map((row, position) => ({
+        sourceId: `S${position + 1}`,
+        ...row.passage,
+        score: row.score,
+        // Token maps remain internal, never sent to Gemini or the browser.
+        words: undefined, counts: undefined,
+    }));
+}

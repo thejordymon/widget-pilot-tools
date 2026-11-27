@@ -4,3 +4,4 @@
 - [Reroute policy restriction](reroute-policy-restriction.md) — Delta IT policy requires deactivating the calculator while retaining the page and prompt for study.
 - [Shared Supabase safety](shared-supabase-safety.md) — preview and live site use the same database; isolate synthetic write tests from both.
 - [Seniority live data only](seniority-live-data-only.md) — no bundled/sample fallback when Supabase is unavailable; show an error and retry instead.
+- [PWA grounding priorities](pwa-grounding-priorities.md) — user chose quality-first grounded answers and approved Carbon’s higher cost; do not silently downgrade.
