@@ -3,14 +3,14 @@ name: PWA grounded-answer priorities
 description: User-approved quality and model-cost tradeoff for PWA Expert
 ---
 
-Prioritize grounded-answer quality over the cheapest or fastest model. The user asked for the "latest and best for grounded answering" and explicitly chose Gemini 4 Carbon after seeing its higher prices and potential latency versus Gemini 3.8 Flash.
+Keep PWA Expert grounded in the supplied agreement, but make it usable as an interactive tool. After trying Carbon, the user reported the upgrade had "essentially rendered the tool unusable" and said the previous 2.5 Flash version did well; they are happy to use 3.8 Flash if faster.
 
-**Why:** Pilots use this tool to interpret the supplied agreement; the user chose the quality-first option.
+**Why:** The original quality-first choice of Carbon did not produce acceptable real-world latency or answer availability. The user's later feedback supersedes that model choice.
 
-**How to apply:** Do not silently substitute a cheaper model when access fails. Explain cost and latency tradeoffs before changing the model strategy. A newer model alone is not proof of improved accuracy; retain source-evidence checks and evaluate representative questions.
+**How to apply:** Prefer a responsive, source-backed Flash workflow over long serial reasoning/review chains. Do not silently change models on access failures. Verify representative contract answers and follow-ups, not just a simple definition or successful refusal, before claiming an upgrade is ready.
 
-Carbon's reasoning and final text share the output-token budget, and dense questions can exceed a 90-second API timeout even when a simple question works.
+Do not equate successful source access, a simple definition answer, or conservative refusals with a useful contract assistant.
 
-**Why:** A live multi-provision reserve question timed out despite a successful short definition question. Google's Carbon migration guide recommends at least 32,768 combined output tokens and allowing several minutes for complex reasoning.
+**Why:** Carbon passed a definition test but took too long on real questions. Citation-formatting vetoes also discarded multi-source answers even when the needed documents were present.
 
-**How to apply:** Test a representative complex question, not only a connectivity prompt, when tuning budgets/timeouts. Keep these allowances and cost implications in view when comparing interactive latency.
+**How to apply:** Require useful sourced responses to representative multi-provision questions and contextual follow-ups, with measured latency. Distinguish valid source references from optional quotation formatting; never display an unverified model quotation as verbatim source text.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPassageIndex, rankPassages, sourceMetadata } from "./pwaRetrieval.js";
+import { buildPassageIndex, rankPassages, sourceMetadata, terms } from "./pwaRetrieval.js";
 
 const section = (filename, content) => ({ filename, content });
 
@@ -51,4 +51,33 @@ test("adjacent context stays in the same document and sources remain unmodified"
     const results = rankPassages(buildPassageIndex(docs), ["vacation entitlement"]);
     assert.ok(results.some(row => row.content.includes("Except when")));
     assert.deepEqual(docs, original);
+});
+
+test("pay back and X day spelling variants match the same actual source terms", () => {
+    assert.deepEqual(terms("payback X-days"), terms("pay back X days"));
+    const docs = [section("23 - Scheduling.md",
+        "# SECTION 23\n## S. Reserve\nPay back time applies when duty interrupts an X day under these synthetic conditions.")];
+    assert.ok(rankPassages(buildPassageIndex(docs), ["X-day payback time"])
+        .some(row => row.content.includes("Pay back time")));
+});
+
+test("bare section cross-references select useful rules rather than title-page headings", () => {
+    const docs = [
+        section("9 - Miscellaneous.md", "# SECTION 9\n## A. Reserve duty\nSynthetic reserve payback uses Section 23."),
+        section("23 - Scheduling.md", "# SECTION 23\n## A. Definitions\n### 1. Unrelated rule\nVacation detail.\n## S. Reserve duty\nSynthetic reserve payback qualification and exception."),
+    ];
+    const results = rankPassages(buildPassageIndex(docs), ["reserve payback"]);
+    assert.ok(results.some(row => row.sectionNumber === "23" && row.content.includes("qualification")));
+    assert.ok(!results.some(row => row.content.trim() === "# SECTION 23"));
+});
+
+test("real spaced PWA references resolve inline subparagraphs despite OCR cross-reference headings", () => {
+    const docs = [
+        section("12 - Hours.md", "# SECTION 12\n## H. Duty minimum\nSynthetic duty minimum uses Section 4 H. 1. a."),
+        section("4 - Guarantees.md", "# SECTION 4\n## H. Removal\n### 1. A pilot acknowledges a removal\n# Section 23 K. 1.\na. Synthetic removal before rotation originates qualifies for the exception.\nb. Other removal."),
+    ];
+    const results = rankPassages(buildPassageIndex(docs), ["duty minimum"]);
+    const removal = results.find(row => row.sectionNumber === "4" && row.content.includes("Synthetic removal"));
+    assert.ok(removal);
+    assert.match(removal.heading, /H\. Removal > 1\. A pilot/);
 });

@@ -7,37 +7,44 @@ Google's Interactions API, or reactivate the archived Reroute Calculator.
 ## Answer flow
 
 1. Validate the conversation before making paid requests.
-2. Resolve follow-up context into a standalone question and complementary search
-   queries. The user's actual wording is always searched too.
+2. Search the latest question and recent user questions for follow-up context,
+   without a separate AI planning call. Previous assistant claims are not
+   treated as retrieval facts.
 3. Search passages throughout the supplied PWA/SRH files using keyword ranking,
    supplemented by the existing coarse semantic section embeddings. Those legacy
    section vectors cover document prefixes; they are not full-passage vectors.
    Keyword indexing covers the full files. Explicit provision references,
    cross-references, and neighboring passages expand the evidence set.
-4. Give Carbon at most 24 passages within a roughly 60,000-character evidence
+4. Give Gemini 3.8 Flash at most 24 passages within a roughly 60,000-character evidence
    budget. It selects the evidence needed for its answer, rather than always
    citing three documents.
-5. Require source IDs on answer paragraphs and exact supporting quotations from
-   the supplied passages. Reject invented IDs, altered quotations, incomplete
-   responses, and uncited paragraphs.
-6. Run a separate Carbon review for source support, material exceptions and
-   PWA/SRH precedence. Withhold answers that fail validation/review.
+5. Instruct the model to cite substantive claims and require valid source IDs.
+   Expose the actual retrieved passages for review. Optional model quotations
+   are shown only when they match the supplied text exactly; omit altered
+   quotations rather than throwing away the whole answer. Reject invented
+   IDs and incomplete responses. Do not discard a useful
+   cited answer merely because a heading or follow-up question lacks a citation.
+6. Return useful supported explanations with explicit limitations; ask specific
+   clarification questions when user facts are essential. There is no separate
+   blanket-veto AI review call.
 7. Display cited excerpts and expandable passage context in chat. Service
    failures offer retry without duplicating questions or discarding drafts.
 
 Exact-quote validation proves only that quoted text occurs in the evidence.
-The model-based review is an additional safeguard, **not a guarantee** that
-contract interpretation is correct. Important decisions still require checking
+Source validation is **not a guarantee** that contract interpretation is correct.
+Important decisions still require checking
 the agreement. Updating the model does not update the supplied source documents.
 
 ## Operating considerations
 
-- Carbon uses low reasoning for query rewriting and medium reasoning for both
-  answering and review. Thinking and final text share the output-token limit.
-- Complex questions can take minutes. Keep provider timeouts and combined
-  output-token limits aligned with Google's Carbon migration guidance.
-- A successful answer normally uses three generation calls plus one query
-  embedding request, so it costs more than the previous single-answer call.
+- Flash uses low reasoning for interactive latency, with one generation call.
+  Thinking and final text share an 8,192-token output limit.
+- Generation has a 45-second provider timeout and the request has a 55-second
+  deadline, including retrieval. The client waits at most 65 seconds and handles
+  HTML proxy errors without attempting to display them as JSON.
+- A successful answer normally uses one generation call plus one query
+  embedding request. The optional embedding boost has an 8-second timeout;
+  if unavailable, the full-text index still searches the same installed files.
 - Model access failures do not silently select a different/cheaper model.
 - Cached semantic vectors are reused only when source hashes and vector shapes
   match. Source passage indexing is local; no Supabase records are involved.
@@ -48,5 +55,5 @@ mechanics; representative pilot-reviewed examples are needed to evaluate actual
 contract-answer accuracy, latency and regressions across models.
 
 Official guidance:
-- https://ai.google.dev/gemini-api/docs/whats-new-gemini-4-carbon
+- https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.8
 - https://ai.google.dev/gemini-api/docs/pricing

@@ -3,14 +3,23 @@ import crypto from "node:crypto";
 const STOP = new Set(("a an and are as at be been but by can could did do does for from had has have how i if in is it its me much many my of on or our please should tell that the their them there these they this to was we were what when where which who why will with would you your").split(" "));
 
 export function terms(text) {
-    return (text.toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || [])
+    const normalized = text.toLowerCase()
+        .replace(/\bx[\s-]?days?\b/g, "xday")
+        .replace(/\bpay[\s-]+back\b/g, "payback");
+    return (normalized.match(/[a-z0-9]+(?:-[a-z0-9]+)*/g) || [])
         .filter(word => word.length > 1 && !STOP.has(word))
         .map(word => word.length > 4 && word.endsWith("ies") ? word.slice(0, -3) + "y" :
             word.length > 4 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word);
 }
 
 function references(text) {
-    return [...text.matchAll(/\b(?:(?:PWA\s+)?Sections?\s+|PWA\s+)(\d+)((?:\.[A-Z0-9]+)*)/gi)];
+    return [...text.matchAll(/\b(?:(?:PWA\s+)?Sections?\s+|PWA\s+)(\d+)/gi)].map(match => {
+        const suffix = text.slice(match.index + match[0].length);
+        const compact = suffix.match(/^((?:\.[A-Za-z0-9]+)+)/);
+        const spaced = suffix.match(/^\s+([A-Z])\.(?:\s*(\d+)\.)?(?:\s*([a-z])\.)?(?:\s*(\d+)\))?/);
+        match[2] = compact?.[1] || (spaced ? "." + spaced.slice(1).filter(Boolean).join(".") : "");
+        return match;
+    });
 }
 
 function matchesReference(passage, reference) {
@@ -21,10 +30,19 @@ function matchesReference(passage, reference) {
     return parts.every(part => {
         const found = headings.findIndex((heading, i) => i >= position &&
             (heading.startsWith(part.toUpperCase() + ".") || heading.startsWith(part.toUpperCase() + " ")));
-        if (found === -1) return false;
+        // Lettered subparagraphs are often plain body text in these exports.
+        if (found === -1) return position > 0 &&
+            new RegExp(`(?:^|\\n)\\s*${part}[.)]\\s`, "i").test(passage.content);
         position = found + 1;
         return true;
     });
+}
+
+function hasRuleText(passage) {
+    // OCR/Markdown exports include standalone headings that are not evidence.
+    return passage.content.replace(/^#{1,6}[^\n]*$/gm, "").trim().length > 0 ||
+        passage.content.length >= 80 ||
+        /\b(means|shall|must|will|may|receives?|entitled)\b/i.test(passage.content);
 }
 
 export function sourceMetadata(section) {
@@ -55,7 +73,12 @@ export function buildPassageIndex(sections, maxChars = 2800) {
             text = "";
         };
         for (const line of section.content.split("\n")) {
-            const match = line.match(/^(#{1,6})\s+(.+)/);
+            let match = line.match(/^(#{1,6})\s+(.+)/);
+            // OCR marked inline cross-references as level-one headings. They
+            // must not replace the enclosing section/provision hierarchy.
+            if (match && /^Sections?\s+\d+\s+[A-Z]/i.test(match[2])) match = null;
+            if (match && metadata.document === "PWA" && metadata.sectionNumber !== "30" &&
+                match[1].length === 1 && !/^SECTION\s+\d+\s*$/i.test(match[2])) match = null;
             if (match) {
                 add();
                 headings.length = match[1].length - 1;
@@ -74,7 +97,9 @@ export function buildPassageIndex(sections, maxChars = 2800) {
     const frequencies = new Map();
     let totalLength = 0;
     for (const passage of passages) {
-        passage.words = terms(`${passage.title} ${passage.heading} ${passage.content}`);
+        // Inherited headings give useful context, but repeating their topic
+        // words in every tiny child clause previously overwhelmed actual rules.
+        passage.words = terms(passage.content);
         passage.counts = new Map();
         for (const word of passage.words) passage.counts.set(word, (passage.counts.get(word) || 0) + 1);
         for (const word of passage.counts.keys()) frequencies.set(word, (frequencies.get(word) || 0) + 1);
@@ -103,6 +128,7 @@ export function rankPassages(index, queries, semanticSections = [], { limit = 24
         return { passage, lexical, score: lexical * (1 + coverage) + (lexical > 0 ? Math.max(0, semanticScore) * 2 : 0) };
     });
     const rankings = allRankings.filter(row => row.lexical > 0 &&
+        hasRuleText(row.passage) &&
         queryTerms.filter(word => row.passage.counts.has(word)).length >= Math.min(2, queryTerms.length))
         .sort((a, b) => b.score - a.score);
 
@@ -120,10 +146,16 @@ export function rankPassages(index, queries, semanticSections = [], { limit = 24
         selected.push(row);
         chars += length;
     };
-    for (const reference of explicit.slice(0, 6)) {
-        allRankings.filter(row => matchesReference(row.passage, reference))
-            .slice(0, 2).forEach(add);
-    }
+    const addReference = reference => {
+        allRankings.filter(row => matchesReference(row.passage, reference) &&
+            hasRuleText(row.passage) && (reference[2] || row.lexical > 0))
+            .sort((a, b) => b.score - a.score).slice(0, 2).forEach(add);
+    };
+    for (const reference of explicit.slice(0, 6)) addReference(reference);
+    rankings.filter(row => row.passage.document === "PWA" &&
+        /\bDefinitions\b/i.test(row.passage.heading)).slice(0, 2).forEach(add);
+    // Keep authoritative PWA rules in the pool, not just verbose SRH examples.
+    rankings.filter(row => row.passage.document === "PWA").slice(0, 3).forEach(add);
     // Preserve a broad set of strong matches before filling remaining slots.
     const perDocument = new Map();
     for (const row of rankings) {
@@ -131,13 +163,14 @@ export function rankPassages(index, queries, semanticSections = [], { limit = 24
         if (count < 6) { add(row); perDocument.set(row.passage.filename, count + 1); }
         if (selected.length >= Math.min(limit, 14)) break;
     }
-    // Expand explicit cross-references in retrieved text, without recursive fan-out.
-    const crossReferences = references(selected.map(row => row.passage.content).join("\n"));
-    for (const reference of crossReferences.slice(0, 12)) {
-        allRankings.filter(row => matchesReference(row.passage, reference)).slice(0, 2).forEach(add);
-    }
     // Include immediate context where a proviso/exception follows a matching rule.
-    for (const row of [...selected]) {
+    const strongest = [...selected];
+    // Resolve references from the strongest rules before using remaining space
+    // for neighbors. This keeps a short rule's essential exception available.
+    const crossReferences = strongest.slice(0, 4).flatMap(row =>
+        references(row.passage.content).filter(reference => reference[2]).slice(0, 2));
+    for (const reference of crossReferences) addReference(reference);
+    for (const row of strongest.slice(0, 4)) {
         for (const offset of [-1, 1]) {
             const neighbor = index.passages[row.passage.order + offset];
             if (neighbor?.filename === row.passage.filename) {

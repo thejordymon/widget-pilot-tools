@@ -2442,6 +2442,8 @@ const ContractExpert = () => {
         setMessages(updatedMessages);
         if (!retry) setInput("");
         setIsLoading(true);
+        const controller = new AbortController();
+        const requestTimeout = setTimeout(() => controller.abort(), 65000);
 
         try {
             const apiMessages = updatedMessages
@@ -2452,18 +2454,25 @@ const ContractExpert = () => {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ messages: apiMessages }),
+                signal: controller.signal,
             });
 
             if (!res.ok) {
-                const errorData = await res.json();
+                const errorData = await res.json().catch(() => ({}));
                 const error = new Error("PWA service unavailable");
                 error.modelUnavailable = errorData.code === "PWA_MODEL_UNAVAILABLE";
                 error.invalidRequest = res.status === 400;
                 error.rateLimited = res.status === 429;
+                error.timedOut = res.status === 504 || res.status === 408 || errorData.code === "PWA_TIMEOUT";
                 throw error;
             }
 
-            const result = await res.json();
+            const result = await res.json().catch(() => {
+                throw new Error("PWA service returned an unexpected non-JSON response");
+            });
+            if (typeof result.answer !== "string" || !result.answer.trim()) {
+                throw new Error("PWA service returned an invalid answer");
+            }
             const botMsg = {
                 id: (Date.now() + 1).toString(),
                 role: "assistant",
@@ -2479,7 +2488,9 @@ const ContractExpert = () => {
                 id: (Date.now() + 1).toString(),
                 role: "assistant",
                 content: error.modelUnavailable ?
-                    "Gemini 4 Carbon isn't available for this API project. The site owner needs to check model access. No other model has been substituted." :
+                    "Gemini 3.8 Flash isn't available for this API project. The site owner needs to check model access. No other model has been substituted." :
+                    error.timedOut || error.name === "AbortError" ?
+                    "The answer took too long. Please retry, or ask a more focused question." :
                     error.invalidRequest ? "This conversation is invalid or too long. Clear chat and ask your question again." :
                     error.rateLimited ? "Too many questions were submitted. Please wait a few minutes before retrying." :
                     "PWA Expert couldn't reach or verify its sources or AI service. Please try again shortly.",
@@ -2487,6 +2498,7 @@ const ContractExpert = () => {
             };
             setMessages((prev) => [...prev, errorMsg]);
         } finally {
+            clearTimeout(requestTimeout);
             setIsLoading(false);
         }
     };
@@ -2580,7 +2592,7 @@ const ContractExpert = () => {
                         <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm rounded-bl-none flex items-center gap-2">
                             <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
                             <span className="text-xs text-slate-500">
-                                Finding passages and checking the answer. Complex questions can take a few minutes.
+                                Searching the PWA and SRH and preparing your answer...
                             </span>
                         </div>
                     </div>

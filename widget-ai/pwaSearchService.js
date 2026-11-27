@@ -40,11 +40,12 @@ function cosineSimilarity(a, b) {
     return normA && normB ? dotProduct / (Math.sqrt(normA) * Math.sqrt(normB)) : 0;
 }
 
-async function generateEmbedding(ai, text) {
+async function generateEmbedding(ai, text, timeout = 30000) {
     const truncatedText = text.slice(0, 8000);
     const response = await ai.models.embedContent({
         model: "gemini-embedding-001",
         contents: truncatedText,
+        config: { httpOptions: { timeout } },
     });
     if (response.embeddings && response.embeddings[0] && response.embeddings[0].values) {
         return response.embeddings[0].values;
@@ -179,7 +180,7 @@ async function searchSections(query, apiKey, topK = 10) {
     const ai = new GoogleGenAI({ apiKey });
 
     try {
-        const queryEmbedding = await generateEmbedding(ai, query);
+        const queryEmbedding = await generateEmbedding(ai, query, 8000);
 
         const similarities = embeddings.map((emb, idx) => ({
             index: idx,
@@ -200,8 +201,18 @@ async function searchSections(query, apiKey, topK = 10) {
 }
 
 async function searchPassages(question, queries, apiKey) {
-    const semantic = await searchSections(queries[0] || question, apiKey, 10);
-    return rankPassages(passageIndex, [question, ...queries], semantic.results);
+    if (!isInitialized) await initializeSearch(apiKey);
+    if (!isInitialized || !passageIndex) throw new Error("PWA source documents are unavailable");
+    let semantic = [];
+    try {
+        semantic = (await searchSections(question, apiKey, 10)).results;
+    } catch {
+        // This is still retrieval from the SAME installed documents, not
+        // substitute/sample data. A failed optional vector boost must not
+        // prevent searching the full local source text.
+        console.warn("PWA semantic boost unavailable; using the full-text source index.");
+    }
+    return rankPassages(passageIndex, [question, ...queries], semantic);
 }
 
 function getAllSections() {
