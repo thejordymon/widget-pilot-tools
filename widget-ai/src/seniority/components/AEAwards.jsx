@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { dataService } from '../services/DataService';
+import { maskEmployeeId } from '../utils/employeeIdPrivacy';
 import { Loader2, Search, Calendar } from 'lucide-react';
 
 export default function AEAwards({ initialAeData }) {
@@ -177,7 +178,7 @@ export default function AEAwards({ initialAeData }) {
               {filteredData.map((award, idx) => (
                 <tr key={`${award.employeeId}-${idx}`} className="hover:bg-slate-50 transition-colors">
                   <td className="p-4 font-medium text-slate-900">{award.name || '-'}</td>
-                  <td className="p-4 text-slate-600 font-mono">{award.employeeId || '-'}</td>
+                  <td className="p-4 text-slate-600 font-mono">{maskEmployeeId(award.employeeId)}</td>
                   <td className="p-4 text-slate-600">{award.seniorityNumber || '-'}</td>
                   <td className="p-4 text-slate-900 font-medium">{award.category || '-'}</td>
                   <td className="p-4 text-slate-600">
