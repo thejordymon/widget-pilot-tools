@@ -114,7 +114,6 @@ export default function SeniorityAnalyzer() {
             </button>
           </form>
           <div className="mt-6 flex items-center justify-between text-xs text-slate-400">
-            <span>Pilot data loads after your ID is verified.</span>
             <button onClick={() => { setError(null); setView(ViewState.SETTINGS); }} disabled={isLoading}
               className="flex items-center gap-1 hover:text-blue-600" title="Database Management">
               <Settings size={14} />Admin
