@@ -62,8 +62,8 @@ ws.addEventListener('message', async event => {
         seniorityNumber: index + 1, category: 'ATL320A',
       }));
       result = {
-        rows: body.query ? rows.slice(0, 1) : rows.slice((body.page - 1) * 25, body.page * 25),
-        page: body.page, pageSize: 25, total: body.query ? 1 : 31,
+        rows: body.query ? rows.slice(0, 1) : rows,
+        total: body.query ? 1 : 31,
       };
     } else result = { success: true };
   } catch (error) { status = 500; result = { error: error.message }; }
@@ -110,10 +110,11 @@ try {
   await click('AE Analysis');
   await waitFor(`document.body.textContent.includes('Overall Category Changes')`);
   await click('AE Awards');
-  await waitFor(`document.querySelectorAll('tbody tr').length===25`);
+  await waitFor(`document.querySelectorAll('tbody tr').length===31`);
   assert.ok(!(await evaluate(`document.querySelector('tbody').textContent`)).includes('654321'));
-  await click('Next');
-  await waitFor(`document.querySelectorAll('tbody tr').length===6`);
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('button')).some(b=>['Next','Previous'].includes(b.textContent.trim()))`), false);
+  assert.equal(await evaluate(`document.body.textContent.includes('Employee IDs are masked.')`), false);
+  assert.equal(await evaluate(`(()=>{const box=document.querySelector('table').parentElement;return box.scrollHeight>box.clientHeight;})()`), true);
   await setInput('input[aria-label="Search AE awards"]', '654321');
   await waitFor(`document.querySelectorAll('tbody tr').length===1`);
   assert.ok((await evaluate(`document.querySelector('tbody').textContent`)).includes('654***'));
@@ -124,7 +125,7 @@ try {
   await waitFor(`document.body.textContent.includes('Analyze My Seniority')&&document.body.textContent.includes('session expired')`);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({
-    passed: true, checks: ['no data requests before ID', 'all analysis tabs', 'AE pagination',
+    passed: true, checks: ['no data requests before ID', 'all analysis tabs', 'all AE rows in one scroll view',
       'masked full-ID search', 'mobile layout', 'session expiry'], apiRequests: calls.length,
   }));
 } finally {

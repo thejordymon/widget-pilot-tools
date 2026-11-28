@@ -132,17 +132,18 @@ test('all analyses return calculated summaries, never other pilots, assignments,
   }, cookie)).response.status, 400);
 });
 
-test('AE search is server-side and paginated; full IDs and extra row fields never leave', async t => {
+test('AE returns every matching award for one scroll view; full IDs and extra fields never leave', async t => {
   const api = await setup(t);
   const { cookie } = await api.access();
   const first = await api.post('/awards', { date: '2026-11-01' }, cookie);
-  assert.equal(first.data.rows.length, 25);
+  assert.equal(first.data.rows.length, 31);
   assert.equal(first.data.total, 31);
   assert.equal(first.data.rows[0].employeeId, '654***');
   assert.ok(!JSON.stringify(first.data).includes('654321'));
   assert.ok(!JSON.stringify(first.data).includes('private-field'));
-  const second = await api.post('/awards', { date: '2026-11-01', page: 2 }, cookie);
-  assert.equal(second.data.rows.length, 6);
+  assert.equal(first.data.page, undefined);
+  assert.equal(first.data.pageSize, undefined);
+  assert.equal(first.data.rows.at(-1).name, 'Synthetic Award 30');
   const found = await api.post('/awards', { date: '2026-11-01', query: '654321' }, cookie);
   assert.equal(found.data.total, 1);
   assert.equal(found.data.rows[0].employeeId, '654***');

@@ -6,7 +6,6 @@ export default function AEAwards() {
   const [awardDates, setAwardDates] = useState([]);
   const [selectedDate, setSelectedDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -32,31 +31,30 @@ export default function AEAwards() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoading(true); setError(null); setResult(null);
     const timer = setTimeout(() => {
-      seniorityRequest('/awards', { date: selectedDate, query: searchQuery, page }, { signal: controller.signal })
+      seniorityRequest('/awards', { date: selectedDate, query: searchQuery }, { signal: controller.signal })
         .then(data => { if (!controller.signal.aborted) setResult(data); },
           failure => { if (!controller.signal.aborted) setError(failure.message); })
         .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [selectedDate, searchQuery, page, retry]);
+  }, [selectedDate, searchQuery, retry]);
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 bg-slate-50 p-6 md:flex-row md:items-center">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-bold text-slate-800"><Calendar size={24} className="text-blue-600" />AE Awards Data</h2>
           <p className="mt-1 text-sm text-slate-500">View tabulated AE award data for a specific award date.</p>
-          <p className="mt-1 text-xs text-slate-500">Employee IDs are masked. Enter a full 6-digit ID to search.</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <select aria-label="AE award date" value={selectedDate} disabled={!awardDates.length}
-            onChange={event => { setSelectedDate(event.target.value); setPage(1); }}
+            onChange={event => setSelectedDate(event.target.value)}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700">
             {!awardDates.length && <option value="">No dates available</option>}
             {awardDates.map(date => <option key={date} value={date}>{date}</option>)}
           </select>
           <div className="relative">
-            <input type="search" aria-label="Search AE awards" placeholder="Search name, full ID, category..."
-              maxLength={80} value={searchQuery} onChange={event => { setSearchQuery(event.target.value); setPage(1); }}
+            <input type="search" aria-label="Search AE awards" placeholder="Search name, ID, category..."
+              maxLength={80} value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-4 text-slate-700 sm:w-64" />
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           </div>
@@ -69,7 +67,7 @@ export default function AEAwards() {
         <Loader2 className="animate-spin" size={20} />Loading live awards…
       </div> : !result?.rows.length ? <div className="p-12 text-center text-slate-400">
         {searchQuery ? 'No awards match your search.' : 'No award data available for this date.'}
-      </div> : <>
+      </div> : (
         <div className="max-h-[600px] overflow-auto">
           <table className="w-full border-collapse text-left">
             <thead className="sticky top-0 z-10">
@@ -92,14 +90,7 @@ export default function AEAwards() {
             </tbody>
           </table>
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-slate-200 p-4 text-sm text-slate-600">
-          <button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}
-            className="rounded-lg border px-3 py-2 disabled:opacity-40">Previous</button>
-          <span>Page {page} of {Math.max(1, Math.ceil(result.total / result.pageSize))} · {result.total} awards</span>
-          <button type="button" disabled={page * result.pageSize >= result.total} onClick={() => setPage(value => value + 1)}
-            className="rounded-lg border px-3 py-2 disabled:opacity-40">Next</button>
-        </div>
-      </>}
+      )}
     </div>
   );
 }

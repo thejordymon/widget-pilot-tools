@@ -13,7 +13,8 @@ session. It does **not** verify identity or ownership of that ID. No accounts
 are introduced. Someone who knows another valid ID can pass the gate.
 
 The browser receives only the selected pilot, filter options, calculated
-analysis summaries/chart series, and pages of at most 25 AE awards. Other pilots'
+analysis summaries/chart series, and the selected date's matching AE awards in
+one scrollable table. Other pilots'
 unmasked IDs, full roster arrays, birth/retirement/hire dates, and assignment
 datasets are not analysis response fields. AE retains visible names/seniority/
 award information by design; authorized visitors can copy information they

@@ -17,6 +17,15 @@ before any pilot information reaches the browser.
 Explain remaining risks of known or guessed IDs honestly. Do not add sign-in or
 pilot-approval requirements without revisiting the choice with the user.
 
+Keep AE awards in a single scroll view, without pagination or the explanatory
+note about masked IDs and full six-digit searches.
+
+**Why:** The user clarified that they misunderstood the pagination plan and
+explicitly requested the single scroll view instead.
+
+**How to apply:** Preserve the server-side access gate, masking and search while
+showing all matching awards for the selected date together.
+
 Coordinate permission cutovers with the running app, not just the preview.
 
 **Why:** The published older app reads directly from the same Supabase database.

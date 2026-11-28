@@ -142,10 +142,9 @@ export function createSeniorityRouter({ repository, calculate, now = Date.now,
     catch { return res.status(503).json({ error: 'Live AE dates are unavailable. Please retry.' }); }
   });
   router.post('/awards', async (req, res) => {
-    const { date, query = '', page = 1 } = req.body || {};
+    const { date, query = '' } = req.body || {};
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        typeof query !== 'string' || query.length > 80 ||
-        !Number.isSafeInteger(page) || page < 1 || page > 2000) {
+        typeof query !== 'string' || query.length > 80) {
       return res.status(400).json({ error: 'Invalid award search.' });
     }
     try {
@@ -156,14 +155,13 @@ export function createSeniorityRouter({ repository, calculate, now = Date.now,
         ? term.length === 6 && row.employeeId === term
         : term.length >= 2 && [row.name, row.category, row.previousCategory]
           .some(value => value?.toLowerCase().includes(term))));
-      const pageSize = 25;
-      const result = filtered.slice((page - 1) * pageSize, page * pageSize).map((row, index) => ({
-        rowKey: `${page}-${index}`, name: row.name, employeeId: maskEmployeeId(row.employeeId),
+      const result = filtered.map((row, index) => ({
+        rowKey: `${date}-${index}`, name: row.name, employeeId: maskEmployeeId(row.employeeId),
         seniorityNumber: row.seniorityNumber, category: row.category, bypassAward: row.bypassAward,
         trainingMonth: row.trainingMonth, conversionDate: row.conversionDate,
         previousCategory: row.previousCategory,
       }));
-      return res.json({ rows: result, page, pageSize, total: filtered.length });
+      return res.json({ rows: result, total: filtered.length });
     } catch { return res.status(503).json({ error: 'Live AE awards are unavailable. Please retry.' }); }
   });
   return router;
