@@ -9,6 +9,17 @@ existing analysis functions and minimize loading delays with server-side caching
 Do not describe knowledge of an employee ID as verifying the person's identity
 or ownership of that ID.
 
+The user later chose a site-wide homepage gate that reuses the database-upload
+passcode. The employee-ID check remains behind that gate to select a pilot.
+
+**Why:** After APB 26.17, the user wanted public tools disabled but a bottom
+settings gear using the same upload passcode, and explicitly chose reuse after
+being told that code holders also gain upload/write access.
+
+**How to apply:** Do not introduce a separate tools passcode or duplicate the
+upload passcode prompt within Seniority Analyzer without asking. Keep access
+control distinct from any claim of Delta policy approval.
+
 **Why:** The user chose to discuss alternatives to accounts, emphasized that
 loading time should not be impacted much, and approved making the basic gate
 before any pilot information reaches the browser.

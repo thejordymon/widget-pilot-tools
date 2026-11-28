@@ -3,7 +3,6 @@ import { ViewState, DashboardTab } from './types';
 import { seniorityRequest, clearSeniorityModels, uploadSeniorityDataset } from './services/seniorityApi';
 import { trackEvent } from '../utils/analytics';
 import FileUpload from './components/FileUpload';
-import PasscodeGate from './components/PasscodeGate';
 import PilotStats from './components/PilotStats';
 import UpgradeAnalyzer from './components/UpgradeAnalyzer';
 import RetirementAnalysis from './components/RetirementAnalysis';
@@ -25,7 +24,6 @@ export default function SeniorityAnalyzer() {
   const [access, setAccess] = useState(null);
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [adminUnlocked, setAdminUnlocked] = useState(false);
   const request = useRef(null);
   const selectedPilot = access?.pilot;
   useEffect(() => {
@@ -126,11 +124,11 @@ export default function SeniorityAnalyzer() {
           className="mb-6 flex items-center text-slate-500 hover:text-blue-600">
           <ArrowLeft size={18} className="mr-1" />Back
         </button>
-        {adminUnlocked ? <>
+        <>
           <h2 className="mb-2 text-2xl font-bold">Database Management</h2>
           <p className="mb-8 text-slate-600">Upload new monthly CSV files to update the central database.</p>
           <FileUpload onDataLoaded={handleDataUpdate} />
-        </> : <PasscodeGate onUnlock={() => setAdminUnlocked(true)} />}
+        </>
       </div>}
       {view === ViewState.DASHBOARD && selectedPilot && <div key={selectedPilot.employeeId}>
         <div className="mb-6 flex flex-col items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:flex-row">

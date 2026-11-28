@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { adminUpload, getAdminToken } from './adminAuth.js';
+import { adminUpload, toolFetch } from './adminAuth.js';
 
 const models = new Map();
 const pending = new Map();
@@ -12,7 +12,7 @@ export function clearSeniorityModels() {
 
 export async function seniorityRequest(path, body, { signal } = {}) {
   const started = generation;
-  const response = await fetch(`/api/seniority${path}`, {
+  const response = await toolFetch(`/api/seniority${path}`, {
     method: 'POST', credentials: 'same-origin', signal,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body || {}),
@@ -84,9 +84,7 @@ export const uploadSeniorityDataset = async (dataset, csvText) => {
 
 export async function checkDatabaseConnection() {
   try {
-    const response = await fetch('/api/admin/seniority-status', {
-      headers: { Authorization: `Bearer ${getAdminToken()}` },
-    });
+    const response = await toolFetch('/api/admin/seniority-status');
     if (!response.ok) return { success: false, message: 'Database check failed. Check your admin session.' };
     return await response.json();
   } catch {

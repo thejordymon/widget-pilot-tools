@@ -21,6 +21,8 @@ import {
     MessageSquare,
     ChevronDown,
     PhoneCall,
+    Settings,
+    Lock,
 } from "lucide-react";
 import {
     calculateBackOnDuty,
@@ -36,6 +38,9 @@ import { trackEvent } from "./utils/analytics";
 import { applyPageMetadata, pageForPath, pathForPage } from "./utils/navigation";
 import ToolPageBoundary from "./components/ToolPageBoundary";
 import PWASources from "./components/PWASources";
+import useToolAccess from "./hooks/useToolAccess";
+import PasscodeGate from "./seniority/components/PasscodeGate";
+import { toolFetch } from "./seniority/services/adminAuth";
 
 const PASAnalyzer = lazy(() => import("./pas/PASAnalyzer"));
 const SeniorityAnalyzer = lazy(() => import("./seniority/SeniorityAnalyzer"));
@@ -529,7 +534,7 @@ const parseTimeCard = (raw, is23M7SkippedSlip = false) => {
 
 // --- REACT COMPONENTS ---
 
-const HomePage = ({ setCurrentPage }) => {
+const HomePage = ({ setCurrentPage, unlocked, checking, onSettings, onLock }) => {
     const tools = [
         {
             id: "TimeCardSummarizer",
@@ -597,12 +602,18 @@ const HomePage = ({ setCurrentPage }) => {
                 </p>
             </div>
 
+            <section aria-labelledby="closure-notice" className="rounded-xl border border-slate-300 bg-slate-50 p-5 sm:p-6">
+                <h2 id="closure-notice" className="mb-2 text-lg font-bold text-slate-800">An update on Widget Pilot Tools</h2>
+                <p className="leading-7 text-slate-700">Unfortunately, I am decommisioning Widget Pilot Tools. Following the recent APB 26.17 emphasizing key points of the Delta IT Policy, I am removing these tools effective immediately.  I’m grateful to everyone who used the tools and shared helpful and positive feedback.</p>
+            </section>
+            {checking && <p role="status" className="text-sm text-slate-500">Checking access…</p>}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {tools.map((tool) => (
                     <ToolCard
                         key={tool.id}
                         tool={tool}
                         onNavigate={setCurrentPage}
+                        disabled={!unlocked}
                     />
                 ))}
             </div>
@@ -617,16 +628,32 @@ const HomePage = ({ setCurrentPage }) => {
                             key={tool.id}
                             tool={tool}
                             onNavigate={setCurrentPage}
+                            disabled={!unlocked}
                         />
                     ))}
                 </div>
             </section>
+            <div className="flex items-center justify-end gap-4 border-t border-slate-100 pt-5 text-xs text-slate-400">
+                {unlocked && <button type="button" onClick={onLock} className="flex items-center gap-1 hover:text-blue-600"><Lock size={14} />Lock tools</button>}
+                <button type="button" onClick={onSettings} disabled={checking}
+                    aria-label="Admin settings" className="flex items-center gap-1 hover:text-blue-600 disabled:opacity-50">
+                    <Settings size={14} />Admin
+                </button>
+            </div>
         </div>
     );
 };
 
-const ToolCard = ({ tool, onNavigate }) => {
+const ToolCard = ({ tool, onNavigate, disabled }) => {
     const Icon = tool.icon;
+    if (disabled) return (
+        <div role="link" aria-disabled="true" className="cursor-not-allowed rounded-xl border-2 border-slate-200 bg-slate-50 p-6">
+            <Icon className="mb-3 h-10 w-10 text-slate-400" />
+            <h3 className="mb-2 text-lg font-bold text-slate-600">{tool.name}</h3>
+            <p className="text-sm text-slate-500">{tool.description}</p>
+            <span className="mt-4 inline-flex items-center gap-1 rounded bg-slate-200 px-2 py-1 text-xs font-medium text-slate-600"><Lock size={12} />Unavailable</span>
+        </div>
+    );
     return (
         <a
             href={pathForPage(tool.id)}
@@ -652,9 +679,13 @@ const pageFromPath = () => {
 };
 
 const App = () => {
+    const access = useToolAccess();
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const [currentPage, setCurrentPageState] = useState(pageFromPath);
 
     const setCurrentPage = (page) => {
+        if (page !== "Home" && !access.unlocked) return;
+        setSettingsOpen(false);
         const targetPath = pathForPage(page);
         if (window.location.pathname !== targetPath) {
             window.history.pushState({ page }, "", targetPath);
@@ -669,8 +700,14 @@ const App = () => {
     }, []);
 
     useEffect(() => {
-        applyPageMetadata(currentPage);
-    }, [currentPage]);
+        applyPageMetadata(access.unlocked ? currentPage : "Home");
+        if (!access.unlocked && !access.checking && window.location.pathname !== "/") {
+            window.history.replaceState({ page: "Home" }, "", "/");
+            // Synchronize route state after an expired or missing access session.
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setCurrentPageState("Home");
+        }
+    }, [currentPage, access.unlocked, access.checking]);
 
     const tools = [
         { id: "Home", name: "Home", icon: Home },
@@ -696,9 +733,24 @@ const App = () => {
     ];
 
     const renderCurrentPage = () => {
+        if (settingsOpen) return (
+            <div className="mx-auto max-w-lg py-4">
+                <button type="button" onClick={() => setSettingsOpen(false)} className="mb-6 text-sm text-slate-500 hover:text-blue-700">Back to home</button>
+                {access.unlocked ? (
+                    <div className="rounded-xl border border-slate-200 bg-white p-6 text-slate-700">
+                        <h1 className="mb-2 text-xl font-bold">Admin access is enabled</h1>
+                        <p className="mb-4 text-sm">This session also grants database upload access. It does not establish that private use is approved under Delta IT policy.</p>
+                        <button type="button" onClick={async () => { await access.lock(); setSettingsOpen(false); }} className="rounded-lg bg-slate-800 px-4 py-2 text-white">Lock tools</button>
+                    </div>
+                ) : <PasscodeGate onUnlock={value => { access.unlock(value); setSettingsOpen(false); }} />}
+            </div>
+        );
+        const home = <HomePage setCurrentPage={setCurrentPage} unlocked={access.unlocked}
+            checking={access.checking} onSettings={() => setSettingsOpen(true)} onLock={access.lock} />;
+        if (!access.unlocked) return home;
         switch (currentPage) {
             case "Home":
-                return <HomePage setCurrentPage={setCurrentPage} />;
+                return home;
             case "WidgetAccept":
                 return <WidgetAcceptPage />;
             case "TimeCardSummarizer":
@@ -716,7 +768,7 @@ const App = () => {
             case "SeniorityAnalyzer":
                 return <SeniorityAnalyzer />;
             default:
-                return <HomePage setCurrentPage={setCurrentPage} />;
+                return home;
         }
     };
 
@@ -725,15 +777,17 @@ const App = () => {
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-sans">
             <Sidebar
-                currentPage={currentPage}
+                currentPage={access.unlocked && !settingsOpen ? currentPage : "Home"}
                 setCurrentPage={setCurrentPage}
                 tools={tools}
+                unlocked={access.unlocked}
             />
-            <main className={`min-w-0 flex-1 overflow-y-auto ${currentPage === "WidgetAccept" ? "bg-[#f5f9f7]" : "p-4 sm:p-8"}`}>
+            <main className={`min-w-0 flex-1 overflow-y-auto ${access.unlocked && !settingsOpen && currentPage === "WidgetAccept" ? "bg-[#f5f9f7]" : "p-4 sm:p-8"}`}>
                 <div className="max-w-7xl mx-auto">
+                    {access.error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{access.error} <button type="button" onClick={access.refresh} className="underline">Retry access check</button></div>}
                     <ToolPageBoundary key={currentPage}>
                     <Suspense fallback={<p role="status" className="p-6 text-gray-600">Loading tool…</p>}>
-                    {["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert", "WidgetAccept"].includes(currentPage) ? (
+                    {access.unlocked && !settingsOpen && ["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert", "WidgetAccept"].includes(currentPage) ? (
                         currentPageContent
                     ) : (
                         <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
@@ -989,7 +1043,7 @@ const FeedbackPanel = ({ isOpen, onClose, fallbackFocusRef }) => {
     );
 };
 
-const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
+const Sidebar = ({ currentPage, setCurrentPage, tools, unlocked }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const menuToggleRef = useRef(null);
@@ -1032,6 +1086,7 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                 {pilotTools.map((tool) => (
                     <button
                         key={tool.id}
+                        disabled={!unlocked && tool.id !== "Home"}
                         onClick={() => {
                             if (tool.id !== "Home" && tool.id !== currentPage) {
                                 trackEvent("tool_opened", { tool: tool.id, location: "sidebar" });
@@ -1039,7 +1094,7 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                             setCurrentPage(tool.id);
                             setIsOpen(false);
                         }}
-                        className={`flex items-center w-full px-4 py-3 rounded-xl transition duration-200 ease-in-out text-left ${currentPage === tool.id ? "bg-blue-600 text-white font-bold shadow-lg shadow-blue-300/50" : "text-gray-700 hover:bg-gray-100 hover:text-blue-700"}`}
+                        className={`flex items-center w-full px-4 py-3 rounded-xl transition duration-200 ease-in-out text-left disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${currentPage === tool.id ? "bg-blue-600 text-white font-bold shadow-lg shadow-blue-300/50" : "text-gray-700 enabled:hover:bg-gray-100 enabled:hover:text-blue-700"}`}
                     >
                         <tool.icon className="w-5 h-5 mr-3" />
                         <span className="truncate">{tool.name}</span>
@@ -1053,12 +1108,13 @@ const Sidebar = ({ currentPage, setCurrentPage, tools }) => {
                         {optionalTools.map((tool) => (
                             <button
                                 key={tool.id}
+                                disabled={!unlocked}
                                 onClick={() => {
                                     setCurrentPage(tool.id);
                                     setIsOpen(false);
                                 }}
                                 aria-current={currentPage === tool.id ? "page" : undefined}
-                                className={`flex w-full items-center rounded-xl border px-4 py-3 text-left transition duration-200 ease-in-out ${
+                                className={`flex w-full items-center rounded-xl border px-4 py-3 text-left transition duration-200 ease-in-out disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 ${
                                     currentPage === tool.id
                                         ? "border-blue-600 bg-blue-600 font-bold text-white shadow-md shadow-blue-200"
                                         : "border-blue-100 bg-blue-50/70 text-blue-900 hover:border-blue-200 hover:bg-blue-100"
@@ -2421,7 +2477,7 @@ const ContractExpert = () => {
                 .filter((m) => m.id !== "welcome" && !m.isError)
                 .map((m) => ({ role: m.role, content: m.content }));
 
-            const res = await fetch("/api/pwa-expert", {
+            const res = await toolFetch("/api/pwa-expert", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ messages: apiMessages }),

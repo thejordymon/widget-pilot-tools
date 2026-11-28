@@ -1,7 +1,5 @@
 import express from "express";
-import cors from "cors";
 import rateLimit from "express-rate-limit";
-import crypto from "crypto";
 import { GoogleGenAI } from "@google/genai";
 import fs from "fs";
 import path from "path";
@@ -19,6 +17,8 @@ import { configureProxyTrust } from "./server/proxyTrust.js";
 import { createFeedbackHandler } from "./server/feedback.js";
 import { createSeniorityRepository } from "./server/seniorityCache.js";
 import { createSeniorityRouter } from "./server/seniorityRouter.js";
+import { createToolAccess, protectToolApis } from "./server/toolAccess.js";
+import { pageRoutes } from "./src/utils/navigation.js";
 import { calculatePilotStats, calculateRetirementAnalysis, calculateUpgradeAnalysis,
     calculateAEAnalysis } from "./server-generated/seniorityAnalysis.js";
 import {
@@ -34,7 +34,6 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 configureProxyTrust(app);
-app.use(cors());
 // Apply 64kb JSON limit globally, but skip admin upload routes which use their own per-route parser
 app.use((req, res, next) => {
     if (req.path.startsWith("/api/admin/upload/")) return next();
@@ -61,64 +60,19 @@ const feedbackLimiter = rateLimit({
     message: { error: "Too many feedback submissions. Please try again later." },
 });
 
-// Admin auth: 5 attempts per 15 minutes per IP
-const adminAuthLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 5,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: "Too many login attempts. Please wait before trying again." },
-});
-
-// --- Admin token helpers (HMAC-SHA256, 24-hour expiry) ---
-const ADMIN_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-
-function getTokenSecret() {
-    const secret = process.env.ADMIN_PASSCODE;
-    if (!secret) return null;
-    return crypto.createHash("sha256").update("wpt-admin-token:" + secret).digest();
-}
-
-function issueAdminToken() {
-    const secret = getTokenSecret();
-    if (!secret) return null;
-    const expiresAt = Date.now() + ADMIN_TOKEN_TTL_MS;
-    const payload = String(expiresAt);
-    const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-    return `${payload}.${sig}`;
-}
-
-function verifyAdminToken(token) {
-    if (!token) return false;
-    const secret = getTokenSecret();
-    if (!secret) return false;
-    try {
-        const parts = token.split(".");
-        if (parts.length !== 2) return false;
-        const [payload, sig] = parts;
-        // Validate sig is a valid 64-char hex string (SHA-256 output)
-        if (!/^[0-9a-f]{64}$/i.test(sig)) return false;
-        const expected = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-        const sigBuf = Buffer.from(sig, "hex");
-        const expBuf = Buffer.from(expected, "hex");
-        if (sigBuf.length !== expBuf.length) return false;
-        if (!crypto.timingSafeEqual(sigBuf, expBuf)) return false;
-        const expiry = parseInt(payload, 10);
-        if (!Number.isFinite(expiry)) return false;
-        return Date.now() < expiry;
-    } catch {
-        return false;
-    }
-}
-
-function requireAdminToken(req, res, next) {
-    const authHeader = req.headers["authorization"] || "";
-    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-    if (!verifyAdminToken(token)) {
-        return res.status(401).json({ error: "Unauthorized. Valid admin token required." });
+const toolAccess = createToolAccess({ getPasscode: () => process.env.ADMIN_PASSCODE });
+const requireAdminToken = toolAccess.requireAccess;
+app.use("/api/admin", toolAccess.router);
+app.use("/api", protectToolApis(requireAdminToken));
+const toolPaths = new Set(Object.values(pageRoutes).map(route => route.path).filter(path => path !== "/"));
+app.use((req, res, next) => {
+    const normalized = req.path.replace(/\/+$/, "").toLowerCase() || "/";
+    if (req.method === "GET" && toolPaths.has(normalized) && !toolAccess.read(toolAccess.tokenFor(req))) {
+        res.set("Cache-Control", "private, no-store");
+        return res.redirect(302, "/");
     }
     next();
-}
+});
 
 // Supabase admin client (service-role, server-only)
 function getSupabaseAdmin() {
@@ -154,9 +108,7 @@ app.use("/api/admin/upload", (req, res, next) => {
     });
     next();
 });
-// Warm once on startup, not once per visitor. A failure does not serve backup
-// data and will be retried on a later request.
-seniorityRepository.get().catch(() => console.warn("Seniority cache warmup unavailable"));
+// Read live pilot data only on an authorized request, not on locked startup.
 
 function parseAwardDateServer(dateStr) {
     if (!dateStr) return null;
@@ -704,30 +656,6 @@ app.post("/api/feedback", feedbackLimiter, createFeedbackHandler({
 // =====================================================================
 
 // POST /api/admin/auth — verify passcode, return signed token
-app.post("/api/admin/auth", adminAuthLimiter, (req, res) => {
-    const { passcode } = req.body;
-    const expected = process.env.ADMIN_PASSCODE;
-
-    if (!expected) {
-        return res.status(500).json({ error: "Admin passcode not configured on server." });
-    }
-    if (!passcode || typeof passcode !== "string") {
-        return res.status(400).json({ error: "Passcode is required." });
-    }
-
-    const passcodeBuffer = Buffer.from(passcode);
-    const expectedBuffer = Buffer.from(expected);
-    const match =
-        passcodeBuffer.length === expectedBuffer.length &&
-        crypto.timingSafeEqual(passcodeBuffer, expectedBuffer);
-
-    if (!match) {
-        return res.status(401).json({ error: "Incorrect passcode." });
-    }
-
-    const token = issueAdminToken();
-    res.json({ token });
-});
 
 // All upload routes share admission controls. Reject unauthorized/rate-limited
 // requests before accepting their large JSON bodies or doing any CSV/database work.

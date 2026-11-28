@@ -9,7 +9,7 @@ import { calculatePilotStats, calculateRetirementAnalysis, calculateUpgradeAnaly
 const target = await (await fetch('http://127.0.0.1:9222/json/new?about:blank', { method: 'PUT' })).json();
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise(resolve => ws.addEventListener('open', resolve, { once: true }));
-let seq = 0, expire = false;
+let seq = 0, expire = false, authorized = false, gateExpired = false;
 const pending = new Map(), errors = [], calls = [];
 const send = (method, params = {}) => new Promise((resolve, reject) => {
   const id = ++seq; pending.set(id, { resolve, reject });
@@ -51,7 +51,17 @@ ws.addEventListener('message', async event => {
   calls.push(route);
   let status = 200, result;
   try {
-    if (expire) {
+    if (route === '/api/admin/session') result = authorized
+      ? { authenticated: true, expiresAt: Date.now() + 86400000 } : { authenticated: false };
+    else if (route === '/api/admin/auth') {
+      if (body.passcode === 'synthetic-test-only-code') {
+        authorized = true;
+        result = { token: 'synthetic-browser-test-token', expiresAt: Date.now() + 86400000 };
+      } else { status = 401; result = { error: 'Incorrect passcode.' }; }
+    } else if (route === '/api/admin/logout') { authorized = false; result = { success: true }; }
+    else if (route === '/api/admin/seniority-status') result = { success: true, message: 'Connected' };
+    else if (gateExpired) { status = 401; result = { error: 'Tools locked', code: 'TOOLS_LOCKED' }; }
+    else if (expire) {
       status = 401; result = { error: 'Your access session has expired. Please enter your employee ID again.' };
     } else if (route.endsWith('/access')) result = { pilot, options: { bases: ['ATL'], fleets: ['320'] } };
     else if (route.endsWith('/analysis')) result = calculate[body.kind]({ ...data, ...body.options });
@@ -68,7 +78,8 @@ ws.addEventListener('message', async event => {
     } else result = { success: true };
   } catch (error) { status = 500; result = { error: error.message }; }
   await send('Fetch.fulfillRequest', {
-    requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+    requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' },
+      ...(result.code === 'TOOLS_LOCKED' ? [{ name: 'X-WPT-Locked', value: '1' }] : [])],
     body: Buffer.from(JSON.stringify(result)).toString('base64'),
   }).catch(error => {
     // React Strict Mode and search cleanup can abort intercepted requests.
@@ -96,12 +107,32 @@ const setInput = (selector, value) => evaluate(`(()=>{
 })()`);
 try {
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
-  await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/seniority/*' }] });
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/seniority/*' }, { urlPattern: '*/api/admin/*' }] });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.umami={track:()=>{}};' });
   await send('Page.navigate', { url: `https://${process.env.REPLIT_DEV_DOMAIN}/seniority-analyzer` });
+  await waitFor(`!!document.querySelector('[aria-label="Admin settings"]:not(:disabled)')`);
+  assert.equal(await evaluate('location.pathname'), '/');
+  assert.equal(await evaluate(`document.querySelectorAll('[role="link"][aria-disabled="true"]').length`), 7);
+  assert.equal(await evaluate(`document.body.textContent.includes('APB 26.17')`), true);
+  await evaluate(`document.querySelector('[aria-label="Admin settings"]').click()`);
+  await waitFor(`!!document.querySelector('input[aria-label="Admin passcode"]')`);
+  await setInput('input[aria-label="Admin passcode"]', 'wrong-test-code');
+  await click('Unlock');
+  await waitFor(`document.body.textContent.includes('Incorrect passcode.')`);
+  await setInput('input[aria-label="Admin passcode"]', 'synthetic-test-only-code');
+  await click('Unlock');
+  await waitFor(`document.body.textContent.includes('Lock tools')&&!!document.querySelector('a[href="/seniority-analyzer"]')`);
+  // Reload must verify with the server, not trust sessionStorage alone.
+  await send('Page.reload');
+  await waitFor(`!!document.querySelector('a[href="/seniority-analyzer"]')`);
+  await evaluate(`document.querySelector('a[href="/seniority-analyzer"]').click()`);
   await waitFor(`!!document.querySelector('input[aria-label="Employee ID"]')`);
   await new Promise(resolve => setTimeout(resolve, 600));
-  assert.equal(calls.length, 0, 'No pilot request before ID entry');
+  assert.equal(calls.filter(path => path.startsWith('/api/seniority')).length, 0, 'No pilot request before ID entry');
+  await click('Admin');
+  await waitFor(`document.body.textContent.includes('Database Management')`);
+  assert.equal(await evaluate(`!!document.querySelector('input[aria-label="Admin passcode"]')`), false);
+  await click('Back');
   await setInput('input[aria-label="Employee ID"]', '123456');
   await click('Analyze My Seniority');
   await waitFor(`document.body.textContent.includes('Career Trajectory & Retirement')`);
@@ -123,10 +154,30 @@ try {
   expire = true;
   await setInput('input[aria-label="Search AE awards"]', '654320');
   await waitFor(`document.body.textContent.includes('Analyze My Seniority')&&document.body.textContent.includes('session expired')`);
+  expire = false;
+  await click('Home');
+  await click('Lock tools');
+  await waitFor(`document.querySelectorAll('[role="link"][aria-disabled="true"]').length===7`);
+  assert.equal(await evaluate(`sessionStorage.getItem('wpt_admin_token')`), null);
+  await evaluate(`document.querySelector('[aria-label="Admin settings"]').click()`);
+  await waitFor(`!!document.querySelector('input[aria-label="Admin passcode"]')`);
+  await setInput('input[aria-label="Admin passcode"]', 'synthetic-test-only-code');
+  await click('Unlock');
+  await waitFor(`!!document.querySelector('a[href="/seniority-analyzer"]')`);
+  await evaluate(`document.querySelector('a[href="/seniority-analyzer"]').click()`);
+  await waitFor(`!!document.querySelector('input[aria-label="Employee ID"]')`);
+  gateExpired = true;
+  await setInput('input[aria-label="Employee ID"]', '123456');
+  await click('Analyze My Seniority');
+  await waitFor(`document.querySelectorAll('[role="link"][aria-disabled="true"]').length===7`);
+  assert.equal(await evaluate(`sessionStorage.getItem('wpt_admin_token')`), null);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({
-    passed: true, checks: ['no data requests before ID', 'all analysis tabs', 'all AE rows in one scroll view',
-      'masked full-ID search', 'mobile layout', 'session expiry'], apiRequests: calls.length,
+    passed: true, checks: ['locked deep link redirects home', 'notice and seven disabled cards',
+      'incorrect code rejected', 'server-confirmed unlock and reload', 'no duplicate upload gate',
+      'no data requests before ID', 'all analysis tabs', 'all AE rows in one scroll view',
+      'masked full-ID search', 'mobile layout', 'session expiry', 'lock clears access',
+      'API authorization failure relocks the whole site'], apiRequests: calls.length,
   }));
 } finally {
   await send('Page.close').catch(() => {});

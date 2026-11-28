@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Lock, ShieldCheck, AlertCircle } from 'lucide-react';
-import { hasAdminToken, verifyPasscodeWithServer } from '../services/adminAuth';
+import { verifyPasscodeWithServer } from '../services/adminAuth';
 
 const PasscodeGate = ({ onUnlock }) => {
   const [code, setCode] = useState('');
@@ -8,19 +8,14 @@ const PasscodeGate = ({ onUnlock }) => {
   const [isShaking, setIsShaking] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (hasAdminToken()) {
-      onUnlock();
-    }
-  }, [onUnlock]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
     try {
-      await verifyPasscodeWithServer(code);
-      onUnlock();
+      const session = await verifyPasscodeWithServer(code);
+      setCode('');
+      onUnlock(session);
     } catch (err) {
       setError(err.message || 'Incorrect passcode.');
       setCode('');
@@ -36,14 +31,18 @@ const PasscodeGate = ({ onUnlock }) => {
       <div className="bg-amber-50 p-4 rounded-full mb-4">
         <Lock size={40} className="text-amber-600" />
       </div>
-      <h2 className="text-xl font-bold text-slate-800 mb-1">Admin Access Required</h2>
+      <h2 className="text-xl font-bold text-slate-800 mb-1">Admin Access</h2>
       <p className="text-slate-500 mb-6 text-center text-sm">
-        Enter the admin passcode to access the database management tools.
+        Enter the existing database-upload passcode to unlock the tools.
       </p>
+      <p className="mb-4 text-center text-xs text-slate-500">This also grants database upload access.</p>
 
       <form onSubmit={handleSubmit} className={`w-full space-y-4 ${isShaking ? 'animate-shake' : ''}`}>
         <input
           type="password"
+          aria-label="Admin passcode"
+          autoComplete="current-password"
+          maxLength={1024}
           placeholder="Enter passcode"
           value={code}
           onChange={(e) => { setCode(e.target.value); setError(''); }}

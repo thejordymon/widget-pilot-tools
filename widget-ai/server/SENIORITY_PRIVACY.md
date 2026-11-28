@@ -8,9 +8,12 @@ preview using synthetic intercepted responses (Chromium debugging port 9222).
 
 ## What this gate does and does not do
 
-Knowledge of a current six-digit employee ID grants a 30-minute, absolute-expiry
+The homepage admin-passcode gate now protects all tools and APIs first
+(see `server/TOOL_ACCESS.md`). After that, knowledge of a current six-digit
+employee ID selects the pilot and grants a 30-minute, absolute-expiry seniority
 session. It does **not** verify identity or ownership of that ID. No accounts
-are introduced. Someone who knows another valid ID can pass the gate.
+are introduced. Someone with admin access who knows another valid ID can
+select that pilot.
 
 The browser receives only the selected pilot, filter options, calculated
 analysis summaries/chart series, and the selected date's matching AE awards in
@@ -45,7 +48,7 @@ components. `npm run build`, `npm run server`, and `npm test` build that module.
 - No CAPTCHA or account challenge is added in this change.
 - Shared server cache: two-minute TTL, coalesced concurrent refreshes, no stale
   or bundled-data fallback when an expired cache cannot refresh.
-- Startup warmup and invalidation after successful uploads. Invalidation blocks
+- Lazy initial load after authorized access and invalidation after successful uploads. Invalidation blocks
   older in-flight loads from repopulating the cache. Other running instances
   refresh within their TTL; uploads do not instantly broadcast across instances.
 - AE dates/history caches are bounded and server-side. Full-ID search is exact
