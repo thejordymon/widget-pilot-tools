@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, ShieldCheck, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { verifyPasscodeWithServer } from '../services/adminAuth';
 
 const PasscodeGate = ({ onUnlock }) => {
@@ -27,50 +27,38 @@ const PasscodeGate = ({ onUnlock }) => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 bg-white rounded-xl shadow-lg border border-slate-200 max-w-sm mx-auto">
-      <div className="bg-amber-50 p-4 rounded-full mb-4">
-        <Lock size={40} className="text-amber-600" />
-      </div>
-      <h2 className="text-xl font-bold text-slate-800 mb-1">Admin Access</h2>
-      <p className="text-slate-500 mb-6 text-center text-sm">
-        Enter the existing database-upload passcode to unlock the tools.
-      </p>
-      <p className="mb-4 text-center text-xs text-slate-500">This also grants database upload access.</p>
-
-      <form onSubmit={handleSubmit} className={`w-full space-y-4 ${isShaking ? 'animate-shake' : ''}`}>
+    <div className="w-full max-w-sm">
+      <form onSubmit={handleSubmit} className={`flex w-full items-center gap-2 ${isShaking ? 'animate-shake' : ''}`}>
         <input
           type="password"
-          aria-label="Admin passcode"
+          aria-label="Passcode"
           autoComplete="current-password"
           maxLength={1024}
-          placeholder="Enter passcode"
           value={code}
           onChange={(e) => { setCode(e.target.value); setError(''); }}
-          className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-center text-lg tracking-widest focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3 text-lg tracking-widest outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
           autoFocus
           disabled={isLoading}
         />
-        {error && (
-          <div className="flex items-center justify-center gap-1 text-red-600 text-sm">
-            <AlertCircle size={14} />
-            <span>{error}</span>
-          </div>
-        )}
         <button
           type="submit"
           disabled={!code || isLoading}
-          className={`w-full py-3 rounded-lg font-medium text-white shadow-md transition-all flex items-center justify-center gap-2 ${
+          className={`flex shrink-0 items-center justify-center gap-2 rounded-lg px-5 py-3 font-medium text-white transition-all ${
             code && !isLoading
-              ? 'bg-blue-600 hover:bg-blue-700 hover:shadow-lg'
-              : 'bg-slate-300 cursor-not-allowed'
+              ? 'bg-blue-600 hover:bg-blue-700'
+              : 'cursor-not-allowed bg-slate-300'
           }`}
         >
-          {isLoading
-            ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-            : <><ShieldCheck size={18} />Unlock</>
-          }
+          {isLoading && <div aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-b-2 border-white" />}
+          Enter
         </button>
       </form>
+      {error && (
+        <div role="alert" className="mt-2 flex items-center justify-center gap-1 text-sm text-red-600">
+            <AlertCircle size={14} />
+            <span>{error}</span>
+        </div>
+      )}
 
       <style>{`
         @keyframes shake {

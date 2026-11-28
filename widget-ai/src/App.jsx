@@ -691,6 +691,15 @@ const App = () => {
         }
     }, [currentPage, access.unlocked, access.checking]);
 
+    useEffect(() => {
+        if (!settingsOpen || access.unlocked) return undefined;
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") setSettingsOpen(false);
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [settingsOpen, access.unlocked]);
+
     const tools = [
         { id: "Home", name: "Home", icon: Home },
         { id: "TimeCardSummarizer", name: "Time Card Summarizer", icon: Clock },
@@ -752,31 +761,40 @@ const App = () => {
     };
 
     const currentPageContent = renderCurrentPage();
+    const isMinimalAdminGate = settingsOpen && !access.unlocked;
 
     return (
-        <div className="min-h-screen bg-gray-50 flex flex-col lg:flex-row font-sans">
-            <Sidebar
-                currentPage={access.unlocked && !settingsOpen ? currentPage : "Home"}
-                setCurrentPage={setCurrentPage}
-                tools={tools}
-                unlocked={access.unlocked}
-            />
-            <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-8">
-                <div className="max-w-7xl mx-auto">
-                    {access.error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{access.error} <button type="button" onClick={access.refresh} className="underline">Retry access check</button></div>}
-                    <ToolPageBoundary key={currentPage}>
-                    <Suspense fallback={<p role="status" className="p-6 text-gray-600">Loading tool…</p>}>
-                    {access.unlocked && !settingsOpen && ["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert"].includes(currentPage) ? (
-                        currentPageContent
-                    ) : (
-                        <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
-                            {currentPageContent}
+        <div className={`min-h-screen font-sans ${isMinimalAdminGate ? "bg-gray-50" : "flex flex-col bg-gray-50 lg:flex-row"}`}>
+            {isMinimalAdminGate ? (
+                <main className="flex min-h-screen items-center justify-center p-4">
+                    <PasscodeGate onUnlock={value => { access.unlock(value); setSettingsOpen(false); }} />
+                </main>
+            ) : (
+                <>
+                    <Sidebar
+                        currentPage={access.unlocked && !settingsOpen ? currentPage : "Home"}
+                        setCurrentPage={setCurrentPage}
+                        tools={tools}
+                        unlocked={access.unlocked}
+                    />
+                    <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-8">
+                        <div className="max-w-7xl mx-auto">
+                            {access.error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{access.error} <button type="button" onClick={access.refresh} className="underline">Retry access check</button></div>}
+                            <ToolPageBoundary key={currentPage}>
+                            <Suspense fallback={<p role="status" className="p-6 text-gray-600">Loading tool…</p>}>
+                            {access.unlocked && !settingsOpen && ["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert"].includes(currentPage) ? (
+                                currentPageContent
+                            ) : (
+                                <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
+                                    {currentPageContent}
+                                </div>
+                            )}
+                            </Suspense>
+                            </ToolPageBoundary>
                         </div>
-                    )}
-                    </Suspense>
-                    </ToolPageBoundary>
-                </div>
-            </main>
+                    </main>
+                </>
+            )}
         </div>
     );
 };
