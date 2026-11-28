@@ -35,6 +35,25 @@ Source validation is **not a guarantee** that contract interpretation is correct
 Important decisions still require checking
 the agreement. Updating the model does not update the supplied source documents.
 
+## Installed supplements
+
+MOU #25-05, *New Quick Slip Step of Coverage & Section 23 M. 7.
+Improvements*, is installed in full as a separate Markdown source, with PDF
+page references and distinct MOU citation labels. It supplements rather than
+replaces the base agreement. Its additional sick-leave and remedy provisions
+are retained, not just the Quick Slip clauses.
+
+The source states a November 10, 2025 signing date, but paragraphs 1 and 2
+have programming/notice conditions (PDF page 11). No implementation completion
+date has been supplied. Retrieval includes these conditions with relevant MOU
+passages, and answer instructions prohibit inferring activation from the
+signing date or the sick-leave example's hypothetical completion date.
+
+The text-layer import can be reproduced using
+`node scripts/importQuickSlipMou.mjs <original-pdf-path>`.
+The source filename and full content participate in the existing embeddings
+cache hash, so a restart rebuilds the cache after this source is added.
+
 ## Operating considerations
 
 - Flash uses low reasoning for interactive latency, with one generation call.

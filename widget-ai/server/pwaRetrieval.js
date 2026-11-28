@@ -47,8 +47,9 @@ function hasRuleText(passage) {
 
 export function sourceMetadata(section) {
     const srh = /^SRH\s*-/i.test(section.filename);
+    const mou = /^MOU\s*-/i.test(section.filename);
     return {
-        document: srh ? "SRH" : "PWA",
+        document: srh ? "SRH" : mou ? "MOU" : "PWA",
         title: section.filename.replace(/\.md$/i, ""),
         sectionNumber: srh ? null : section.filename.match(/^(\d+)\s*[-–]/)?.[1] || null,
     };
@@ -154,8 +155,21 @@ export function rankPassages(index, queries, semanticSections = [], { limit = 24
     for (const reference of explicit.slice(0, 6)) addReference(reference);
     rankings.filter(row => row.passage.document === "PWA" &&
         /\bDefinitions\b/i.test(row.passage.heading)).slice(0, 2).forEach(add);
-    // Keep authoritative PWA rules in the pool, not just verbose SRH examples.
+    // Preserve the core rule/cross-reference seeds before adding supplements.
     rankings.filter(row => row.passage.document === "PWA").slice(0, 3).forEach(add);
+    // Contract amendments must not be crowded out by the much larger base
+    // agreement or handbook. Only lexically relevant MOU rules are preferred.
+    rankings.filter(row => row.passage.document === "MOU" &&
+        row.score >= (rankings[0]?.score || 0) * 0.5).slice(0, 4).forEach(add);
+    const selectedMous = new Set(selected.filter(row => row.passage.document === "MOU")
+        .map(row => row.passage.filename));
+    // Keep this supplement's explicit implementation conditions with its rules.
+    // The signing date alone does not establish that programming was completed.
+    for (const filename of selectedMous) {
+        allRankings.filter(row => row.passage.filename === filename &&
+            /\bParagraphs 1\. and 2\. of this MOU will become effective/.test(row.passage.content))
+            .forEach(add);
+    }
     // Preserve a broad set of strong matches before filling remaining slots.
     const perDocument = new Map();
     for (const row of rankings) {

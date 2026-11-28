@@ -24,3 +24,28 @@ test("installed documents supply the actual PWA GS and GSWC definitions", () => 
     assert.ok(passages.some(p => p.sectionNumber === "23" && /16\. “Green slip”/.test(p.content)));
     assert.ok(passages.some(p => p.sectionNumber === "23" && /17\. “Green slip with conflict”/.test(p.content)));
 });
+
+test("Quick Slip award windows retrieve MOU rules and conditional implementation", () => {
+    const passages = rankPassages(index, ["Does a Quick Slip QS have an offer window and how long is the award window?"]);
+    assert.ok(passages.some(p => p.document === "MOU" && /single, 12-minute\s+award window and no offer window/.test(p.content)));
+    assert.ok(passages.some(p => p.document === "MOU" &&
+        /Paragraphs 1\. and 2\. of this MOU will become effective/.test(p.content)));
+    assert.ok(passages.filter(p => p.document === "MOU").every(p => /25-05/.test(p.title)));
+});
+
+test("Quick Slip reserve pay retrieves the complete long-call premium clause", () => {
+    const passages = rankPassages(index, ["What pay does a long call reserve pilot receive for a QS report within 18 hours of first attempted contact?"]);
+    assert.ok(passages.some(p => p.document === "MOU" &&
+        /single pay, no credit for the\s+first duty period/.test(p.content)));
+});
+
+test("MOU sick verification and coverage-ladder amendments remain searchable", () => {
+    for (const [question, rule] of [
+        ["What does MOU 25-05 say about temporary suspension of sick leave verification and the completion date?",
+            /No pilot will be required to verify their sick leave/],
+        ["Can the Company skip the quick slip step of coverage under Section 23 M. 7. and must both pilots receive pay?",
+            /both pilots receive pay and credit/],
+    ]) {
+        assert.ok(rankPassages(index, [question]).some(p => p.document === "MOU" && rule.test(p.content)));
+    }
+});
