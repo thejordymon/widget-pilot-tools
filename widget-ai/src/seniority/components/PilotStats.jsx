@@ -1,5 +1,7 @@
 
-import React, { useMemo } from 'react';
+import React from 'react';
+import { useSeniorityAnalysis } from '../services/seniorityApi';
+import AnalysisState from './AnalysisState';
 import { getSeniorityDistribution } from '../utils/dataProcessor';
 import { getReservePercentage } from '../utils/reserveData';
 import { ArrowRight, Info } from 'lucide-react';
@@ -8,9 +10,12 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Refere
 const fmtMonthYear = (date) =>
   date ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : null;
 
-const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
+// Shared pure calculation export is compiled separately for the Node server.
+// eslint-disable-next-line react-refresh/only-export-components
+export const calculatePilotStats = ({ pilot, allPilots, projectedAssignments }) => {
+  const derive = fn => fn();
   // Calculate standings
-  const categoryPilots = useMemo(() => {
+  const categoryPilots = derive(() => {
     return allPilots.filter(p => p.base === pilot.base && p.fleet === pilot.fleet && p.seat === pilot.seat)
       .sort((a, b) => a.seniorityNumber - b.seniorityNumber);
   }, [allPilots, pilot]);
@@ -28,7 +33,7 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
   const overallPositionPercentage = Math.round((pilot.seniorityNumber / allPilots.length) * 100);
 
   // Calculate Retirements above
-  const retirementsAhead = useMemo(() => {
+  const retirementsAhead = derive(() => {
     const now = new Date();
     const oneYearFromNow = new Date(now);
     oneYearFromNow.setFullYear(now.getFullYear() + 1);
@@ -42,7 +47,7 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
 
 
   // AE Impact for Overview card
-  const aeImpact = useMemo(() => {
+  const aeImpact = derive(() => {
     if (!projectedAssignments || projectedAssignments.length === 0 || !allPilots || allPilots.length === 0) return null;
 
     const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
@@ -148,12 +153,12 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
   }, [projectedAssignments, allPilots, pilot]);
 
   // --- Distribution & Reserve Logic ---
-  const distribution = useMemo(() => 
+  const distribution = derive(() =>
     getSeniorityDistribution(categoryPilots, pilot.seniorityNumber, 250),
     [categoryPilots, pilot.seniorityNumber]
   );
 
-  const reserveAnalysis = useMemo(() => {
+  const reserveAnalysis = derive(() => {
     if (categoryPilots.length === 0) return null;
 
     const resPct = getReservePercentage(pilot.base, pilot.fleet, pilot.seat);
@@ -186,6 +191,17 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
     };
   }, [categoryPilots, pilot.base, pilot.fleet, pilot.seat, categoryTotal]);
 
+  return { categoryRank, categoryTotal, listPositionPercentage, seniorToPercentage,
+    overallPositionPercentage, retirementsAhead, aeImpact, distribution, reserveAnalysis,
+    totalPilots: allPilots.length };
+};
+
+const PilotStats = ({ pilot }) => {
+  const state = useSeniorityAnalysis('overview');
+  if (!state.model) return <AnalysisState state={state} />;
+  const { categoryRank, categoryTotal, listPositionPercentage, seniorToPercentage,
+    overallPositionPercentage, retirementsAhead, aeImpact, distribution, reserveAnalysis,
+    totalPilots } = state.model;
   const getBarColor = (entry) => {
     // Highlight user's bin
     if (entry.rangeStart <= pilot.seniorityNumber && entry.rangeEnd > pilot.seniorityNumber) {
@@ -221,7 +237,7 @@ const PilotStats = ({ pilot, allPilots, projectedAssignments }) => {
           <div className="flex justify-between items-start mb-2">
             <div>
               <span className="text-3xl lg:text-4xl font-bold text-slate-900">#{pilot.seniorityNumber}</span>
-              <div className="text-xs text-slate-500 mt-0.5">of {allPilots.length} total</div>
+              <div className="text-xs text-slate-500 mt-0.5">of {totalPilots} total</div>
             </div>
             <div className="text-right shrink-0 ml-2">
               <span className="text-2xl lg:text-3xl font-bold text-slate-700">

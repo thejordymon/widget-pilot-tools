@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { FileText, Upload, CalendarClock, Check, BarChart3, Database, Wifi, WifiOff, AlertTriangle } from 'lucide-react';
-import { isSupabaseConfigured, checkDatabaseConnection } from '../services/supabase';
+import { checkDatabaseConnection } from '../services/seniorityApi';
 
 const FileUpload = ({ onDataLoaded }) => {
   const [currentListFile, setCurrentListFile] = useState(null);
@@ -11,14 +11,8 @@ const FileUpload = ({ onDataLoaded }) => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [dbStatus, setDbStatus] = useState({ status: 'checking', message: 'Checking...' });
   
-  const hasDb = isSupabaseConfigured();
-
   useEffect(() => {
     const verifyConnection = async () => {
-        if (!hasDb) {
-            setDbStatus({ status: 'error', message: 'Credentials Missing' });
-            return;
-        }
         const result = await checkDatabaseConnection();
         setDbStatus({ 
             status: result.success ? 'connected' : 'error', 
@@ -26,10 +20,11 @@ const FileUpload = ({ onDataLoaded }) => {
         });
     };
     verifyConnection();
-  }, [hasDb]);
+  }, []);
 
   const handleProcess = async () => {
     setIsProcessing(true);
+    try {
     let currentData = '';
     let projectionData = '';
     let bidData = '';
@@ -60,7 +55,11 @@ const FileUpload = ({ onDataLoaded }) => {
     setBidListFile(null);
     setAeListFile(null);
     
-    setIsProcessing(false);
+    } catch {
+      // The parent displays the upload error; keep selected files for retry.
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const readFile = (file) => {
@@ -76,17 +75,15 @@ const FileUpload = ({ onDataLoaded }) => {
   return (
     <div className="flex flex-col items-center justify-center p-8 bg-white rounded-xl shadow-lg border border-slate-200 max-w-lg mx-auto">
       <div className="bg-slate-100 p-4 rounded-full mb-4">
-        {hasDb ? <Database size={48} className="text-blue-600" /> : <FileText size={48} className="text-slate-600" />}
+        <Database size={48} className="text-blue-600" />
       </div>
-      <h2 className="text-2xl font-bold text-slate-800 mb-2">{hasDb ? "Update Database" : "Load Local Data"}</h2>
+      <h2 className="text-2xl font-bold text-slate-800 mb-2">Update Database</h2>
       <p className="text-slate-500 mb-6 text-center text-sm">
-        {hasDb 
-          ? "Upload new CSV files to update the centralized database. You can upload files individually or together." 
-          : "Database not configured. Uploaded files will be used for this session only."}
+        Upload new CSV files to update the centralized database. You can upload files individually or together.
       </p>
 
       {/* Connection Status Banner */}
-      {hasDb && (
+      {
           <div className={`w-full mb-6 p-3 rounded-lg flex items-center justify-center gap-2 text-sm font-medium ${
               dbStatus.status === 'connected' ? 'bg-green-50 text-green-700 border border-green-200' :
               dbStatus.status === 'error' ? 'bg-red-50 text-red-700 border border-red-200' :
@@ -97,7 +94,7 @@ const FileUpload = ({ onDataLoaded }) => {
               {dbStatus.status === 'checking' && <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-700"></div>}
               <span>Supabase: {dbStatus.message}</span>
           </div>
-      )}
+      }
       
       <div className="w-full space-y-4">
         {/* Main List */}
@@ -189,16 +186,16 @@ const FileUpload = ({ onDataLoaded }) => {
         
         <button 
           onClick={handleProcess}
-          disabled={!hasAnyFile || isProcessing || (hasDb && dbStatus.status === 'error')}
+          disabled={!hasAnyFile || isProcessing || dbStatus.status !== 'connected'}
           className={`w-full py-3 rounded-lg font-medium text-white shadow-md transition-all ${
-            hasAnyFile && !isProcessing && !(hasDb && dbStatus.status === 'error')
+            hasAnyFile && !isProcessing && dbStatus.status === 'connected'
              ? 'bg-blue-600 hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5' 
              : 'bg-slate-300 cursor-not-allowed'
           }`}
         >
-          {isProcessing ? 'Processing & Uploading...' : (hasDb ? 'Upload Selected Files' : 'Analyze Data Locally')}
+          {isProcessing ? 'Processing & Uploading...' : 'Upload Selected Files'}
         </button>
-        {hasDb && dbStatus.status === 'error' && (
+        {dbStatus.status === 'error' && (
              <div className="text-center text-xs text-red-500 mt-2 flex items-center justify-center gap-1">
                  <AlertTriangle size={12} />
                  Cannot upload: Database connection failed.

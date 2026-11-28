@@ -1,0 +1,133 @@
+// Start headless Chromium with --remote-debugging-port=9222, then run:
+// node --experimental-websocket scripts/testSeniorityBrowser.mjs
+// All protected responses below are synthetic; no live pilot ID is used.
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { calculatePilotStats, calculateRetirementAnalysis, calculateUpgradeAnalysis,
+  calculateAEAnalysis } from '../server-generated/seniorityAnalysis.js';
+
+const target = await (await fetch('http://127.0.0.1:9222/json/new?about:blank', { method: 'PUT' })).json();
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise(resolve => ws.addEventListener('open', resolve, { once: true }));
+let seq = 0, expire = false;
+const pending = new Map(), errors = [], calls = [];
+const send = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = ++seq; pending.set(id, { resolve, reject });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const pilotRow = (id, seniorityNumber, seat = 'B') => ({
+  employeeId: id, name: `Synthetic Pilot ${seniorityNumber}`, seniorityNumber,
+  base: 'ATL', fleet: '320', seat, category: `ATL320${seat}`,
+  retireDate: new Date('2040-01-01T00:00:00.000Z'),
+});
+const pilot = pilotRow('123456', 2);
+const data = {
+  pilot, allPilots: [pilot, pilotRow('654321', 1), pilotRow('987654', 3, 'A')],
+  bidData: [{ base: 'ATL', fleet: '320', seat: 'A', period: 'NOV 2026', seniorityNumber: 3, isLineHolder: true }],
+  aeData: [{ employeeId: '654321' }],
+  projectedAssignments: [{
+    employeeId: '654321', assignmentChanged: true, currentCategory: 'ATL320B', newCategory: 'ATL320A',
+    base: 'ATL', fleet: '320', seat: 'A', conversionDate: '2027-01-01', awardDate: '2026-11-01',
+  }],
+};
+const calculate = {
+  overview: calculatePilotStats, retirement: calculateRetirementAnalysis,
+  upgrade: calculateUpgradeAnalysis, ae: calculateAEAnalysis,
+};
+ws.addEventListener('message', async event => {
+  const message = JSON.parse(event.data);
+  if (message.id) {
+    const wait = pending.get(message.id); pending.delete(message.id);
+    if (message.error) wait?.reject(Error(message.error.message)); else wait?.resolve(message.result);
+    return;
+  }
+  if (message.method === 'Runtime.exceptionThrown') errors.push(
+    message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
+  if (message.method === 'Network.requestWillBeSent' &&
+      message.params.request.url.includes('supabase.co')) errors.push('Direct browser Supabase request');
+  if (message.method !== 'Fetch.requestPaused') return;
+  const { requestId, request } = message.params;
+  const route = new URL(request.url).pathname, body = JSON.parse(request.postData || '{}');
+  calls.push(route);
+  let status = 200, result;
+  try {
+    if (expire) {
+      status = 401; result = { error: 'Your access session has expired. Please enter your employee ID again.' };
+    } else if (route.endsWith('/access')) result = { pilot, options: { bases: ['ATL'], fleets: ['320'] } };
+    else if (route.endsWith('/analysis')) result = calculate[body.kind]({ ...data, ...body.options });
+    else if (route.endsWith('/award-dates')) result = { dates: ['2026-11-01', '2026-03-01'] };
+    else if (route.endsWith('/awards')) {
+      const rows = Array.from({ length: 31 }, (_, index) => ({
+        rowKey: String(index), name: `Synthetic Award ${index}`, employeeId: '654***',
+        seniorityNumber: index + 1, category: 'ATL320A',
+      }));
+      result = {
+        rows: body.query ? rows.slice(0, 1) : rows.slice((body.page - 1) * 25, body.page * 25),
+        page: body.page, pageSize: 25, total: body.query ? 1 : 31,
+      };
+    } else result = { success: true };
+  } catch (error) { status = 500; result = { error: error.message }; }
+  await send('Fetch.fulfillRequest', {
+    requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }],
+    body: Buffer.from(JSON.stringify(result)).toString('base64'),
+  }).catch(error => {
+    // React Strict Mode and search cleanup can abort intercepted requests.
+    if (!error.message.includes('Invalid InterceptionId')) errors.push(error.message);
+  });
+});
+const evaluate = async expression => {
+  const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  if (result.exceptionDetails) throw Error(result.exceptionDetails.text);
+  return result.result.value;
+};
+const waitFor = async expression => {
+  for (let index = 0; index < 100; index++) {
+    if (await evaluate(expression)) return;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw Error(`Timed out: ${expression}\n${errors.join('\n')}`);
+};
+const click = text => evaluate(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()===${JSON.stringify(text)})?.click()`);
+const setInput = (selector, value) => evaluate(`(()=>{
+  const input=document.querySelector(${JSON.stringify(selector)});
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(value)});
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.dispatchEvent(new Event('change',{bubbles:true}));
+})()`);
+try {
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/seniority/*' }] });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.umami={track:()=>{}};' });
+  await send('Page.navigate', { url: `https://${process.env.REPLIT_DEV_DOMAIN}/seniority-analyzer` });
+  await waitFor(`!!document.querySelector('input[aria-label="Employee ID"]')`);
+  await new Promise(resolve => setTimeout(resolve, 600));
+  assert.equal(calls.length, 0, 'No pilot request before ID entry');
+  await setInput('input[aria-label="Employee ID"]', '123456');
+  await click('Analyze My Seniority');
+  await waitFor(`document.body.textContent.includes('Career Trajectory & Retirement')`);
+  await click('Category Change');
+  await waitFor(`document.body.textContent.includes('Historical Schedule Allocation')`);
+  await click('AE Analysis');
+  await waitFor(`document.body.textContent.includes('Overall Category Changes')`);
+  await click('AE Awards');
+  await waitFor(`document.querySelectorAll('tbody tr').length===25`);
+  assert.ok(!(await evaluate(`document.querySelector('tbody').textContent`)).includes('654321'));
+  await click('Next');
+  await waitFor(`document.querySelectorAll('tbody tr').length===6`);
+  await setInput('input[aria-label="Search AE awards"]', '654321');
+  await waitFor(`document.querySelectorAll('tbody tr').length===1`);
+  assert.ok((await evaluate(`document.querySelector('tbody').textContent`)).includes('654***'));
+  await send('Emulation.setDeviceMetricsOverride', { width: 402, height: 874, deviceScaleFactor: 1, mobile: true });
+  assert.equal(await evaluate('document.documentElement.scrollWidth>window.innerWidth'), false);
+  expire = true;
+  await setInput('input[aria-label="Search AE awards"]', '654320');
+  await waitFor(`document.body.textContent.includes('Analyze My Seniority')&&document.body.textContent.includes('session expired')`);
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({
+    passed: true, checks: ['no data requests before ID', 'all analysis tabs', 'AE pagination',
+      'masked full-ID search', 'mobile layout', 'session expiry'], apiRequests: calls.length,
+  }));
+} finally {
+  await send('Page.close').catch(() => {});
+  ws.close();
+}

@@ -1,17 +1,22 @@
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState } from 'react';
 import { getSeniorityDistribution, projectUpgrade, estimateHoldingDate, getUniqueValues } from '../utils/dataProcessor';
 import { getReservePercentage } from '../utils/reserveData';
 import { sortBidPeriods } from '../utils/bidPeriods.js';
+import { useSeniorityAnalysis } from '../services/seniorityApi';
+import AnalysisState from './AnalysisState';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, 
   Cell, ReferenceLine, ScatterChart, Scatter, ZAxis, Legend 
 } from 'recharts';
 import { Info, AlertCircle, CheckCircle, TrendingUp, Clock, Lock, Calendar, Zap, ChevronDown } from 'lucide-react';
 
-const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedAssignments }) => {
+// eslint-disable-next-line react-refresh/only-export-components
+export const calculateUpgradeAnalysis = ({ pilot, allPilots, bidData, projectedAssignments,
+  targetBase, targetFleet, targetSeat, selectedBidPeriod }) => {
+  const derive = fn => fn();
   // Filter available options for Upgrade Target
-  const uniqueValues = useMemo(() => {
+  const uniqueValues = derive(() => {
     const { bases, fleets } = getUniqueValues(allPilots);
     
     // Whitelist standard bases (filtering out NBC, INS, SUP, etc.)
@@ -24,55 +29,25 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
     };
   }, [allPilots]);
 
-  // Initialize state. We use a function to initialize to ensure we check against the filtered values
-  // but if the pilot's current base/fleet is valid, we use that.
-  const [aeExplainerOpen, setAeExplainerOpen] = useState(false);
-  const [scatterInterpretOpen, setScatterInterpretOpen] = useState(false);
-
-  const [targetBase, setTargetBase] = useState(() => {
-     // Default to pilot's base if valid, otherwise first available, otherwise ATL
-     if (uniqueValues.bases.includes(pilot.base)) return pilot.base;
-     return uniqueValues.bases[0] || 'ATL';
-  });
-
-  const [targetFleet, setTargetFleet] = useState(() => {
-     if (uniqueValues.fleets.includes(pilot.fleet)) return pilot.fleet;
-     return uniqueValues.fleets[0] || '320';
-  });
-
-  const [targetSeat, setTargetSeat] = useState(pilot.seat === 'B' ? 'A' : pilot.seat); // Default to upgrade if possible
-  const [selectedBidPeriod, setSelectedBidPeriod] = useState("");
-
-  // Update selection if pilot changes or data updates and current selection becomes invalid
-  useEffect(() => {
-      // If the currently selected base is no longer valid (e.g. data reload), reset it
-      if (uniqueValues.bases.length > 0 && !uniqueValues.bases.includes(targetBase)) {
-          setTargetBase(uniqueValues.bases.includes(pilot.base) ? pilot.base : uniqueValues.bases[0]);
-      }
-      if (uniqueValues.fleets.length > 0 && !uniqueValues.fleets.includes(targetFleet)) {
-          setTargetFleet(uniqueValues.fleets.includes(pilot.fleet) ? pilot.fleet : uniqueValues.fleets[0]);
-      }
-  }, [uniqueValues, pilot.base, pilot.fleet]); // Removed targetBase/targetFleet from deps to avoid cycles
-
   // Analyze target category distribution
-  const targetCategoryPilots = useMemo(() => 
+  const targetCategoryPilots = derive(() =>
     allPilots.filter(p => p.base === targetBase && p.fleet === targetFleet && p.seat === targetSeat),
     [allPilots, targetBase, targetFleet, targetSeat]
   );
   
   // Calculate distribution for chart (including user)
-  const distribution = useMemo(() => 
+  const distribution = derive(() =>
     getSeniorityDistribution(targetCategoryPilots, pilot.seniorityNumber, 250),
     [targetCategoryPilots, pilot.seniorityNumber]
   );
 
   // Calculate Upgrade Projection
-  const upgradeProjection = useMemo(() => {
+  const upgradeProjection = derive(() => {
     return projectUpgrade(allPilots, pilot.seniorityNumber, targetBase, targetFleet, targetSeat);
   }, [allPilots, pilot, targetBase, targetFleet, targetSeat]);
   
   // Estimate time to hold if not eligible
-  const estimatedHoldDate = useMemo(() => {
+  const estimatedHoldDate = derive(() => {
      if (!upgradeProjection) return null;
      // If eligible, no wait time
      if (upgradeProjection.isEligible) return new Date();
@@ -83,7 +58,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
   // --- AE Early Outlook ---
 
   // Build pending moves map from AE projected assignments (assignmentChanged only, same as AEAnalysis)
-  const aePendingMoves = useMemo(() => {
+  const aePendingMoves = derive(() => {
     const moves = new Map();
     if (!projectedAssignments) return moves;
     projectedAssignments.forEach(a => {
@@ -96,7 +71,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
   }, [projectedAssignments]);
 
   // For the target category, compute the AE-projected composition and find the most junior pilot
-  const aeOutlook = useMemo(() => {
+  const aeOutlook = derive(() => {
     if (!projectedAssignments || projectedAssignments.length === 0) return null;
     if (aePendingMoves.size === 0) return null;
 
@@ -142,13 +117,13 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
   }, [projectedAssignments, aePendingMoves, allPilots, targetBase, targetFleet, targetSeat]);
 
   // AE-adjusted estimated hold date using the AE junior seniority
-  const aeEstimatedHoldDate = useMemo(() => {
+  const aeEstimatedHoldDate = derive(() => {
     if (!aeOutlook || !upgradeProjection || upgradeProjection.isEligible) return null;
     return estimateHoldingDate(pilot.seniorityNumber, aeOutlook.juniorSeniority, allPilots);
   }, [aeOutlook, upgradeProjection, pilot.seniorityNumber, allPilots]);
 
   // Calculate Reserve Cutoffs for Chart Coloring (Moved up to be used by potentialReserveStatus)
-  const reserveChartAnalysis = useMemo(() => {
+  const reserveChartAnalysis = derive(() => {
     if (targetCategoryPilots.length === 0) return null;
     
     const resPct = getReservePercentage(targetBase, targetFleet, targetSeat);
@@ -182,7 +157,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
   }, [targetCategoryPilots, targetBase, targetFleet, targetSeat]);
 
   // Determine potential reserve status in new category (Text prediction)
-  const potentialReserveStatus = useMemo(() => {
+  const potentialReserveStatus = derive(() => {
       if (!upgradeProjection) return null;
 
       // 1. Check if user is eligible to hold category at all
@@ -215,7 +190,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
   // --- Bid Data Processing for Dot Plot ---
   
   // Filter Bid Data to current category
-  const categoryBidData = useMemo(() => {
+  const categoryBidData = derive(() => {
     if (!bidData) return [];
     return bidData.filter(d => 
       d.base === targetBase && 
@@ -225,19 +200,14 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
   }, [bidData, targetBase, targetFleet, targetSeat]);
 
   // Get unique periods and select default
-  const availablePeriods = useMemo(() => {
+  const availablePeriods = derive(() => {
     return sortBidPeriods(categoryBidData.map(d => d.period));
   }, [categoryBidData]);
 
-  // Set default period when category changes
-  useEffect(() => {
-    if (!availablePeriods.includes(selectedBidPeriod)) {
-      setSelectedBidPeriod(availablePeriods[0] || '');
-    }
-  }, [availablePeriods, selectedBidPeriod]);
+  if (!availablePeriods.includes(selectedBidPeriod)) selectedBidPeriod = availablePeriods[0] || '';
 
   // Prepare Chart Data
-  const scatterData = useMemo(() => {
+  const scatterData = derive(() => {
     if (!categoryBidData || !selectedBidPeriod) return [];
     
     return categoryBidData
@@ -251,6 +221,24 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
         color: d.isLineHolder ? '#22c55e' : '#ef4444' // Green for Line, Red for Res
       }));
   }, [categoryBidData, selectedBidPeriod]);
+
+  return { uniqueValues, distribution, upgradeProjection, estimatedHoldDate, aeOutlook,
+    aeEstimatedHoldDate, reserveChartAnalysis, potentialReserveStatus, availablePeriods,
+    scatterData, selectedBidPeriod };
+};
+
+const UpgradeAnalyzer = ({ pilot, options }) => {
+  const [aeExplainerOpen, setAeExplainerOpen] = useState(false);
+  const [scatterInterpretOpen, setScatterInterpretOpen] = useState(false);
+  const [targetBase, setTargetBase] = useState(options.bases.includes(pilot.base) ? pilot.base : options.bases[0] || 'ATL');
+  const [targetFleet, setTargetFleet] = useState(options.fleets.includes(pilot.fleet) ? pilot.fleet : options.fleets[0] || '320');
+  const [targetSeat, setTargetSeat] = useState(pilot.seat === 'B' ? 'A' : pilot.seat);
+  const [selectedBidPeriod, setSelectedBidPeriod] = useState('');
+  const state = useSeniorityAnalysis('upgrade', { targetBase, targetFleet, targetSeat, selectedBidPeriod });
+  if (!state.model) return <AnalysisState state={state} />;
+  const { uniqueValues, distribution, upgradeProjection, estimatedHoldDate, aeOutlook,
+    aeEstimatedHoldDate, reserveChartAnalysis, potentialReserveStatus, availablePeriods,
+    scatterData } = state.model;
 
   // Helper for Chart colors
   const getBarColor = (entry) => {
@@ -472,21 +460,21 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
           sentimentScore = delta; // positive delta = more juniors = favorable
         }
 
-        let sentiment, sentimentLabel, sentimentBg, sentimentText, SentimentIcon;
+        let _sentiment, sentimentLabel, sentimentBg, sentimentText, SentimentIcon;
         if (sentimentScore > 0) {
-          sentiment = 'favorable';
+          _sentiment = 'favorable';
           sentimentLabel = 'Favorable';
           sentimentBg = 'bg-green-100';
           sentimentText = 'text-green-700';
           SentimentIcon = CheckCircle;
         } else if (sentimentScore < 0) {
-          sentiment = 'unfavorable';
+          _sentiment = 'unfavorable';
           sentimentLabel = 'Unfavorable';
           sentimentBg = 'bg-red-100';
           sentimentText = 'text-red-700';
           SentimentIcon = AlertCircle;
         } else {
-          sentiment = 'neutral';
+          _sentiment = 'neutral';
           sentimentLabel = 'Neutral';
           sentimentBg = 'bg-slate-100';
           sentimentText = 'text-slate-600';
@@ -682,7 +670,7 @@ const UpgradeAnalyzer = ({ pilot, allPilots, projectionData, bidData, projectedA
                    <label htmlFor="historical-bid-period" className="text-xs font-semibold text-slate-500 mr-2">Bid Period:</label>
                    <select 
                       id="historical-bid-period"
-                      value={selectedBidPeriod}
+                    value={state.model.selectedBidPeriod}
                       onChange={(e) => setSelectedBidPeriod(e.target.value)}
                       className="text-sm border border-slate-300 rounded px-2 py-1 bg-white outline-none focus:border-blue-500"
                    >

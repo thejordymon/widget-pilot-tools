@@ -1,212 +1,105 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { dataService } from '../services/DataService';
-import { maskEmployeeId } from '../utils/employeeIdPrivacy';
+import React, { useState, useEffect } from 'react';
+import { seniorityRequest } from '../services/seniorityApi';
 import { Loader2, Search, Calendar } from 'lucide-react';
 
-export default function AEAwards({ initialAeData }) {
+export default function AEAwards() {
   const [awardDates, setAwardDates] = useState([]);
   const [selectedDate, setSelectedDate] = useState('');
-  const [aeData, setAeData] = useState(initialAeData || []);
-  const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [datesLoading, setDatesLoading] = useState(true);
-  const [datesError, setDatesError] = useState(null);
-  const [dataError, setDataError] = useState(null);
-  const [datesRetry, setDatesRetry] = useState(0);
-  const [dataRetry, setDataRetry] = useState(0);
-
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    let active = true;
-    const fetchDates = async () => {
-      setDatesLoading(true);
-      setDatesError(null);
-      try {
-      const dates = await dataService.fetchAEAwardDates();
-      if (!active) return;
+    const controller = new AbortController();
+    // Reset feedback when starting a new external request.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setError(null);
+    seniorityRequest('/award-dates', {}, { signal: controller.signal }).then(({ dates }) => {
+      if (controller.signal.aborted) return;
       setAwardDates(dates);
-      if (dates.length > 0) {
-        // If we have initial data and its date is in the list, use it
-        if (initialAeData && initialAeData.length > 0 && dates.includes(initialAeData[0].awardDate)) {
-          setSelectedDate(initialAeData[0].awardDate);
-        } else {
-          setSelectedDate(dates[0]);
-        }
-      } else {
-        setSelectedDate('');
-        setAeData([]);
-      }
-      } catch {
-        if (!active) return;
-        setAwardDates([]);
-        setSelectedDate('');
-        setAeData([]);
-        setDatesError("We couldn't load live AE award dates from Supabase. No backup data is being used.");
-      } finally {
-        if (active) setDatesLoading(false);
-      }
-    };
-    fetchDates();
-    return () => { active = false; };
-  }, [initialAeData, datesRetry]);
-
+      setSelectedDate(current => dates.includes(current) ? current : dates[0] || '');
+      if (!dates.length) setIsLoading(false);
+    }, failure => {
+      if (!controller.signal.aborted) { setError(failure.message); setIsLoading(false); }
+    });
+    return () => controller.abort();
+  }, [retry]);
   useEffect(() => {
-    let active = true;
-    const fetchData = async () => {
-      setDataError(null);
-      if (!selectedDate) {
-        setIsLoading(false);
-        return;
-      }
-      
-      // If the selected date matches the initial data's date, we don't need to fetch
-      if (initialAeData && initialAeData.length > 0 && initialAeData[0].awardDate === selectedDate) {
-        setAeData(initialAeData);
-        setIsLoading(false);
-        return;
-      }
-
-      setIsLoading(true);
-      setAeData([]);
-      try {
-        const data = await dataService.fetchAEDataByDate(selectedDate);
-        if (active) setAeData(data);
-      } catch {
-        if (!active) return;
-        setAeData([]);
-        setDataError("We couldn't load live AE awards for this date from Supabase. No backup data is being used.");
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    };
-
-    fetchData();
-    return () => { active = false; };
-  }, [selectedDate, initialAeData, dataRetry]);
-
-  const filteredData = useMemo(() => {
-    if (!searchQuery) return aeData;
-    const query = searchQuery.toLowerCase();
-    return aeData.filter(d => 
-      (d.name && d.name.toLowerCase().includes(query)) ||
-      (d.employeeId && d.employeeId.toLowerCase().includes(query)) ||
-      (d.category && d.category.toLowerCase().includes(query)) ||
-      (d.previousCategory && d.previousCategory.toLowerCase().includes(query))
-    );
-  }, [aeData, searchQuery]);
-
+    if (!selectedDate) return;
+    const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsLoading(true); setError(null); setResult(null);
+    const timer = setTimeout(() => {
+      seniorityRequest('/awards', { date: selectedDate, query: searchQuery, page }, { signal: controller.signal })
+        .then(data => { if (!controller.signal.aborted) setResult(data); },
+          failure => { if (!controller.signal.aborted) setError(failure.message); })
+        .finally(() => { if (!controller.signal.aborted) setIsLoading(false); });
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [selectedDate, searchQuery, page, retry]);
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div className="p-6 border-b border-slate-200 bg-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 bg-slate-50 p-6 md:flex-row md:items-center">
         <div>
-          <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-            <Calendar className="text-blue-600" size={24} />
-            AE Awards Data
-          </h2>
-          <p className="text-sm text-slate-500 mt-1">
-            View tabulated AE award data for a specific award date.
-          </p>
+          <h2 className="flex items-center gap-2 text-xl font-bold text-slate-800"><Calendar size={24} className="text-blue-600" />AE Awards Data</h2>
+          <p className="mt-1 text-sm text-slate-500">View tabulated AE award data for a specific award date.</p>
+          <p className="mt-1 text-xs text-slate-500">Employee IDs are masked. Enter a full 6-digit ID to search.</p>
         </div>
-
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <select aria-label="AE award date" value={selectedDate} disabled={!awardDates.length}
+            onChange={event => { setSelectedDate(event.target.value); setPage(1); }}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700">
+            {!awardDates.length && <option value="">No dates available</option>}
+            {awardDates.map(date => <option key={date} value={date}>{date}</option>)}
+          </select>
           <div className="relative">
-            <select
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="appearance-none w-full sm:w-48 pl-4 pr-10 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm font-medium"
-              disabled={isLoading || datesLoading || awardDates.length === 0}
-            >
-              {awardDates.length === 0 && <option value="">No dates available</option>}
-              {awardDates.map(date => (
-                <option key={date} value={date}>{date}</option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
-              <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-              </svg>
-            </div>
-          </div>
-
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search name, ID, category..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-64 pl-9 pr-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
-            />
-            <Search className="absolute left-3 top-2.5 text-slate-400 w-4 h-4" />
+            <input type="search" aria-label="Search AE awards" placeholder="Search name, full ID, category..."
+              maxLength={80} value={searchQuery} onChange={event => { setSearchQuery(event.target.value); setPage(1); }}
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-4 text-slate-700 sm:w-64" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           </div>
         </div>
       </div>
-
-      <div className="overflow-x-auto overflow-y-auto max-h-[600px]">
-        {datesError || dataError ? (
-          <div role="alert" className="m-6 rounded-lg border border-red-200 bg-red-50 p-5 text-red-800">
-            <h3 className="font-semibold">Live AE data unavailable</h3>
-            <p className="mt-2 text-sm">{datesError || dataError}</p>
-            <button type="button"
-              onClick={() => datesError ? setDatesRetry(value => value + 1) : setDataRetry(value => value + 1)}
-              className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-              Retry live AE data
-            </button>
-          </div>
-        ) : isLoading || datesLoading ? (
-          <div className="flex justify-center items-center p-12">
-            <Loader2 className="animate-spin text-blue-600" size={32} />
-            <span className="ml-3 text-slate-500 font-medium">Loading award data...</span>
-          </div>
-        ) : filteredData.length === 0 ? (
-          <div className="p-12 text-center text-slate-500">
-            {searchQuery ? "No awards match your search." : "No award data available for this date."}
-          </div>
-        ) : (
-          <table className="w-full text-left border-collapse">
+      {error ? <div role="alert" className="m-6 rounded-lg border border-red-200 bg-red-50 p-5 text-red-800">
+        <p>{error} No backup data is being used.</p>
+        <button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-white">Retry live AE data</button>
+      </div> : isLoading ? <div role="status" className="flex items-center justify-center gap-2 p-12 text-slate-500">
+        <Loader2 className="animate-spin" size={20} />Loading live awards…
+      </div> : !result?.rows.length ? <div className="p-12 text-center text-slate-400">
+        {searchQuery ? 'No awards match your search.' : 'No award data available for this date.'}
+      </div> : <>
+        <div className="max-h-[600px] overflow-auto">
+          <table className="w-full border-collapse text-left">
             <thead className="sticky top-0 z-10">
-              <tr className="bg-slate-100 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
-                <th className="p-4 font-semibold">Name</th>
-                <th className="p-4 font-semibold">Employee ID</th>
-                <th className="p-4 font-semibold">Seniority #</th>
-                <th className="p-4 font-semibold">Awarded Category</th>
-                <th className="p-4 font-semibold">Bypass Award</th>
-                <th className="p-4 font-semibold">Training Month</th>
-                <th className="p-4 font-semibold">Conversion Date</th>
-                <th className="p-4 font-semibold">Previous Category</th>
+              <tr className="border-b border-slate-200 bg-slate-100 text-xs uppercase tracking-wider text-slate-600">
+                {['Name', 'Employee ID', 'Seniority #', 'Awarded Category', 'Bypass Award', 'Training Month', 'Conversion Date', 'Previous Category']
+                  .map(label => <th key={label} className="p-4 font-semibold">{label}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
-              {filteredData.map((award, idx) => (
-                <tr key={`${award.employeeId}-${idx}`} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-4 font-medium text-slate-900">{award.name || '-'}</td>
-                  <td className="p-4 text-slate-600 font-mono">{maskEmployeeId(award.employeeId)}</td>
-                  <td className="p-4 text-slate-600">{award.seniorityNumber || '-'}</td>
-                  <td className="p-4 text-slate-900 font-medium">{award.category || '-'}</td>
-                  <td className="p-4 text-slate-600">
-                    {award.bypassAward ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
-                        Yes
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">No</span>
-                    )}
-                  </td>
-                  <td className="p-4 text-slate-600">{award.trainingMonth || '-'}</td>
-                  <td className="p-4 text-slate-600">
-                    {award.conversionDate ? new Date(award.conversionDate).toLocaleDateString() : '-'}
-                  </td>
-                  <td className="p-4 text-slate-600">{award.previousCategory || '-'}</td>
-                </tr>
-              ))}
+              {result.rows.map(award => <tr key={award.rowKey} className="transition-colors hover:bg-slate-50">
+                <td className="p-4 font-medium text-slate-900">{award.name || '-'}</td>
+                <td className="p-4 font-mono text-slate-600">{award.employeeId || '-'}</td>
+                <td className="p-4 text-slate-600">{award.seniorityNumber || '-'}</td>
+                <td className="p-4 font-medium text-slate-900">{award.category || '-'}</td>
+                <td className="p-4 text-slate-600">{award.bypassAward ? 'Yes' : 'No'}</td>
+                <td className="p-4 text-slate-600">{award.trainingMonth || '-'}</td>
+                <td className="p-4 text-slate-600">{award.conversionDate ? new Date(award.conversionDate).toLocaleDateString() : '-'}</td>
+                <td className="p-4 text-slate-600">{award.previousCategory || '-'}</td>
+              </tr>)}
             </tbody>
           </table>
-        )}
-      </div>
-      
-      {!isLoading && filteredData.length > 0 && (
-        <div className="p-4 border-t border-slate-200 bg-slate-50 text-xs text-slate-500 text-right">
-          Showing {filteredData.length} records
         </div>
-      )}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-200 p-4 text-sm text-slate-600">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}
+            className="rounded-lg border px-3 py-2 disabled:opacity-40">Previous</button>
+          <span>Page {page} of {Math.max(1, Math.ceil(result.total / result.pageSize))} · {result.total} awards</span>
+          <button type="button" disabled={page * result.pageSize >= result.total} onClick={() => setPage(value => value + 1)}
+            className="rounded-lg border px-3 py-2 disabled:opacity-40">Next</button>
+        </div>
+      </>}
     </div>
   );
 }

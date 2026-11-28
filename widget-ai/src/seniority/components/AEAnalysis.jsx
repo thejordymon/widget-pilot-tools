@@ -1,6 +1,8 @@
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { BarChart2, FileSpreadsheet, CheckCircle, XCircle, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { useSeniorityAnalysis } from '../services/seniorityApi';
+import AnalysisState from './AnalysisState';
 
 const cleanCategory = (cat) => {
     if (!cat) return 'Unknown';
@@ -34,32 +36,14 @@ const parseCategory = (cat) => {
     return { base: '', fleet: '', seat: '' };
 };
 
-const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
-  const [filterBase, setFilterBase] = useState('');
-  const [filterFleet, setFilterFleet] = useState('');
-  const [filterSeat, setFilterSeat] = useState('');
-  const [showSupIns, setShowSupIns] = useState(false);
-  const [showFlowDiagram, setShowFlowDiagram] = useState(false);
-  const [sortConfig, setSortConfig] = useState(null);
-  const [selectedImpactCategory, setSelectedImpactCategory] = useState(null);
-  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
-
-  // Reset category override whenever a different pilot is viewed
-  useEffect(() => {
-    setSelectedImpactCategory(null);
-    setShowCategoryPicker(false);
-  }, [pilot?.employeeId]);
-  
-  const handleSort = (key) => {
-      let direction = 'asc';
-      if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-          direction = 'desc';
-      }
-      setSortConfig({ key, direction });
-  };
+// eslint-disable-next-line react-refresh/only-export-components
+export const calculateAEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments,
+  filterBase = '', filterFleet = '', filterSeat = '', showSupIns = false,
+  sortConfig = null, selectedImpactCategory = null }) => {
+  const derive = fn => fn();
   
   // Helper to parse "DDMMMYY" date strings (e.g. "13FEB26")
-  const parseAwardDate = (dateStr) => {
+  const _parseAwardDate = (dateStr) => {
       if (!dateStr) return 0;
       // If it's already ISO (YYYY-MM-DD), Date.parse works
       if (dateStr.includes('-')) return new Date(dateStr).getTime();
@@ -84,7 +68,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   };
 
   // 1. Use Projected Assignments from DB View (or empty map if not available)
-  const pendingMoves = useMemo(() => {
+  const pendingMoves = derive(() => {
       const moves = new Map();
       if (!projectedAssignments) return moves;
 
@@ -102,7 +86,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   }, [projectedAssignments]);
 
   // Get the most recent award for the SELECTED pilot (for the summary card)
-  const latestAward = useMemo(() => {
+  const latestAward = derive(() => {
       if (!projectedAssignments || projectedAssignments.length === 0) return null;
       
       const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
@@ -139,7 +123,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   }, [projectedAssignments, pilot.employeeId]);
 
   // Map each pilot to their retirement date
-  const retirementDates = useMemo(() => {
+  const retirementDates = derive(() => {
       const dates = new Map();
       const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
 
@@ -167,7 +151,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   }, [projectedAssignments, allPilots]);
 
   // Calculate Overall AE Summary (Before vs After) using PENDING MOVES
-  const categoryChanges = useMemo(() => {
+  const categoryChanges = derive(() => {
       if (!allPilots || allPilots.length === 0) return null;
 
       const normalizeId = (id) => { const s = id ? String(id).trim() : ''; return /^\d+$/.test(s) ? s.padStart(6, '0') : s; };
@@ -260,7 +244,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   }, [pendingMoves, allPilots, pilot.seniorityNumber, retirementDates]);
 
   // Calculate Pilot Impact Summary using PENDING MOVES
-  const pilotImpact = useMemo(() => {
+  const pilotImpact = derive(() => {
       if (!allPilots || allPilots.length === 0) return null;
 
       // Determine target category:
@@ -409,7 +393,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       };
   }, [pendingMoves, allPilots, pilot, retirementDates, selectedImpactCategory]);
 
-  const filterOptions = useMemo(() => {
+  const filterOptions = derive(() => {
       const bases = new Set();
       const fleets = new Set();
       const seats = new Set();
@@ -431,13 +415,13 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
   }, [categoryChanges]);
 
   // All unique categories available for the "Change Category" picker
-  const allCategories = useMemo(() => {
+  const allCategories = derive(() => {
       if (!allPilots) return [];
       const cats = new Set(allPilots.map(p => cleanCategory(p.category)).filter(c => c && c !== 'Unknown'));
       return Array.from(cats).sort();
   }, [allPilots]);
 
-  const filteredCategoryChanges = useMemo(() => {
+  const filteredCategoryChanges = derive(() => {
       if (!categoryChanges) return null;
       let filtered = categoryChanges.filter(c => {
           if (!showSupIns && (c.category.includes('SUP') || c.category.includes('INS'))) {
@@ -478,6 +462,27 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
       return filtered;
   }, [categoryChanges, filterBase, filterFleet, filterSeat, showSupIns, sortConfig]);
 
+  return { latestAward, pilotImpact, filterOptions, allCategories, categoryChanges, filteredCategoryChanges,
+    hasAEData: Boolean(aeData?.length) };
+};
+
+const AEAnalysis = ({ pilot }) => {
+  const [filterBase, setFilterBase] = useState('');
+  const [filterFleet, setFilterFleet] = useState('');
+  const [filterSeat, setFilterSeat] = useState('');
+  const [showSupIns, setShowSupIns] = useState(false);
+  const [showFlowDiagram, setShowFlowDiagram] = useState(false);
+  const [sortConfig, setSortConfig] = useState(null);
+  const [selectedImpactCategory, setSelectedImpactCategory] = useState(null);
+  const [showCategoryPicker, setShowCategoryPicker] = useState(false);
+  const handleSort = key => setSortConfig(previous => ({
+    key, direction: previous?.key === key && previous.direction === 'asc' ? 'desc' : 'asc',
+  }));
+  const state = useSeniorityAnalysis('ae', {
+    filterBase, filterFleet, filterSeat, showSupIns, sortConfig, selectedImpactCategory,
+  });
+  if (!state.model) return <AnalysisState state={state} />;
+  const { latestAward, pilotImpact, filterOptions, allCategories, categoryChanges, filteredCategoryChanges, hasAEData } = state.model;
   return (
     <div className="space-y-6">
         {/* Award Summary Card */}
@@ -526,7 +531,7 @@ const AEAnalysis = ({ pilot, aeData, allPilots, projectedAssignments }) => {
                     </div>
                 </div>
             ) : (
-                aeData && aeData.length > 0 ? (
+                hasAEData ? (
                     <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                         <div className="flex items-center gap-3 text-slate-600">
                             <CheckCircle className="text-slate-400" size={24} />

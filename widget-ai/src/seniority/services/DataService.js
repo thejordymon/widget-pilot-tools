@@ -1,9 +1,7 @@
-import { supabase, isSupabaseConfigured } from './supabase.js';
 import { cleanId, selectLatestPilotSnapshotRows, excludeRetiredPilotRows } from '../utils/dataProcessor.js';
-import { adminUpload } from './adminAuth.js';
 
 export class DataService {
-    constructor({ client = supabase, isConfigured = isSupabaseConfigured, upload = adminUpload } = {}) {
+    constructor({ client, isConfigured = () => Boolean(client), upload } = {}) {
         this.client = client;
         this.isConfigured = isConfigured;
         this.upload = upload;
@@ -329,5 +327,3 @@ export class DataService {
         };
     }
 }
-
-export const dataService = new DataService();

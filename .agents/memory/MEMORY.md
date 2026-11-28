@@ -5,3 +5,4 @@
 - [Shared Supabase safety](shared-supabase-safety.md) — preview and live site use the same database; isolate synthetic write tests from both.
 - [Seniority live data only](seniority-live-data-only.md) — no bundled/sample fallback when Supabase is unavailable; show an error and retry instead.
 - [PWA grounding priorities](pwa-grounding-priorities.md) — Carbon proved unusable; user accepts faster 3.8 Flash. Verify real sourced answers and follow-ups, not just refusals.
+- [Seniority access tradeoff](seniority-access-tradeoff.md) — user chose a basic employee-ID gate without accounts, preserving speed; it is not identity verification.

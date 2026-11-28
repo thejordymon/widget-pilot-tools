@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "server": "node server.js",
-    "build": "vite build",
+    "server": "npm run build:seniority && node server.js",
+    "build:seniority": "vite build --config vite.seniority.config.js",
+    "build": "npm run build:seniority && vite build",
     "start": "node server.js",
     "lint": "eslint .",
-    "test": "node --test server/*.test.js src/utils/*.test.js src/seniority/utils/*.test.js src/seniority/services/*.test.js src/pas/*.test.js",
+    "test": "npm run build:seniority && node --test server/*.test.js src/utils/*.test.js src/seniority/utils/*.test.js src/seniority/services/*.test.js src/pas/*.test.js",
     "test:upload-db": "node --test server/atomicUploads.pgtest.js",
     "preview": "vite preview"
   },

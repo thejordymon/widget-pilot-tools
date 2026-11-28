@@ -1,15 +1,19 @@
-import React, { useMemo } from 'react';
+import React from 'react';
+import { useSeniorityAnalysis } from '../services/seniorityApi';
+import AnalysisState from './AnalysisState';
 import { getRetirementStats } from '../utils/dataProcessor';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, CartesianGrid, Line, Legend } from 'recharts';
 import { Calendar, TrendingUp, Award, Clock } from 'lucide-react';
 
-const RetirementAnalysis = ({ pilot, allPilots }) => {
-  const stats = useMemo(() => {
+// eslint-disable-next-line react-refresh/only-export-components
+export const calculateRetirementAnalysis = ({ pilot, allPilots }) => {
+  const derive = fn => fn();
+  const stats = derive(() => {
     return getRetirementStats(pilot, allPilots);
   }, [pilot, allPilots]);
 
-  const milestones = useMemo(() => {
-    if (!stats || !stats.chartData) return [];
+  const milestones = derive(() => {
+    if (!stats || !stats.chartData?.length) return [];
     const now = new Date();
     return [1, 3, 5, 10].map(years => {
       const targetDate = new Date(now);
@@ -33,6 +37,13 @@ const RetirementAnalysis = ({ pilot, allPilots }) => {
     });
   }, [stats, allPilots, pilot]);
 
+  return { stats, milestones, seniorityNumber: pilot.seniorityNumber };
+};
+
+const RetirementAnalysis = () => {
+  const state = useSeniorityAnalysis('retirement');
+  if (!state.model) return <AnalysisState state={state} />;
+  const { stats, milestones, seniorityNumber } = state.model;
   if (!stats) return null;
 
   return (
@@ -179,7 +190,7 @@ const RetirementAnalysis = ({ pilot, allPilots }) => {
                   />
                   <ReferenceLine 
                     yAxisId="left"
-                    y={pilot.seniorityNumber} 
+                    y={seniorityNumber}
                     stroke="#94a3b8" 
                     strokeDasharray="3 3" 
                   />

@@ -28,7 +28,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd widget-ai && (node server.js &) && npm run dev"
+args = "cd widget-ai && npm run build:seniority && (node server.js &) && npm run dev"
 waitForPort = 5000
 
 [[ports]]

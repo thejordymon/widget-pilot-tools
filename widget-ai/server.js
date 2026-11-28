@@ -17,6 +17,10 @@ import { createClient } from "@supabase/supabase-js";
 import { createAdminUploadRouter } from "./server/adminUploadRouter.js";
 import { configureProxyTrust } from "./server/proxyTrust.js";
 import { createFeedbackHandler } from "./server/feedback.js";
+import { createSeniorityRepository } from "./server/seniorityCache.js";
+import { createSeniorityRouter } from "./server/seniorityRouter.js";
+import { calculatePilotStats, calculateRetirementAnalysis, calculateUpgradeAnalysis,
+    calculateAEAnalysis } from "./server-generated/seniorityAnalysis.js";
 import {
     parseCSV,
     parseProjectionCSV,
@@ -123,6 +127,36 @@ function getSupabaseAdmin() {
     if (!url || !key) return null;
     return createClient(url, key);
 }
+
+const seniorityRepository = createSeniorityRepository(getSupabaseAdmin);
+app.use("/api/seniority", createSeniorityRouter({
+    repository: seniorityRepository,
+    getSessionSecret: () => process.env.SESSION_SECRET,
+    calculate: { overview: calculatePilotStats, retirement: calculateRetirementAnalysis,
+        upgrade: calculateUpgradeAnalysis, ae: calculateAEAnalysis },
+}));
+app.get("/api/admin/seniority-status", requireAdminToken, async (_req, res) => {
+    const client = getSupabaseAdmin();
+    if (!client) return res.status(503).json({ success: false, message: "Database not configured" });
+    const { error } = await client.from("pilots").select("id").limit(1);
+    return res.status(error ? 503 : 200).json({
+        success: !error, message: error ? "Live database unavailable" : "Connected",
+    });
+});
+// Any successful upload invalidates all server-side analysis/history caches.
+// Do not change existing upload parsing or database-write behavior.
+app.use("/api/admin/upload", (req, res, next) => {
+    if (req.method === "POST") res.once("finish", () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+            seniorityRepository.invalidate();
+            seniorityRepository.get().catch(() => console.warn("Seniority cache refresh unavailable"));
+        }
+    });
+    next();
+});
+// Warm once on startup, not once per visitor. A failure does not serve backup
+// data and will be retried on a later request.
+seniorityRepository.get().catch(() => console.warn("Seniority cache warmup unavailable"));
 
 function parseAwardDateServer(dateStr) {
     if (!dateStr) return null;
