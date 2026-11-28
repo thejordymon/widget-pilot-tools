@@ -20,9 +20,9 @@ import {
     TrendingUp,
     MessageSquare,
     ChevronDown,
-    PhoneCall,
     Settings,
     Lock,
+    Megaphone,
 } from "lucide-react";
 import {
     calculateBackOnDuty,
@@ -44,7 +44,6 @@ import { toolFetch } from "./seniority/services/adminAuth";
 
 const PASAnalyzer = lazy(() => import("./pas/PASAnalyzer"));
 const SeniorityAnalyzer = lazy(() => import("./seniority/SeniorityAnalyzer"));
-const WidgetAcceptPage = lazy(() => import("./WidgetAcceptPage"));
 const RerouteCalculatorPage = lazy(() => import("./reroute/RerouteCalculatorPage"));
 
 // --- TIME CARD DATA ---
@@ -581,16 +580,6 @@ const HomePage = ({ setCurrentPage, unlocked, checking, onSettings, onLock }) =>
             color: "bg-teal-50 border-teal-200",
         },
     ];
-    const premiumTools = [
-        {
-            id: "WidgetAccept",
-            name: "WidgetAccept",
-            icon: PhoneCall,
-            description: "Auto accept for Quick Slip callouts.",
-            color: "bg-blue-50 border-blue-200",
-        },
-    ];
-
     return (
         <div className="space-y-8">
             <div className="text-center mb-8">
@@ -602,9 +591,17 @@ const HomePage = ({ setCurrentPage, unlocked, checking, onSettings, onLock }) =>
                 </p>
             </div>
 
-            <section aria-labelledby="closure-notice" className="rounded-xl border border-slate-300 bg-slate-50 p-5 sm:p-6">
-                <h2 id="closure-notice" className="mb-2 text-lg font-bold text-slate-800">An update on Widget Pilot Tools</h2>
-                <p className="leading-7 text-slate-700">Unfortunately, I am decommisioning Widget Pilot Tools. Following the recent APB 26.17 emphasizing key points of the Delta IT Policy, I am removing these tools effective immediately.  I’m grateful to everyone who used the tools and shared helpful and positive feedback.</p>
+            <section aria-labelledby="closure-notice" className="rounded-2xl border border-amber-200 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-50 via-amber-50/70 to-white p-5 shadow-sm sm:p-6">
+                <div className="flex items-start gap-4">
+                    <span className="mt-0.5 rounded-xl bg-amber-100 p-3 text-amber-800">
+                        <Megaphone aria-hidden="true" size={22} />
+                    </span>
+                    <div>
+                        <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-amber-800">Important update</p>
+                        <h2 id="closure-notice" className="mb-2 text-xl font-bold tracking-tight text-slate-900">Widget Pilot Tools is being decommissioned</h2>
+                        <p className="max-w-4xl leading-7 text-slate-700">Unfortunately, I am decommisioning Widget Pilot Tools. Following the recent APB 26.17 emphasizing key points of the Delta IT Policy, I am removing these tools effective immediately.  I’m grateful to everyone who used the tools and shared helpful and positive feedback.</p>
+                    </div>
+                </div>
             </section>
             {checking && <p role="status" className="text-sm text-slate-500">Checking access…</p>}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -618,21 +615,6 @@ const HomePage = ({ setCurrentPage, unlocked, checking, onSettings, onLock }) =>
                 ))}
             </div>
 
-            <section aria-labelledby="premium-tools-title" className="mt-10 border-t border-gray-200 pt-8">
-                <h2 id="premium-tools-title" className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-400">
-                    Premium Tools
-                </h2>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                    {premiumTools.map((tool) => (
-                        <ToolCard
-                            key={tool.id}
-                            tool={tool}
-                            onNavigate={setCurrentPage}
-                            disabled={!unlocked}
-                        />
-                    ))}
-                </div>
-            </section>
             <div className="flex items-center justify-end gap-4 border-t border-slate-100 pt-5 text-xs text-slate-400">
                 {unlocked && <button type="button" onClick={onLock} className="flex items-center gap-1 hover:text-blue-600"><Lock size={14} />Lock tools</button>}
                 <button type="button" onClick={onSettings} disabled={checking}
@@ -729,7 +711,6 @@ const App = () => {
             name: "Seniority Analyzer",
             icon: TrendingUp,
         },
-        { id: "WidgetAccept", name: "WidgetAccept", icon: PhoneCall, separate: true },
     ];
 
     const renderCurrentPage = () => {
@@ -751,8 +732,6 @@ const App = () => {
         switch (currentPage) {
             case "Home":
                 return home;
-            case "WidgetAccept":
-                return <WidgetAcceptPage />;
             case "TimeCardSummarizer":
                 return <TimeCardSummarizer />;
             case "PaybackDayCalculator":
@@ -782,12 +761,12 @@ const App = () => {
                 tools={tools}
                 unlocked={access.unlocked}
             />
-            <main className={`min-w-0 flex-1 overflow-y-auto ${access.unlocked && !settingsOpen && currentPage === "WidgetAccept" ? "bg-[#f5f9f7]" : "p-4 sm:p-8"}`}>
+            <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-8">
                 <div className="max-w-7xl mx-auto">
                     {access.error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">{access.error} <button type="button" onClick={access.refresh} className="underline">Retry access check</button></div>}
                     <ToolPageBoundary key={currentPage}>
                     <Suspense fallback={<p role="status" className="p-6 text-gray-600">Loading tool…</p>}>
-                    {access.unlocked && !settingsOpen && ["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert", "WidgetAccept"].includes(currentPage) ? (
+                    {access.unlocked && !settingsOpen && ["SeniorityAnalyzer", "RerouteCalculator", "ContractExpert"].includes(currentPage) ? (
                         currentPageContent
                     ) : (
                         <div className="bg-white p-6 rounded-xl shadow-2xl border border-gray-100">
@@ -1048,8 +1027,7 @@ const Sidebar = ({ currentPage, setCurrentPage, tools, unlocked }) => {
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const menuToggleRef = useRef(null);
     const closeFeedback = useCallback(() => setFeedbackOpen(false), []);
-    const pilotTools = tools.filter((tool) => !tool.separate);
-    const optionalTools = tools.filter((tool) => tool.separate);
+    const pilotTools = tools;
     return (
         <div className="lg:w-72 lg:flex lg:flex-col bg-white shadow-xl border-r border-gray-200 p-4 relative z-20">
             <FeedbackPanel
@@ -1100,32 +1078,6 @@ const Sidebar = ({ currentPage, setCurrentPage, tools, unlocked }) => {
                         <span className="truncate">{tool.name}</span>
                     </button>
                 ))}
-                {optionalTools.length > 0 && (
-                    <div className="mt-3 border-t border-slate-200 pt-3">
-                        <div className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-blue-700">
-                            Premium Tools
-                        </div>
-                        {optionalTools.map((tool) => (
-                            <button
-                                key={tool.id}
-                                disabled={!unlocked}
-                                onClick={() => {
-                                    setCurrentPage(tool.id);
-                                    setIsOpen(false);
-                                }}
-                                aria-current={currentPage === tool.id ? "page" : undefined}
-                                className={`flex w-full items-center rounded-xl border px-4 py-3 text-left transition duration-200 ease-in-out disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 ${
-                                    currentPage === tool.id
-                                        ? "border-blue-600 bg-blue-600 font-bold text-white shadow-md shadow-blue-200"
-                                        : "border-blue-100 bg-blue-50/70 text-blue-900 hover:border-blue-200 hover:bg-blue-100"
-                                }`}
-                            >
-                                <tool.icon className="mr-3 h-5 w-5" aria-hidden="true" />
-                                <span className="truncate">{tool.name}</span>
-                            </button>
-                        ))}
-                    </div>
-                )}
                 <div className="border-t border-gray-200 pt-3 mt-1">
                     <button
                         onClick={() => {

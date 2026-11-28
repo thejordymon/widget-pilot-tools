@@ -28,7 +28,10 @@ try {
     }
     assert.equal(ready, true);
     const paths = ['/time-card-summarizer', '/payback-calculator', '/pwa-expert',
-        '/reroute-calculator', '/pas-analyzer', '/seniority-analyzer', '/widgetaccept'];
+        '/reroute-calculator', '/pas-analyzer', '/seniority-analyzer'];
+    const retiredOffer = await fetch(`${root}/widgetaccept`, { redirect: 'manual' });
+    assert.equal(retiredOffer.status, 301);
+    assert.equal(retiredOffer.headers.get('location'), '/');
     for (const path of paths) {
         const response = await fetch(root + path, { redirect: 'manual' });
         assert.equal(response.status, 302, path);

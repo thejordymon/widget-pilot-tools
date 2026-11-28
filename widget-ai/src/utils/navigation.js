@@ -6,7 +6,6 @@ export const pageRoutes = {
     RerouteCalculator: { path: "/reroute-calculator", title: "Reroute Calculator (Archived)", description: "The reroute calculator is deactivated due to Delta's IT policy. Read and copy its archived prompt for personal study." },
     PASAnalyzerPro: { path: "/pas-analyzer", title: "PAS Analyzer", description: "Review your Pilot Activity Statement with local browser-based parsing." },
     SeniorityAnalyzer: { path: "/seniority-analyzer", title: "Seniority Analyzer", description: "Explore pilot seniority, upgrade projections, bid data, and AE awards." },
-    WidgetAccept: { path: "/widgetaccept", title: "WidgetAccept", description: "Learn how WidgetAccept responds to Quick Slip callouts and view the current Widget Pilot Tools offer." },
 };
 
 export function pageForPath(pathname = "/") {

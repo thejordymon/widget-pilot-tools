@@ -10,7 +10,7 @@ test("each tool has a unique URL that resolves back to the same tool", () => {
         assert.equal(pageForPath(route.path + "/"), page);
         paths.add(route.path);
     }
-    assert.equal(paths.size, 8);
+    assert.equal(paths.size, 7);
 });
 test("unknown paths and page identifiers return home", () => {
     assert.equal(pageForPath("/not-a-tool"), "Home");

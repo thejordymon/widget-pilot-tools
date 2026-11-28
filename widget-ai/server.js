@@ -65,8 +65,13 @@ const requireAdminToken = toolAccess.requireAccess;
 app.use("/api/admin", toolAccess.router);
 app.use("/api", protectToolApis(requireAdminToken));
 const toolPaths = new Set(Object.values(pageRoutes).map(route => route.path).filter(path => path !== "/"));
+const retiredPaths = new Set(["/widgetaccept"]);
 app.use((req, res, next) => {
     const normalized = req.path.replace(/\/+$/, "").toLowerCase() || "/";
+    if (req.method === "GET" && retiredPaths.has(normalized)) {
+        res.set("Cache-Control", "private, no-store");
+        return res.redirect(301, "/");
+    }
     if (req.method === "GET" && toolPaths.has(normalized) && !toolAccess.read(toolAccess.tokenFor(req))) {
         res.set("Cache-Control", "private, no-store");
         return res.redirect(302, "/");

@@ -112,7 +112,7 @@ try {
   await send('Page.navigate', { url: `https://${process.env.REPLIT_DEV_DOMAIN}/seniority-analyzer` });
   await waitFor(`!!document.querySelector('[aria-label="Admin settings"]:not(:disabled)')`);
   assert.equal(await evaluate('location.pathname'), '/');
-  assert.equal(await evaluate(`document.querySelectorAll('[role="link"][aria-disabled="true"]').length`), 7);
+  assert.equal(await evaluate(`document.querySelectorAll('[role="link"][aria-disabled="true"]').length`), 6);
   assert.equal(await evaluate(`document.body.textContent.includes('APB 26.17')`), true);
   await evaluate(`document.querySelector('[aria-label="Admin settings"]').click()`);
   await waitFor(`!!document.querySelector('input[aria-label="Admin passcode"]')`);
@@ -157,7 +157,7 @@ try {
   expire = false;
   await click('Home');
   await click('Lock tools');
-  await waitFor(`document.querySelectorAll('[role="link"][aria-disabled="true"]').length===7`);
+  await waitFor(`document.querySelectorAll('[role="link"][aria-disabled="true"]').length===6`);
   assert.equal(await evaluate(`sessionStorage.getItem('wpt_admin_token')`), null);
   await evaluate(`document.querySelector('[aria-label="Admin settings"]').click()`);
   await waitFor(`!!document.querySelector('input[aria-label="Admin passcode"]')`);

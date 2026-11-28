@@ -1,7 +1,8 @@
 # Public closure and admin tool gate
 
 The home page remains public, with the user's exact APB 26.17 notice and
-disabled tool cards. The footer Admin gear uses the existing database-upload
+disabled tool cards. The former WidgetAccept page and offer card are removed;
+the old `/widgetaccept` URL redirects to the homepage. The footer Admin gear uses the existing database-upload
 passcode. A verified session unlocks navigation and every tool API. Database
 management inside Seniority Analyzer no longer asks for the same code again;
 the employee-ID check still selects the pilot whose analysis is requested.
