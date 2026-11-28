@@ -599,7 +599,7 @@ const HomePage = ({ setCurrentPage, unlocked, checking, onSettings, onLock }) =>
                     <div>
                         <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-amber-800">Important update</p>
                         <h2 id="closure-notice" className="mb-2 text-xl font-bold tracking-tight text-slate-900">Widget Pilot Tools is being decommissioned</h2>
-                        <p className="max-w-4xl leading-7 text-slate-700">Unfortunately, I am decommisioning Widget Pilot Tools. Following the recent APB 26.17 emphasizing key points of the Delta IT Policy, I am removing these tools effective immediately.  I’m grateful to everyone who used the tools and shared helpful and positive feedback.</p>
+                        <p className="max-w-4xl leading-7 text-slate-700">Unfortunately, I am decommissioning Widget Pilot Tools. Following the recent APB 26.17 emphasizing key points of the Delta IT Policy, I am removing these tools effective immediately.  I’m grateful to everyone who used the tools and shared helpful and positive feedback.</p>
                     </div>
                 </div>
             </section>
