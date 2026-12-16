@@ -1,16 +1,29 @@
-# React + Vite
+# Widget Pilot Tools
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite frontend with an Express API for protected tools, Seniority
+analysis, PWA Expert, and feedback. The homepage currently shows the
+decommission notice and disables tool cards until the admin passcode is entered.
 
-Currently, two official plugins are available:
+## Handoff and local hosting
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+See [`SELF_HOSTING_HANDOFF.md`](./SELF_HOSTING_HANDOFF.md) for the current page
+and API routes, authentication, data sources, external services, migrations,
+and local-hosting checklist.
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npm ci
+npm run build
+npm start
+```
 
-## Expanding the ESLint configuration
+The Express server defaults to port `3001` and serves the built `dist/` app.
+It currently binds to `0.0.0.0`; change the bind host before using it as a
+local-only instance. Supabase and Gemini are still remote dependencies.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Tests
+
+```sh
+npm test
+```

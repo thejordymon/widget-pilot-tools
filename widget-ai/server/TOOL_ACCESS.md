@@ -36,10 +36,15 @@ Reroute calculations remain deactivated even after unlocking.
 ## Shared database is a separate exposure
 
 This gate does **not** modify Supabase grants, RLS policies, or public keys.
-Do not claim that direct anonymous database access is closed. The read-only
-check in `scripts/auditAnonymousSeniority.mjs` reports only whether a row can be
-read and never outputs record values or keys. Review the coordinated cutover in
-`server/SENIORITY_PRIVACY.md` separately before modifying shared permissions.
+A separate migration, `supabase/migrations/20261128_seniority_server_only_reads.sql`,
+was applied to the shared database. The read-only audit returned 401 for all six
+protected Seniority relations, and the unlocked production analyzer loaded
+afterward. The audit reports only whether a row can be read and never outputs
+record values or keys.
+
+The verification covers those six relations, not every object in the database.
+Other exposed relations, custom schemas, inherited grants, and all possible RPC
+paths still require a separate review. See `server/SENIORITY_PRIVACY.md`.
 
 Anyone with this passcode also has database upload/write access. The user
 explicitly selected that tradeoff after it was explained. Do not separate or
@@ -58,6 +63,6 @@ Checks: `npm test`; `node scripts/testToolAccessProduction.mjs` after
 `server/SENIORITY_PRIVACY.md`. The production-process test clears database/AI
 configuration and uses synthetic credentials only.
 
-Publish the new app for these restrictions to affect the live website. Existing
-open older pages may still contain previously delivered browser-only tools;
-their protected API requests will fail after this backend is published.
+The current server-backed app is published. Existing open older pages may still
+contain previously delivered browser-only UI; reload them to use the current
+version. Protected API requests remain enforced by the server.

@@ -57,32 +57,27 @@ components. `npm run build`, `npm run server`, and `npm test` build that module.
 - Client results contain summaries only, are bounded, and cache for one minute.
   They are cleared whenever a different ID is submitted or the session expires.
 
-## Required Supabase cutover — not automatically applied
+## Supabase read cutover — applied and verified
 
-Preview and production use the SAME external Supabase database. Code changes
-alone cannot block its existing anonymous REST read access.
+Preview and production use the same external Supabase database. The administrator
+applied `supabase/migrations/20261128_seniority_server_only_reads.sql` after the
+server-backed app was published.
 
-1. Build and verify the preview using the existing service-role connection.
-   Confirm the server can read every required table and view.
-2. Publish the server-backed app. Verify employee lookup, all four tabs,
-   historical AE search, and admin database status on that published version.
-3. In the existing Supabase SQL editor, review and run
-   `supabase/migrations/20261128_seniority_server_only_reads.sql`.
-   It changes **permissions only**, not pilot rows. It revokes public/anonymous/
-   authenticated SELECT on raw tables and dependent public views, including
-   column-level SELECT grants. It preserves server service-role reads.
-4. Inspect all exposed SECURITY DEFINER functions/RPCs and custom exposed
-   schemas for alternate read paths. The migration stops for obvious public
-   definer functions referencing protected tables, but dynamic SQL and functions
-   in other schemas still need administrator review. Audit grants to inherited
-   roles too. Do not expose `wpt_security_backup` through the Data API.
-5. Verify direct anonymous reads of every protected table/view are denied,
-   while the published server API still works after a correct ID check.
-   Test both a cold and warm request. Existing open old-version pages must reload.
+The read-only audit returned HTTP 401 for anonymous reads of all six protected
+relations: `pilots`, `projections`, `bid_data`, `ae_awards`,
+`v_latest_pilots`, and `v_projected_pilot_assignments`. The unlocked production
+Seniority Analyzer loaded successfully afterward. The migration changes grants;
+it does not delete or rewrite pilot rows. It preserves service-role reads and
+stores prior grants in the private `wpt_security_backup` schema.
 
-Until steps 3–5 are completed, raw anonymous database access remains a known
-open exposure. Do not describe this feature as fully secured before cutover.
-Previously downloaded/cached copies and Git history cannot be recalled.
+This verifies direct anonymous reads for those six relations, not every possible
+read path in the Supabase project. Continue to review exposed
+`SECURITY DEFINER` functions, dynamic SQL, custom exposed schemas, and inherited
+role grants before claiming a project-wide database audit. Keep
+`wpt_security_backup` out of the Data API's exposed schemas.
+
+Previously downloaded copies and old browser state cannot be recalled. Old
+pages should reload to use the current server-backed API.
 
 Emergency rollback SQL is in `supabase/rollback/seniority_server_only_reads.sql`.
 It restores saved
